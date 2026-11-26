@@ -9,7 +9,7 @@ on:
 jobs:
     backend:
         name: Backend Lint & Tests
-        runs-on: ubuntu-latest
+        runs-on: ubuntu-slim
         steps:
             - name: Checkout repository
               uses: actions/checkout@v7
@@ -57,7 +57,7 @@ jobs:
 
     frontend:
         name: Frontend Lint & Tests
-        runs-on: ubuntu-latest
+        runs-on: ubuntu-slim
         steps:
             - name: Checkout repository
               uses: actions/checkout@v7
