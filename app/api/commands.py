@@ -169,6 +169,7 @@ async def _cmd_seek_absolute(state: PlaybackOrchestrator, req: CommandRequest, m
 					"amount": req.amount,
 				}
 			)
+		#else:
 		await state.mpv.seek_absolute(req.amount)
 		state.time_pos = req.amount
 
@@ -263,8 +264,9 @@ async def _cmd_pause_after(state: PlaybackOrchestrator, req: CommandRequest, _mg
 
 async def _cmd_remove_queue_item(state: PlaybackOrchestrator, req: CommandRequest, _mgr: Any) -> None:
 	if req.index is not None:
-		state.queue_manager.remove_queue_item(req.index)
-		state._pick_dj_next()
+		removed = state.queue_manager.remove_queue_item(req.index, expected_path=req.path)
+		if removed is not None:
+			state._pick_dj_next()
 
 
 async def _cmd_move_queue_item(state: PlaybackOrchestrator, req: CommandRequest, _mgr: Any) -> None:

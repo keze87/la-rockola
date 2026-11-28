@@ -33,9 +33,11 @@ class QueueManager:
 		self.queue.insert(idx, path)
 		return idx
 
-	def remove_queue_item(self, index: int) -> str | None:
-		"""Quita y retorna un ítem de la fila por su índice."""
+	def remove_queue_item(self, index: int, expected_path: str | None = None) -> str | None:
+		"""Quita y retorna un ítem de la fila por su índice, validando expected_path si se envía."""
 		if 0 <= index < len(self.queue):
+			if expected_path is not None and self.queue[index] != expected_path:
+				return None
 			return self.queue.pop(index)
 		return None
 
