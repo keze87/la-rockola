@@ -255,3 +255,20 @@ async def test_orchestrator_window_lifecycle_on_queue_end_and_transitions(tmp_pa
 	assert orch.current_track is None
 	orch.mpv.stop_playback.assert_called_once()
 	orch.mpv.set_force_window.assert_called_with(False)
+
+
+def test_remove_queue_item_validates_expected_path() -> None:
+	"""Valida que remove_queue_item no borre otro tema si la fila se corrió."""
+	from app.domain.queue.manager import QueueManager
+
+	qm = QueueManager()
+	qm.queue = ["/music/a.mp3", "/music/b.mp3"]
+
+	# Si expected_path no coincide con el índice actual, no borra nada
+	assert qm.remove_queue_item(0, expected_path="/music/b.mp3") is None
+	assert qm.queue == ["/music/a.mp3", "/music/b.mp3"]
+
+	# Si coincide, borra el ítem esperado
+	assert qm.remove_queue_item(1, expected_path="/music/b.mp3") == "/music/b.mp3"
+	assert qm.queue == ["/music/a.mp3"]
+
