@@ -1,6 +1,8 @@
 package ar.carpincho.rockola
 
 import android.content.Context
+import android.media.AudioDeviceCallback
+import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.net.Uri
 import android.os.Handler
@@ -44,6 +46,12 @@ class AndroidAudioPlayer(
         paused: Boolean,
     ) -> Unit)? = null,
 ) {
+    enum class AutoResumeReason {
+        NONE,
+        BECOMING_NOISY,
+        AUDIO_FOCUS_LOSS,
+    }
+
     interface RemotePlaybackListener {
         fun onRemoteDuration(durationSec: Double)
         fun onRemotePosition(positionSec: Double, durationSec: Double)
@@ -81,12 +89,67 @@ class AndroidAudioPlayer(
             playWhenReady: Boolean,
             playbackState: Int,
             isLoadingMedia: Boolean,
+            playbackSuppressionReason: Int = Player.PLAYBACK_SUPPRESSION_REASON_NONE,
+            pendingAutoResume: AutoResumeReason = AutoResumeReason.NONE,
         ): Boolean {
             if (isPlaying) return true
+            if (pendingAutoResume == AutoResumeReason.AUDIO_FOCUS_LOSS) return true
             if (!playWhenReady) return false
             return isLoadingMedia ||
+                playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS ||
                 playbackState == Player.STATE_BUFFERING ||
                 playbackState == Player.STATE_ENDED
+        }
+
+        fun isAudioInCallMode(audioMode: Int): Boolean {
+            return audioMode == AudioManager.MODE_IN_CALL ||
+                audioMode == AudioManager.MODE_IN_COMMUNICATION ||
+                audioMode == AudioManager.MODE_RINGTONE
+        }
+
+        fun resolveAutoResumeOnPlayWhenReadyChanged(
+            current: AutoResumeReason,
+            playWhenReady: Boolean,
+            reason: Int,
+            isInCall: Boolean,
+        ): AutoResumeReason {
+            if (playWhenReady) return AutoResumeReason.NONE
+            return when (reason) {
+                Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY -> AutoResumeReason.BECOMING_NOISY
+                Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS ->
+                    if (isInCall) AutoResumeReason.AUDIO_FOCUS_LOSS else AutoResumeReason.NONE
+                Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST,
+                Player.PLAY_WHEN_READY_CHANGE_REASON_REMOTE -> AutoResumeReason.NONE
+                else -> current
+            }
+        }
+
+        fun isHeadsetAudioDeviceType(deviceType: Int): Boolean {
+            return deviceType == AudioDeviceInfo.TYPE_WIRED_HEADSET ||
+                deviceType == AudioDeviceInfo.TYPE_WIRED_HEADPHONES ||
+                deviceType == AudioDeviceInfo.TYPE_USB_HEADSET ||
+                deviceType == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP ||
+                deviceType == AudioDeviceInfo.TYPE_BLUETOOTH_SCO ||
+                deviceType == AudioDeviceInfo.TYPE_BLE_HEADSET ||
+                deviceType == AudioDeviceInfo.TYPE_HEARING_AID
+        }
+
+        fun shouldAutoResumeOnHeadsetConnected(
+            pendingReason: AutoResumeReason,
+            addedDeviceIsSinkHeadset: Boolean,
+            hasCurrentMedia: Boolean,
+        ): Boolean {
+            return pendingReason == AutoResumeReason.BECOMING_NOISY &&
+                addedDeviceIsSinkHeadset &&
+                hasCurrentMedia
+        }
+
+        fun shouldAutoResumeAfterCall(
+            pendingReason: AutoResumeReason,
+            audioMode: Int,
+        ): Boolean {
+            return pendingReason == AutoResumeReason.AUDIO_FOCUS_LOSS &&
+                audioMode == AudioManager.MODE_NORMAL
         }
 
         fun computePlayerGain(volPercent: Double, muted: Boolean): Float {
@@ -151,6 +214,35 @@ class AndroidAudioPlayer(
 
     @Volatile
     private var pendingPauseState: Boolean? = null
+
+    private var pendingAutoResume: AutoResumeReason = AutoResumeReason.NONE
+    private var audioDeviceCallback: AudioDeviceCallback? = null
+
+    private val callEndWatcher = object : Runnable {
+        override fun run() {
+            if (pendingAutoResume != AutoResumeReason.AUDIO_FOCUS_LOSS) return
+            val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+            val mode = am?.mode ?: AudioManager.MODE_NORMAL
+            if (shouldAutoResumeAfterCall(pendingAutoResume, mode)) {
+                pendingAutoResume = AutoResumeReason.NONE
+                resumeFromAutoPause()
+            } else {
+                mainHandler.postDelayed(this, 1000L)
+            }
+        }
+    }
+
+    private fun resumeFromAutoPause() {
+        val p = player ?: return
+        if (p.currentMediaItem == null) return
+        p.playWhenReady = true
+        emitPauseIfChanged(false)
+    }
+
+    private fun clearAutoResume() {
+        pendingAutoResume = AutoResumeReason.NONE
+        mainHandler.removeCallbacks(callEndWatcher)
+    }
 
     @Volatile
     private var pyCallbackHandler: PyObject? = null
@@ -230,6 +322,22 @@ class AndroidAudioPlayer(
                 .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
                 .build()
 
+            val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+            if (am != null && audioDeviceCallback == null) {
+                val callback = object : AudioDeviceCallback() {
+                    override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>) {
+                        val hasHeadset = addedDevices.any { it.isSink && isHeadsetAudioDeviceType(it.type) }
+                        val hasMedia = player?.currentMediaItem != null
+                        if (shouldAutoResumeOnHeadsetConnected(pendingAutoResume, hasHeadset, hasMedia)) {
+                            clearAutoResume()
+                            resumeFromAutoPause()
+                        }
+                    }
+                }
+                audioDeviceCallback = callback
+                am.registerAudioDeviceCallback(callback, mainHandler)
+            }
+
             player = ExoPlayer.Builder(context.applicationContext)
                 .setAudioAttributes(audioAttrs, true)
                 .setHandleAudioBecomingNoisy(true)
@@ -238,6 +346,17 @@ class AndroidAudioPlayer(
                 .apply {
                     addListener(object : Player.Listener {
                         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                            val inCall = isAudioInCallMode(am?.mode ?: AudioManager.MODE_NORMAL)
+                            pendingAutoResume = resolveAutoResumeOnPlayWhenReadyChanged(
+                                current = pendingAutoResume,
+                                playWhenReady = playWhenReady,
+                                reason = reason,
+                                isInCall = inCall,
+                            )
+                            mainHandler.removeCallbacks(callEndWatcher)
+                            if (pendingAutoResume == AutoResumeReason.AUDIO_FOCUS_LOSS) {
+                                mainHandler.postDelayed(callEndWatcher, 1000L)
+                            }
                             bedPlayer?.let { bp ->
                                 if (bp.playbackState != Player.STATE_IDLE) {
                                     bp.playWhenReady = playWhenReady && !isBedSuppressed(playbackSuppressionReason)
@@ -253,6 +372,18 @@ class AndroidAudioPlayer(
                                     bp.playWhenReady = playWhenReady && !suppressed
                                 }
                             }
+                            val p = player
+                            if (p != null) {
+                                val active = shouldKeepPlaybackActive(
+                                    isPlaying = p.isPlaying,
+                                    playWhenReady = p.playWhenReady,
+                                    playbackState = p.playbackState,
+                                    isLoadingMedia = isLoadingMedia,
+                                    playbackSuppressionReason = playbackSuppressionReason,
+                                    pendingAutoResume = pendingAutoResume,
+                                )
+                                onPlaybackActiveChanged(active)
+                            }
                         }
 
                         override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -262,6 +393,8 @@ class AndroidAudioPlayer(
                                 playWhenReady = p.playWhenReady,
                                 playbackState = p.playbackState,
                                 isLoadingMedia = isLoadingMedia,
+                                playbackSuppressionReason = p.playbackSuppressionReason,
+                                pendingAutoResume = pendingAutoResume,
                             )
                             onPlaybackActiveChanged(active)
                             mainHandler.removeCallbacks(positionTicker)
@@ -329,6 +462,7 @@ class AndroidAudioPlayer(
 
     private fun prepareMediaSource(pathOrUrl: String, remote: Boolean, startPausedOverride: Boolean?) {
         mainHandler.post {
+            clearAutoResume()
             stopBedInternal()
             val p = player ?: return@post
             try {
@@ -401,6 +535,7 @@ class AndroidAudioPlayer(
     fun setPause(paused: Boolean) {
         pendingPauseState = paused
         mainHandler.post {
+            clearAutoResume()
             val p = player ?: return@post
             pendingPauseState = null
             p.playWhenReady = !paused
@@ -500,6 +635,7 @@ class AndroidAudioPlayer(
     fun stopPlayback() {
         pendingPauseState = null
         mainHandler.post {
+            clearAutoResume()
             mainHandler.removeCallbacks(positionTicker)
             consecutiveErrors = 0
             lastReportedPaused = null
@@ -514,6 +650,12 @@ class AndroidAudioPlayer(
         pyCallbackHandler = null
         pythonCallbackExecutor.shutdownNow()
         mainHandler.post {
+            clearAutoResume()
+            val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+            audioDeviceCallback?.let { cb ->
+                am?.unregisterAudioDeviceCallback(cb)
+            }
+            audioDeviceCallback = null
             mainHandler.removeCallbacks(positionTicker)
             mainHandler.removeCallbacks(bedFadeTicker)
             bedPlayer?.release()

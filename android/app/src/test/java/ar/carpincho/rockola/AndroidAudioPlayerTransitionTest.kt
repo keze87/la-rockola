@@ -1,5 +1,7 @@
 package ar.carpincho.rockola
 
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
 import androidx.media3.common.Player
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -122,5 +124,110 @@ class AndroidAudioPlayerTransitionTest {
         // Referencia explícita al método renombrado getPlayerVolumePercent
         val methodRef: (AndroidAudioPlayer) -> Int = AndroidAudioPlayer::getPlayerVolumePercent
         assertTrue(methodRef.toString().isNotEmpty())
+    }
+
+    @Test
+    fun `mantiene servicio activo durante supresion transitoria de llamada`() {
+        assertTrue(
+            AndroidAudioPlayer.shouldKeepPlaybackActive(
+                isPlaying = false,
+                playWhenReady = true,
+                playbackState = Player.STATE_READY,
+                isLoadingMedia = false,
+                playbackSuppressionReason = Player.PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS,
+            ),
+        )
+    }
+
+    @Test
+    fun `marca y limpia motivo de auto-reanudacion segun pausa automatica o manual`() {
+        val afterNoisy = AndroidAudioPlayer.resolveAutoResumeOnPlayWhenReadyChanged(
+            current = AndroidAudioPlayer.AutoResumeReason.NONE,
+            playWhenReady = false,
+            reason = Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY,
+            isInCall = false,
+        )
+        assertEquals(AndroidAudioPlayer.AutoResumeReason.BECOMING_NOISY, afterNoisy)
+
+        val afterCallFocusLoss = AndroidAudioPlayer.resolveAutoResumeOnPlayWhenReadyChanged(
+            current = AndroidAudioPlayer.AutoResumeReason.NONE,
+            playWhenReady = false,
+            reason = Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS,
+            isInCall = true,
+        )
+        assertEquals(AndroidAudioPlayer.AutoResumeReason.AUDIO_FOCUS_LOSS, afterCallFocusLoss)
+
+        // Si otra app de música tomó el foco sin llamada, no reanudar automáticamente
+        val afterExternalPlayer = AndroidAudioPlayer.resolveAutoResumeOnPlayWhenReadyChanged(
+            current = AndroidAudioPlayer.AutoResumeReason.NONE,
+            playWhenReady = false,
+            reason = Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS,
+            isInCall = false,
+        )
+        assertEquals(AndroidAudioPlayer.AutoResumeReason.NONE, afterExternalPlayer)
+
+        // Si el usuario pausó manualmente, limpia el estado pendiente
+        val afterUserPause = AndroidAudioPlayer.resolveAutoResumeOnPlayWhenReadyChanged(
+            current = afterNoisy,
+            playWhenReady = false,
+            reason = Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST,
+            isInCall = false,
+        )
+        assertEquals(AndroidAudioPlayer.AutoResumeReason.NONE, afterUserPause)
+    }
+
+    @Test
+    fun `solo reanuda al reconectar auricular si se pauso por becoming noisy`() {
+        assertTrue(AndroidAudioPlayer.isHeadsetAudioDeviceType(AudioDeviceInfo.TYPE_WIRED_HEADSET))
+        assertTrue(AndroidAudioPlayer.isHeadsetAudioDeviceType(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP))
+        assertFalse(AndroidAudioPlayer.isHeadsetAudioDeviceType(AudioDeviceInfo.TYPE_BUILTIN_SPEAKER))
+
+        assertTrue(
+            AndroidAudioPlayer.shouldAutoResumeOnHeadsetConnected(
+                pendingReason = AndroidAudioPlayer.AutoResumeReason.BECOMING_NOISY,
+                addedDeviceIsSinkHeadset = true,
+                hasCurrentMedia = true,
+            ),
+        )
+        assertFalse(
+            AndroidAudioPlayer.shouldAutoResumeOnHeadsetConnected(
+                pendingReason = AndroidAudioPlayer.AutoResumeReason.NONE,
+                addedDeviceIsSinkHeadset = true,
+                hasCurrentMedia = true,
+            ),
+        )
+        assertFalse(
+            AndroidAudioPlayer.shouldAutoResumeOnHeadsetConnected(
+                pendingReason = AndroidAudioPlayer.AutoResumeReason.BECOMING_NOISY,
+                addedDeviceIsSinkHeadset = false,
+                hasCurrentMedia = true,
+            ),
+        )
+    }
+
+    @Test
+    fun `solo reanuda tras llamada cuando audio vuelve a MODE_NORMAL`() {
+        assertTrue(AndroidAudioPlayer.isAudioInCallMode(AudioManager.MODE_IN_CALL))
+        assertTrue(AndroidAudioPlayer.isAudioInCallMode(AudioManager.MODE_IN_COMMUNICATION))
+        assertFalse(AndroidAudioPlayer.isAudioInCallMode(AudioManager.MODE_NORMAL))
+
+        assertTrue(
+            AndroidAudioPlayer.shouldAutoResumeAfterCall(
+                pendingReason = AndroidAudioPlayer.AutoResumeReason.AUDIO_FOCUS_LOSS,
+                audioMode = AudioManager.MODE_NORMAL,
+            ),
+        )
+        assertFalse(
+            AndroidAudioPlayer.shouldAutoResumeAfterCall(
+                pendingReason = AndroidAudioPlayer.AutoResumeReason.AUDIO_FOCUS_LOSS,
+                audioMode = AudioManager.MODE_IN_CALL,
+            ),
+        )
+        assertFalse(
+            AndroidAudioPlayer.shouldAutoResumeAfterCall(
+                pendingReason = AndroidAudioPlayer.AutoResumeReason.NONE,
+                audioMode = AudioManager.MODE_NORMAL,
+            ),
+        )
     }
 }
