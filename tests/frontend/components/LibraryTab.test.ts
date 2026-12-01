@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { computed, ref, type Ref } from 'vue';
 import { mount } from '@vue/test-utils';
 import LibraryTab from '@/components/LibraryTab.vue';
 import {
@@ -14,6 +15,31 @@ import {
 	showFavoritesOnly,
 	trackMap,
 } from '@/composables/player/state';
+
+vi.mock('@vueuse/core', async (importOriginal) => {
+	const actual = await importOriginal<typeof import('@vueuse/core')>();
+	return {
+		...actual,
+		useVirtualList: (list: Ref<any[]>, options: any) => {
+			const currentList = computed(() => list.value.map((data, index) => ({ data, index })));
+			return {
+				list: currentList,
+				scrollTo: vi.fn(),
+				containerProps: {
+					ref: ref(null),
+					onScroll: vi.fn(),
+					style: { overflowY: 'auto' },
+				},
+				wrapperProps: computed(() => ({
+					style: {
+						width: '100%',
+						height: `${list.value.length * (options?.itemHeight || 72)}px`,
+					},
+				})),
+			};
+		},
+	};
+});
 
 describe('LibraryTab.vue', () => {
 	const mockTracks = [

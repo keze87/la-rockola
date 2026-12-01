@@ -434,10 +434,13 @@ button,
 	background: rgba(255, 235, 208, 0.48);
 }
 
-/* En pantallas táctiles ampliamos el mínimo táctil a 48px, ocultamos scrollbars y quitamos cursor-pointer */
+/* En pantallas táctiles ampliamos el mínimo táctil a 48px, evitamos backdrop-filter costoso al scrollear y quitamos cursor-pointer */
 @media (pointer: coarse) {
 	:root {
 		--target-size: 48px;
+		--glass-blur: none;
+		--glass-bg: rgba(24, 18, 14, 0.94);
+		--glass-bg-strong: rgba(20, 15, 11, 0.96);
 	}
 
 	button,

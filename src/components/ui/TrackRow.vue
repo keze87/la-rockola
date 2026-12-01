@@ -1,6 +1,8 @@
 <script setup lang="ts">
+	import { ref } from 'vue';
 	import { useTrack } from '../../composables/useTrack';
 	import { useContextMenuBindings } from '../../composables/useContextMenu';
+	import { useViewportVisibility } from '../../composables/useViewportVisibility';
 	import FavoritableCover from './FavoritableCover.vue';
 	import type { HTMLAttributes } from 'vue';
 	import type { Track } from '../../types';
@@ -14,6 +16,7 @@
 				// Las filas de la fila manejan su propia lógica de pulsación larga vs swipe para borrar,
 				// por lo que activan esto para saltear los bindings táctiles por defecto.
 				contextMenuOnly?: boolean;
+				lazyCover?: boolean;
 				// Declaramos explícitamente los atributos data en camelCase para vue-tsc
 				dataHistoryPath?: string;
 				dataHistoryIndex?: number;
@@ -27,6 +30,7 @@
 			contextSource: 'library',
 			index: null,
 			contextMenuOnly: false,
+			lazyCover: false,
 			dataHistoryPath: undefined,
 			dataHistoryIndex: undefined,
 			dataQueueIndex: undefined,
@@ -51,6 +55,12 @@
 		() => props.index,
 		{ touch: !props.contextMenuOnly }
 	);
+
+	const coverSlotRef = ref<HTMLElement | null>(null);
+	const { isVisible: isCoverVisible } = useViewportVisibility(coverSlotRef, {
+		enabled: () => Boolean(props.lazyCover),
+		settleMs: 50,
+	});
 </script>
 
 <template>
@@ -89,12 +99,22 @@
 		<div class="flex min-w-0 flex-1 flex-col justify-center @min-[600px]:contents">
 			<div class="flex min-w-0 items-center gap-2.5 @min-[600px]:px-4">
 				<slot name="cover">
-					<FavoritableCover
-						:track="track"
-						size="h-10 w-10"
-						rounded="rounded-[var(--radius-sm)]"
-						class="hidden @min-[600px]:block"
-					/>
+					<div ref="coverSlotRef" class="hidden shrink-0 @min-[600px]:block">
+						<FavoritableCover
+							v-if="isCoverVisible"
+							:track="track"
+							size="h-10 w-10"
+							rounded="rounded-[var(--radius-sm)]"
+							:size-px="128"
+						/>
+						<div
+							v-else
+							class="flex h-10 w-10 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--bg-elevated)]"
+							aria-hidden="true"
+						>
+							<i class="material-icons !text-base text-[var(--text-tertiary)]/40">album</i>
+						</div>
+					</div>
 				</slot>
 				<span
 					class="truncate text-[15px] font-semibold @min-[600px]:font-medium"
