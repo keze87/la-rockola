@@ -1,7 +1,9 @@
 <script setup lang="ts">
-	import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+	import { computed, onMounted, watch } from 'vue';
+	import { useVirtualList } from '@vueuse/core';
 	import { isNativeAndroidHost, pickAndApplyMusicFolder } from '../composables/useAndroidHost';
 	import { useContextMenu } from '../composables/useContextMenu';
+	import { useFloatingScrollThumb } from '../composables/useFloatingScrollThumb';
 	import { usePlaybackControls } from '../composables/usePlaybackControls';
 	import { usePlayer } from '../composables/usePlayer';
 	import { favorites } from '../composables/player/state';
@@ -81,18 +83,16 @@
 	// Conjunto de temas que ya sonaron en la sesión para lookup O(1)
 	const historyPathsSet = computed(() => new Set(historyState.value));
 
-	// Modo híbrido: toda la lista de texto en DOM y FavoritableCover virtualizado por visibilidad
-	const scrollContainerRef = ref<HTMLElement | null>(null);
-
-	function scrollTo(index: number) {
-		const el = scrollContainerRef.value;
-		if (!el) return;
-		if (index <= 0) {
-			el.scrollTop = 0;
-			return;
-		}
-		el.scrollTop = index * 72;
-	}
+	// Lista virtualizada con overscan balanceado (~25 filas reales en DOM) + carátulas virtuales
+	const {
+		list: virtualTracks,
+		containerProps,
+		wrapperProps,
+		scrollTo,
+	} = useVirtualList(filteredTracks, {
+		itemHeight: 72, // Debe coincidir con la clase fija h-[72px] en LibraryRow.vue
+		overscan: 10,
+	});
 
 	watch(searchQuery, () => {
 		scrollTo(0);
@@ -104,45 +104,16 @@
 	}
 
 	function scrollToCurrent() {
-		const currentRow = typeof document !== 'undefined' ? document.getElementById('current-library-row') : null;
-		if (currentRow && typeof currentRow.scrollIntoView === 'function') {
-			currentRow.scrollIntoView({ block: 'center', behavior: 'smooth' });
-			return;
-		}
 		const currentIndex = filteredTracks.value.findIndex((t) => t.path === currentTrackPath.value);
 		if (currentIndex !== -1) {
 			scrollTo(currentIndex);
 		}
 	}
-	// Indicador flotante de posición de scroll (no ocupa espacio en el layout)
-	const scrollThumbTop = ref(0);
-	const scrollThumbHeight = ref(0);
-	const isScrollThumbVisible = ref(false);
-	let scrollThumbHideTimer: ReturnType<typeof setTimeout> | null = null;
 
-	function updateScrollThumb(target: HTMLElement) {
-		const { scrollTop, clientHeight, scrollHeight } = target;
-		if (scrollHeight <= clientHeight || clientHeight <= 0) {
-			scrollThumbHeight.value = 0;
-			isScrollThumbVisible.value = false;
-			return;
-		}
-		const trackTopPadding = 110;
-		const trackBottomPadding = 84;
-		const usableTrack = Math.max(40, clientHeight - trackTopPadding - trackBottomPadding);
-		const ratio = clientHeight / scrollHeight;
-		const thumbH = Math.max(28, Math.round(usableTrack * ratio));
-		const maxScroll = scrollHeight - clientHeight;
-		const progress = maxScroll > 0 ? Math.min(1, Math.max(0, scrollTop / maxScroll)) : 0;
-		scrollThumbHeight.value = thumbH;
-		scrollThumbTop.value = Math.round(trackTopPadding + progress * (usableTrack - thumbH));
-		isScrollThumbVisible.value = true;
-		if (scrollThumbHideTimer !== null) clearTimeout(scrollThumbHideTimer);
-		scrollThumbHideTimer = setTimeout(() => {
-			scrollThumbHideTimer = null;
-			isScrollThumbVisible.value = false;
-		}, 900);
-	}
+	const { thumbRef: scrollThumbRef, updateThumb: updateScrollThumb } = useFloatingScrollThumb({
+		trackTopPadding: 110,
+		trackBottomPadding: 84,
+	});
 
 	function onTabScroll(e: Event) {
 		cancelLibraryTouch();
@@ -154,18 +125,11 @@
 		}
 	}
 
-	onUnmounted(() => {
-		if (scrollThumbHideTimer !== null) {
-			clearTimeout(scrollThumbHideTimer);
-			scrollThumbHideTimer = null;
-		}
-	});
-
 	let restoredInitialScroll = false;
 	function restoreScrollIfNeeded() {
 		if (restoredInitialScroll) return;
 		const savedTop = restoreTabScroll('library');
-		const el = scrollContainerRef.value;
+		const el = containerProps.ref.value;
 		if (savedTop > 0 && el && filteredTracks.value.length > 0) {
 			restoredInitialScroll = true;
 			el.scrollTop = savedTop;
@@ -254,21 +218,18 @@
 
 		<!-- Indicador flotante de posición al scrollear -->
 		<div
-			v-if="scrollThumbHeight > 0"
-			class="pointer-events-none absolute right-1 z-20 w-[3px] rounded-full bg-[var(--text-primary)]/40 transition-opacity duration-300"
-			:class="isScrollThumbVisible ? 'opacity-100' : 'opacity-0'"
-			:style="{ top: `${scrollThumbTop}px`, height: `${scrollThumbHeight}px` }"
+			ref="scrollThumbRef"
+			class="pointer-events-none absolute top-0 right-1 z-20 w-[3px] rounded-full bg-[var(--text-primary)]/40 opacity-0 transition-opacity duration-300 will-change-transform"
 			aria-hidden="true"
 		/>
 
-		<!-- Contenedor con scroll para la lista completa -->
+		<!-- Contenedor con scroll para la lista virtualizada -->
 		<section
-			ref="scrollContainerRef"
-			v-bind="{ 'data-tab-panel': 'library' }"
+			v-bind="{ ...containerProps, 'data-tab-panel': 'library' }"
 			class="tab-content relative h-full overflow-y-auto bg-[var(--bg-canvas)] !pt-[calc(var(--headbar-h)+63px)]"
 			@scroll.passive="onTabScroll"
 			@touchstart.passive="onPullTouchStart"
-			@touchmove="onPullTouchMove"
+			@touchmove.passive="onPullTouchMove"
 			@touchend="onPullTouchEnd"
 			@touchcancel="resetPull"
 		>
@@ -346,64 +307,64 @@
 				<div class="px-4 py-3 text-right">Duración</div>
 			</div>
 
-			<!-- Filas de canciones (texto completo en DOM + FavoritableCover virtualizado) -->
-			<div class="w-full">
+			<!-- Filas virtualizadas de canciones + carátulas virtuales -->
+			<div v-bind="wrapperProps" class="w-full">
 				<div
-					v-for="track in filteredTracks"
-					:key="track.path"
+					v-for="item in virtualTracks"
+					:key="item.data.path"
 					v-memo="[
-						track.path,
-						currentTrackPath === track.path,
-						currentTrackPath === track.path && isPaused,
-						queueIndex(track.path),
-						historyPathsSet.has(track.path),
-						swipeOffsets.get(track.path) ?? 0,
+						item.data.path,
+						currentTrackPath === item.data.path,
+						currentTrackPath === item.data.path && isPaused,
+						queueIndex(item.data.path),
+						historyPathsSet.has(item.data.path),
+						swipeOffsets.get(item.data.path) ?? 0,
 					]"
-					class="relative h-[72px] overflow-hidden [contain-intrinsic-size:auto_72px] [content-visibility:auto]"
+					class="relative h-[72px] overflow-hidden"
 				>
 					<!-- Fondo fijo estilo Gmail revelado detrás de la fila al deslizar -->
 					<div
-						v-if="swipeOffsets.has(track.path)"
+						v-if="swipeOffsets.has(item.data.path)"
 						class="pointer-events-none absolute inset-0 flex items-center justify-between bg-[var(--bg-elevated)] px-5"
 						aria-hidden="true"
 					>
 						<div class="flex items-center">
 							<span
-								v-if="(swipeOffsets.get(track.path) ?? 0) > 0"
+								v-if="(swipeOffsets.get(item.data.path) ?? 0) > 0"
 								:class="[
 									'swipe-favorite-indicator inline-flex h-10 w-10 items-center justify-center rounded-full transition-all duration-150',
-									(swipeOffsets.get(track.path) ?? 0) >= 80
+									(swipeOffsets.get(item.data.path) ?? 0) >= 80
 										? 'swipe-favorite-ready scale-110 bg-[var(--accent-primary)] text-[#120e0b] shadow-sm'
 										: 'scale-90 bg-[var(--bg-surface)] text-[var(--text-secondary)]',
 								]"
 							>
 								<i class="material-icons !text-[20px]">
-									{{ favorites.includes(track.path) ? 'heart_broken' : 'favorite' }}
+									{{ favorites.includes(item.data.path) ? 'heart_broken' : 'favorite' }}
 								</i>
 							</span>
 						</div>
 						<div class="flex items-center">
 							<span
-								v-if="(swipeOffsets.get(track.path) ?? 0) < 0"
+								v-if="(swipeOffsets.get(item.data.path) ?? 0) < 0"
 								:class="[
 									'inline-flex h-10 w-10 items-center justify-center rounded-full transition-all duration-150',
-									queueIndex(track.path) !== -1
+									queueIndex(item.data.path) !== -1
 										? [
 												'swipe-queue-remove-indicator',
-												(swipeOffsets.get(track.path) ?? 0) <= -80
+												(swipeOffsets.get(item.data.path) ?? 0) <= -80
 													? 'swipe-queue-remove-ready scale-110 bg-[var(--accent-danger)] text-[#120e0b] shadow-sm'
 													: 'scale-90 bg-[var(--bg-surface)] text-[var(--text-secondary)]',
 											]
 										: [
 												'swipe-next-indicator',
-												(swipeOffsets.get(track.path) ?? 0) <= -80
+												(swipeOffsets.get(item.data.path) ?? 0) <= -80
 													? 'swipe-next-ready scale-110 bg-[var(--accent-primary)] text-[#120e0b] shadow-sm'
 													: 'scale-90 bg-[var(--bg-surface)] text-[var(--text-secondary)]',
 											],
 								]"
 							>
 								<i class="material-icons !text-[20px]">
-									{{ queueIndex(track.path) !== -1 ? 'delete' : 'playlist_play' }}
+									{{ queueIndex(item.data.path) !== -1 ? 'delete' : 'playlist_play' }}
 								</i>
 							</span>
 						</div>
@@ -411,26 +372,26 @@
 
 					<LibraryRow
 						class="library-swipe-row bg-[var(--bg-canvas)]"
-						:track="track"
-						:is-current="currentTrackPath === track.path"
+						:track="item.data"
+						:is-current="currentTrackPath === item.data.path"
 						:is-paused="isPaused"
-						:queue-position="queueIndex(track.path)"
-						:has-played="historyPathsSet.has(track.path)"
+						:queue-position="queueIndex(item.data.path)"
+						:has-played="historyPathsSet.has(item.data.path)"
 						:context-menu-only="true"
 						:lazy-cover="true"
 						:style="
-							swipeOffsets.has(track.path)
+							swipeOffsets.has(item.data.path)
 								? {
-										transform: `translateX(${swipeOffsets.get(track.path)}px)`,
+										transform: `translateX(${swipeOffsets.get(item.data.path)}px)`,
 										transition: 'none',
 									}
 								: undefined
 						"
-						@click="handleLibraryClick(track)"
-						@touchstart="libraryTouchStart($event, track.path)"
-						@touchmove="libraryTouchMove($event, track.path)"
-						@touchend="libraryTouchEnd($event, track.path)"
-						@touchcancel="cancelLibraryTouch(track.path)"
+						@click="handleLibraryClick(item.data)"
+						@touchstart.passive="libraryTouchStart($event, item.data.path)"
+						@touchmove.passive="libraryTouchMove($event, item.data.path)"
+						@touchend="libraryTouchEnd($event, item.data.path)"
+						@touchcancel="cancelLibraryTouch(item.data.path)"
 					/>
 				</div>
 
