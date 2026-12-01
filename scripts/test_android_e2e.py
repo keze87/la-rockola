@@ -15,6 +15,7 @@ import argparse
 import asyncio
 import json
 import random
+import socket
 import subprocess
 import sys
 import time
@@ -640,6 +641,19 @@ def _run_idle_paused_soak_check(serial: str, base_url: str, idle_seconds: int) -
 	return [E2EResult("soak_pausa_sin_cliente_observacion", True, detail)]
 
 
+def _resolve_free_local_port(preferred: int) -> int:
+	"""Usa el puerto preferido si está libre, o elige un puerto efímero disponible en 127.0.0.1."""
+	with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+		try:
+			sock.bind(("127.0.0.1", preferred))
+			return preferred
+		except OSError:
+			pass
+	with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+		sock.bind(("127.0.0.1", 0))
+		return int(sock.getsockname()[1])
+
+
 def run_e2e(
 	serial: str | None,
 	mode: str = "all",
@@ -687,6 +701,7 @@ def run_e2e(
 	if server_url:
 		base_url = server_url.rstrip("/")
 	else:
+		local_port = _resolve_free_local_port(local_port)
 		_run_adb(serial, ["forward", f"tcp:{local_port}", f"tcp:{device_port}"])
 		forwarded = True
 		base_url = f"http://127.0.0.1:{local_port}"
