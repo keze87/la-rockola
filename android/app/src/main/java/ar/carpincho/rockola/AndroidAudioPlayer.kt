@@ -589,6 +589,22 @@ class AndroidAudioPlayer(
         return currentVolumePercent.roundToInt().coerceIn(0, 100)
     }
 
+    fun getSystemVolumePercent(): Int {
+        try {
+            val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+            if (am != null) {
+                val maxVol = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+                val curVol = am.getStreamVolume(AudioManager.STREAM_MUSIC).coerceIn(0, maxVol)
+                val percent = computePercentFromStream(curVol, maxVol)
+                currentVolumePercent = percent.toDouble()
+                return percent
+            }
+        } catch (_: Exception) {
+            // Fallback si el entorno restringe AudioManager
+        }
+        return getPlayerVolumePercent()
+    }
+
     fun updateNotification(
         title: String,
         artist: String,

@@ -435,10 +435,10 @@ async def test_play_track_clears_is_playing_radio_announcement_for_normal_songs(
 	assert orch.is_playing_radio_announcement is False
 
 
-def test_configure_android_environment_applies_saved_volume_to_native_player(
+def test_configure_android_environment_syncs_system_volume_without_overwriting_device(
 	tmp_path: Path, monkeypatch: pytest.MonkeyPatch, isolate_container
 ) -> None:
-	"""configure_android_environment debe aplicar settings.volume al reproductor nativo y conservarlo en orch."""
+	"""configure_android_environment debe leer el volumen real de STREAM_MUSIC sin pisarlo con config.json."""
 	from app import android_entry
 	from app.core.config import Settings, save_config
 	from app.infrastructure.mpv import android_controller
@@ -449,10 +449,11 @@ def test_configure_android_environment_applies_saved_volume_to_native_player(
 	dist_dir.mkdir()
 	monkeypatch.setenv("ROCKOLA_DATA_DIR", str(data_dir))
 
-	saved = Settings(volume=42, music_dir="", music_dir_configured=False)
+	saved = Settings(volume=10, music_dir="", music_dir_configured=False)
 	save_config(data_dir / "rockola_config.json", saved.model_dump())
 
 	native_player = MagicMock()
+	native_player.getSystemVolumePercent.return_value = 73
 	native_player.getPlayerVolumePercent.return_value = 100
 	monkeypatch.setattr(android_controller, "resolve_native_android_player", lambda: native_player)
 
@@ -467,5 +468,14 @@ def test_configure_android_environment_applies_saved_volume_to_native_player(
 
 	orch = get_container().orchestrator
 	assert orch is not None
-	assert orch.volume == 42
-	native_player.setVolume.assert_called_once_with(42.0)
+	assert orch.volume == 73
+	native_player.setVolume.assert_not_called()
+
+	# Incluso si playback_session.json tiene un volumen viejo (ej. 10), Android no debe pisar STREAM_MUSIC
+	import json
+	import time
+
+	session_file = orch._get_playback_session_path()
+	session_file.write_text(json.dumps({"saved_at": time.time(), "volume": 10, "queue": []}), encoding="utf-8")
+	assert orch.restore_playback_session() is True
+	assert orch.volume == 73

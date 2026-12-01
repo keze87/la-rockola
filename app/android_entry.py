@@ -194,6 +194,20 @@ def configure_android_environment(
 	db_path = Path(resolved_data) / "rockola.db"
 	apply_migrations(db_path)
 	urls = get_server_urls(host, port)
+	# En Android el volumen maestro vive en STREAM_MUSIC; lo leemos al arrancar sin pisarlo con config.json
+	native_player = resolve_native_android_player()
+	initial_volume = settings.volume
+	if native_player is not None:
+		try:
+			if hasattr(native_player, "getSystemVolumePercent"):
+				initial_volume = max(0, min(100, int(native_player.getSystemVolumePercent())))
+		except Exception:
+			pass
+	else:
+		logger.warning(
+			"⚠️ AndroidAudioPlayer no disponible en configure_android_environment; "
+			"se usará AndroidPlayerController con reintento automático."
+		)
 	orch = PlaybackOrchestrator(
 		initial_dir=settings.music_dir,
 		secondary_dir=settings.music_dir2,
@@ -205,21 +219,10 @@ def configure_android_environment(
 		use_mpv=False,
 		dj_carpincho_enabled=False,
 		dj_mode=settings.dj_mode,
-		volume=settings.volume,
+		volume=initial_volume,
 		music_dir_configured=settings.music_dir_configured,
+		preserve_system_volume=native_player is not None,
 	)
-	native_player = resolve_native_android_player()
-	if native_player is not None:
-		try:
-			if hasattr(native_player, "setVolume"):
-				native_player.setVolume(float(settings.volume))
-		except Exception:
-			pass
-	else:
-		logger.warning(
-			"⚠️ AndroidAudioPlayer no disponible en configure_android_environment; "
-			"se usará AndroidPlayerController con reintento automático."
-		)
 	orch.mpv = AndroidPlayerController(
 		callbacks={
 			"duration_update": orch.handle_duration_update,

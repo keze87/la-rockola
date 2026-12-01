@@ -271,4 +271,3 @@ def test_remove_queue_item_validates_expected_path() -> None:
 	# Si coincide, borra el ítem esperado
 	assert qm.remove_queue_item(1, expected_path="/music/b.mp3") == "/music/b.mp3"
 	assert qm.queue == ["/music/a.mp3"]
-

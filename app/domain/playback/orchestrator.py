@@ -100,6 +100,7 @@ class PlaybackOrchestrator:
 		dj_mode: str = "shuffle",
 		volume: int = 100,
 		music_dir_configured: bool | None = None,
+		preserve_system_volume: bool = False,
 	) -> None:
 		self.db_path = Path(db_path) if db_path else get_default_db_path()
 		self.initial_dir = initial_dir
@@ -166,6 +167,7 @@ class PlaybackOrchestrator:
 		self.last_track_change: float = 0.0
 		self.last_broadcast: dict[str, Any] = {}
 		self.volume: int = max(0, min(110, int(volume)))
+		self.preserve_system_volume: bool = bool(preserve_system_volume)
 		self.server_muted: bool = False
 		self._last_session_save_at: float = 0.0
 		self._last_session_sig: tuple[Any, ...] | None = None
@@ -621,7 +623,8 @@ class PlaybackOrchestrator:
 				"shuffle",
 			):
 				self.default_sort = data["default_sort"]
-			if "volume" in data:
+			# En Android el volumen maestro vive en STREAM_MUSIC y no debe pisarse con sesiones viejas
+			if not self.preserve_system_volume and "volume" in data:
 				self.volume = max(0, min(110, int(data["volume"])))
 			if "server_muted" in data:
 				self.server_muted = bool(data["server_muted"])

@@ -121,9 +121,11 @@ class AndroidAudioPlayerTransitionTest {
     fun `cortina radial acompaña supresion transitoria de audio focus`() {
         assertFalse(AndroidAudioPlayer.isBedSuppressed(Player.PLAYBACK_SUPPRESSION_REASON_NONE))
         assertTrue(AndroidAudioPlayer.isBedSuppressed(Player.PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS))
-        // Referencia explícita al método renombrado getPlayerVolumePercent
+        // Referencia explícita al método renombrado getPlayerVolumePercent y getSystemVolumePercent
         val methodRef: (AndroidAudioPlayer) -> Int = AndroidAudioPlayer::getPlayerVolumePercent
+        val sysMethodRef: (AndroidAudioPlayer) -> Int = AndroidAudioPlayer::getSystemVolumePercent
         assertTrue(methodRef.toString().isNotEmpty())
+        assertTrue(sysMethodRef.toString().isNotEmpty())
     }
 
     @Test
