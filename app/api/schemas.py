@@ -133,3 +133,9 @@ class LocalPlayerEvicted(WebSocketMessage):
 
 	type: Literal["local_player_evicted"] = "local_player_evicted"
 	reason: str = "replaced"
+
+
+class WsPing(WebSocketMessage):
+	"""Heartbeat liviano del cliente para verificar que el WebSocket siga vivo."""
+
+	type: Literal["ping"] = "ping"

@@ -67,6 +67,15 @@ async def preview_weather(location: str = Query(..., description="Ciudad o local
 	)
 
 
+@router.get("/state")
+async def get_current_state() -> dict[str, Any]:
+	"""Devuelve una foto instantánea del estado actual de reproducción sin la biblioteca completa."""
+	state = get_container().ensure_orchestrator()
+	if not state:
+		return {"status": "error", "message": "Estado del servidor no inicializado"}
+	return {"status": "ok", "state": state.get_full_state_dict(include_library=False)}
+
+
 @router.get("/system/capabilities")
 async def get_system_capabilities() -> dict[str, Any]:
 	"""Reporta la disponibilidad de binarios y servicios externos para el frontend."""

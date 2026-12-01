@@ -28,6 +28,7 @@ from app.api.schemas import (
 	LocalPlayerRelease,
 	LocalPlayerReset,
 	LocalPlayerUpdate,
+	WsPing,
 )
 from app.api.websocket import ConnectionManager
 from app.core.config import get_carpincho_data_dir, get_dist_dirs
@@ -43,7 +44,7 @@ logger = logging.getLogger("RockolaCarpincho")
 
 
 WSIncomingMessage = Annotated[
-	LocalPlayerClaim | LocalPlayerRelease | LocalPlayerReset | LocalPlayerUpdate,
+	LocalPlayerClaim | LocalPlayerRelease | LocalPlayerReset | LocalPlayerUpdate | WsPing,
 	Field(discriminator="type"),
 ]
 ws_adapter = TypeAdapter(WSIncomingMessage)
@@ -361,6 +362,9 @@ async def websocket_endpoint(websocket: WebSocket) -> None:
 			container = get_container()
 			mgr = container.ensure_ws_manager()
 			state = container.ensure_orchestrator()
+			if isinstance(msg, WsPing):
+				await websocket.send_json({"type": "pong"})
+				continue
 			if isinstance(msg, LocalPlayerClaim):
 				if mgr:
 					ok, old_ws = mgr.claim_local_player(websocket)

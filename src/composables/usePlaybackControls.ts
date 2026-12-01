@@ -1,4 +1,5 @@
 import { useApi } from './useApi';
+import { applyServerState } from './player/applyServerState';
 import { useToasts } from './player/useToasts';
 import type { CommandName, CommandPayloads, DjMode } from '../types';
 
@@ -13,6 +14,9 @@ export function usePlaybackControls() {
 	) {
 		try {
 			const res = await api.command(action, payload);
+			if (res?.state) {
+				applyServerState(res.state);
+			}
 
 			if (res?.status === 'ok' && successMsg) {
 				showToast(successMsg, 'success');

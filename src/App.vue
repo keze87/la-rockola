@@ -24,12 +24,15 @@
 	import { hydrateFromBootSnapshot, isHydratedFromSnapshot } from './composables/player/useLocalSnapshot';
 	import {
 		activeRemoteServerUrl,
+		connectionState,
 		isHostMode,
 		isRemoteMode,
 		libraryFolderError,
 		libraryFolderStatus,
 		localServerState,
 	} from './stores/useServerConnectionStore';
+	import { requestSocketReconnect } from './composables/player/connectionActions';
+	import { syncStateFromServer } from './composables/player/useSocket';
 	import { useCover } from './composables/useCover';
 	import { buildSpaPath, extractSpaRoute, useAppRouter } from './composables/useAppRouter';
 	import { useKeyboardShortcuts } from './composables/useKeyboardShortcuts';
@@ -505,7 +508,10 @@
 
 	function handleAndroidVisibilityChange() {
 		if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
-			void ensureLocalAndroidServerAlive();
+			void ensureLocalAndroidServerAlive().then(() => syncStateFromServer());
+			if (connectionState.value !== 'connected') {
+				requestSocketReconnect({ onlyIfActive: true });
+			}
 			void refreshAndroidNotificationPermission();
 		}
 	}

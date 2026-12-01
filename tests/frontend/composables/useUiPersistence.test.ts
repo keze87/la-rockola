@@ -2,11 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
 	UI_PERSISTENCE_KEY,
 	UI_SCROLL_KEY,
+	UI_STATE_TTL_MS,
 	restoreTabScroll,
 	restoreUiState,
 	saveTabScroll,
 	saveTabScrollDebounced,
 	saveUiState,
+	syncBackendBootId,
 } from '../../../src/composables/useUiPersistence';
 import {
 	activeSort,
@@ -124,5 +126,30 @@ describe('useUiPersistence', () => {
 		expect(restoreTabScroll('library')).toBe(480);
 
 		setItemSpy.mockRestore();
+	});
+
+	it('descarta vibra guardado cuando expira el TTL del estado', () => {
+		const expiredPayload = {
+			activeTab: 'library',
+			searchQuery: '',
+			showFavoritesOnly: false,
+			isFogonMode: false,
+			activeSort: 'shuffle',
+			hasUserSelectedSort: true,
+			vibra: '777777',
+			savedAt: Date.now() - UI_STATE_TTL_MS - 1000,
+		};
+		localStorage.setItem(UI_PERSISTENCE_KEY, JSON.stringify(expiredPayload));
+		sessionStorage.setItem(UI_PERSISTENCE_KEY, JSON.stringify(expiredPayload));
+
+		restoreUiState();
+		expect(urlParams.vibra).toBeUndefined();
+	});
+
+	it('detecta cambio de boot_id del backend en syncBackendBootId', () => {
+		expect(syncBackendBootId('boot-1')).toBe(false);
+		expect(syncBackendBootId('boot-1')).toBe(false);
+		expect(syncBackendBootId('boot-2')).toBe(true);
+		expect(syncBackendBootId('boot-2')).toBe(false);
 	});
 });

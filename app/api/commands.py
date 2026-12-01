@@ -169,7 +169,6 @@ async def _cmd_seek_absolute(state: PlaybackOrchestrator, req: CommandRequest, m
 					"amount": req.amount,
 				}
 			)
-		#else:
 		await state.mpv.seek_absolute(req.amount)
 		state.time_pos = req.amount
 
@@ -443,7 +442,7 @@ async def handle_command_endpoint(req: CommandRequest) -> dict[str, Any]:
 		await handler(state, req, manager)
 
 	await broadcast_state()
-	return {"status": "ok"}
+	return {"status": "ok", "state": state.get_full_state_dict(include_library=False)}
 
 
 @router.post("/mpv/hide")

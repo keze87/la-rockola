@@ -26,6 +26,7 @@ export interface ScanStatus {
 export type DjMode = 'shuffle' | 'favorites' | 'library';
 
 export interface PlayerState {
+	boot_id?: string;
 	current_track?: string;
 	dj_carpincho_enabled?: boolean;
 	dj_mode?: DjMode;
@@ -69,6 +70,7 @@ export interface PlayerState {
 export interface ApiResponse<T = unknown> {
 	status: string;
 	data?: T;
+	state?: PlayerState;
 	[key: string]: unknown; // Permite flexibilidad para flags adicionales del servidor si hiciera falta
 }
 
