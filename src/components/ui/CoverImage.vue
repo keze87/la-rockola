@@ -1,6 +1,7 @@
 <script setup lang="ts">
 	import { computed, onMounted, ref, watch } from 'vue';
 	import { useCover } from '../../composables/useCover';
+	import { useViewportVisibility } from '../../composables/useViewportVisibility';
 	import type { HTMLAttributes } from 'vue';
 
 	const props = withDefaults(
@@ -11,6 +12,7 @@
 				rounded?: string;
 				iconSize?: string;
 				sizePx?: number | null;
+				lazy?: boolean;
 			} & /* @vue-ignore */ HTMLAttributes
 		>(),
 		{
@@ -19,6 +21,7 @@
 			rounded: 'rounded',
 			iconSize: '!text-lg',
 			sizePx: 512,
+			lazy: false,
 		}
 	);
 
@@ -29,15 +32,27 @@
 	const { coverUrl: rawThumbUrl } = useCover(() => props.path, { size: 128 });
 	const thumbUrl = computed(() => (coverUrl.value && props.sizePx && props.sizePx > 128 ? rawThumbUrl.value : null));
 
+	const rootRef = ref<HTMLElement | null>(null);
 	const imgRef = ref<HTMLImageElement | null>(null);
 	const isLoaded = ref(false);
 	const isThumbLoaded = ref(false);
+	const { isVisible: isInViewport } = useViewportVisibility(rootRef, {
+		enabled: () => Boolean(props.lazy),
+		settleMs: 50,
+	});
 
 	function syncLoadedFromDom() {
-		if (coverUrl.value && imgRef.value?.complete && imgRef.value.naturalWidth > 0) {
+		if (isInViewport.value && coverUrl.value && imgRef.value?.complete && imgRef.value.naturalWidth > 0) {
 			isLoaded.value = true;
 		}
 	}
+
+	watch(isInViewport, (visible) => {
+		if (!visible) {
+			isLoaded.value = false;
+			isThumbLoaded.value = false;
+		}
+	});
 
 	watch(
 		coverUrl,
@@ -64,9 +79,12 @@
 </script>
 
 <template>
-	<div :class="[size, rounded, 'relative isolate flex shrink-0 items-center justify-center overflow-hidden']">
+	<div
+		ref="rootRef"
+		:class="[size, rounded, 'relative isolate flex shrink-0 items-center justify-center overflow-hidden']"
+	>
 		<div
-			v-if="coverUrl && !isLoaded && !(thumbUrl && isThumbLoaded)"
+			v-if="isInViewport && coverUrl && !isLoaded && !(thumbUrl && isThumbLoaded)"
 			:class="[
 				size,
 				rounded,
@@ -74,7 +92,7 @@
 			]"
 		/>
 		<img
-			v-if="coverUrl"
+			v-if="isInViewport && coverUrl"
 			ref="imgRef"
 			:src="coverUrl"
 			:class="[
@@ -89,7 +107,7 @@
 			@error="onImgError"
 		/>
 		<img
-			v-if="thumbUrl && !isLoaded"
+			v-if="isInViewport && thumbUrl && !isLoaded"
 			:src="thumbUrl"
 			:class="[
 				size,

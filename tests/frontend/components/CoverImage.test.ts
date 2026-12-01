@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { mount } from '@vue/test-utils';
 import CoverImage from '@/components/ui/CoverImage.vue';
 
@@ -122,5 +122,52 @@ describe('CoverImage.vue', () => {
 		await wrapper.setProps({ path: '/music/cached-2.flac' });
 		await wrapper.vm.$nextTick();
 		expect(wrapper.find('img.cover-main-img').classes()).toContain('opacity-100');
+	});
+
+	it('virtualizes <img> rendering when lazy=true using IntersectionObserver', async () => {
+		vi.useFakeTimers();
+		let observerCb: ((entries: Array<{ target: Element; isIntersecting: boolean }>) => void) | null = null;
+		const unobserveMock = vi.fn();
+		const observeMock = vi.fn();
+
+		class MockIntersectionObserver {
+			constructor(cb: (entries: Array<{ target: Element; isIntersecting: boolean }>) => void) {
+				observerCb = cb;
+			}
+			observe = observeMock;
+			disconnect = vi.fn();
+			unobserve = unobserveMock;
+		}
+
+		const origIO = globalThis.IntersectionObserver;
+		(globalThis as any).IntersectionObserver = MockIntersectionObserver;
+
+		try {
+			const wrapper = mount(CoverImage, {
+				props: {
+					path: '/music/lazy.flac',
+					sizePx: 128,
+					lazy: true,
+				},
+			});
+
+			expect(observeMock).toHaveBeenCalled();
+			expect(wrapper.find('img').exists()).toBe(false);
+
+			observerCb?.([{ target: wrapper.element, isIntersecting: true }]);
+			vi.advanceTimersByTime(60);
+			await wrapper.vm.$nextTick();
+			expect(wrapper.find('img.cover-main-img').exists()).toBe(true);
+
+			observerCb?.([{ target: wrapper.element, isIntersecting: false }]);
+			await wrapper.vm.$nextTick();
+			expect(wrapper.find('img').exists()).toBe(false);
+
+			wrapper.unmount();
+			expect(unobserveMock).toHaveBeenCalled();
+		} finally {
+			vi.useRealTimers();
+			(globalThis as any).IntersectionObserver = origIO;
+		}
 	});
 });

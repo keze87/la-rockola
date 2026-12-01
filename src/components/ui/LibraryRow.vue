@@ -1,6 +1,8 @@
 <script setup lang="ts">
-	import { useTrack } from '../../composables/useTrack';
+	import { ref } from 'vue';
+	import { usePlaybackControls } from '../../composables/usePlaybackControls';
 	import { useContextMenuBindings } from '../../composables/useContextMenu';
+	import { useViewportVisibility } from '../../composables/useViewportVisibility';
 	import FavoritableCover from './FavoritableCover.vue';
 	import type { HTMLAttributes } from 'vue';
 	import type { Track } from '../../types';
@@ -23,6 +25,7 @@
 				contextSource?: string;
 				index?: number | null;
 				contextMenuOnly?: boolean;
+				lazyCover?: boolean;
 			} & /* @vue-ignore */ HTMLAttributes
 		>(),
 		{
@@ -30,6 +33,7 @@
 			contextSource: 'library',
 			index: null,
 			contextMenuOnly: false,
+			lazyCover: false,
 		}
 	);
 
@@ -37,10 +41,12 @@
 		(e: 'click', track: Track): void;
 	}>();
 
-	// Forma de getter (no `props.track` por valor) para seguir el rastro de la prop
-	// actual cuando una fila reutiliza su `:key` para nuevos datos de tema
-	// (por ejemplo tras una actualización por websocket que reemplace la lista).
-	const { displayArtist, displayTitle, durationStr, toggleFavorite } = useTrack(() => props.track);
+	const { toggleFavorite: toggleFavCmd } = usePlaybackControls();
+	function toggleFavorite() {
+		if (props.track?.path) {
+			void toggleFavCmd(props.track.path);
+		}
+	}
 
 	const bindings = useContextMenuBindings(
 		() => props.track,
@@ -48,18 +54,38 @@
 		() => props.index ?? null,
 		{ touch: !(props.contextMenuOnly ?? false) }
 	);
+
+	const rowRef = ref<HTMLElement | null>(null);
+	const { isVisible: isCoverVisible } = useViewportVisibility(rowRef, {
+		enabled: () => Boolean(props.lazyCover),
+		settleMs: 40,
+	});
 </script>
 
 <template>
 	<div
 		:id="isCurrent ? 'current-library-row' : undefined"
+		ref="rowRef"
 		class="tap-feedback relative flex h-[72px] cursor-pointer items-center gap-3 px-4 transition-colors [contain:layout_style_paint] select-none hover:bg-[var(--bg-surface-hover)] min-[720px]:grid min-[720px]:grid-cols-[5rem_minmax(0,1fr)_minmax(0,1fr)_6rem] min-[720px]:gap-0 min-[720px]:px-0"
 		:class="isCurrent ? 'bg-[var(--accent-primary-soft)]' : ''"
 		v-on="bindings"
 		@click="emit('click', track)"
 	>
 		<div class="relative flex shrink-0 items-center justify-center min-[720px]:p-2">
-			<FavoritableCover :track="track" size="h-12 w-12" rounded="rounded-[var(--radius-sm)]" :size-px="128" />
+			<FavoritableCover
+				v-if="isCoverVisible"
+				:track="track"
+				size="h-12 w-12"
+				rounded="rounded-[var(--radius-sm)]"
+				:size-px="128"
+			/>
+			<div
+				v-else
+				class="cover-placeholder flex h-12 w-12 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--bg-elevated)]"
+				aria-hidden="true"
+			>
+				<i class="material-icons !text-lg text-[var(--text-tertiary)]/40">album</i>
+			</div>
 
 			<!-- Indicador de tema sonando, superpuesto a la portada -->
 			<div
@@ -99,7 +125,7 @@
 					class="truncate text-[15px] font-semibold min-[720px]:font-medium"
 					:class="isCurrent ? 'text-[var(--accent-primary)]' : 'text-[var(--text-primary)]'"
 				>
-					{{ displayTitle }}
+					{{ track.display_title || track.title || 'Audio Misterioso' }}
 				</span>
 				<span
 					v-if="track.is_duplicate"
@@ -112,14 +138,14 @@
 			</div>
 
 			<div class="truncate text-[13px] text-[var(--text-secondary)] min-[720px]:px-4 min-[720px]:text-[14px]">
-				{{ displayArtist }}
+				{{ track.display_artist || track.artist || 'Vaya uno a saber' }}
 			</div>
 		</div>
 
 		<div
 			class="shrink-0 text-[12px] text-[var(--text-tertiary)] tabular-nums min-[720px]:px-4 min-[720px]:text-right min-[720px]:text-[13px]"
 		>
-			{{ durationStr }}
+			{{ track.duration_str || '0:00' }}
 		</div>
 
 		<!-- Separador hairline inset estilo iOS -->

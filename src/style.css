@@ -453,7 +453,7 @@ button,
 	}
 }
 
-/* En móvil táctil vertical ocultamos scrollbars; en modo horizontal vuelven a mostrarse */
+/* En móvil táctil vertical ocultamos scrollbars nativos (se usa indicador flotante) */
 @media (pointer: coarse) and (max-width: 767px) and (orientation: portrait) {
 	.tab-content {
 		scrollbar-width: none;
