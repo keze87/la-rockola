@@ -863,7 +863,7 @@
 								v-if="tab.id === 'queue' && queueState.length > 0"
 								class="absolute -top-1.5 -right-1.5 flex h-[15px] min-w-[15px] items-center justify-center rounded-full bg-[var(--accent-primary)] px-1 text-[10px] leading-none font-bold text-[#120e0b] tabular-nums shadow-[0_0_0_2px_var(--bg-canvas)]"
 							>
-								{{ queueState.length > 99 ? '99+' : queueState.length }}
+								{{ queueState.length > 999 ? '999+' : queueState.length }}
 							</span>
 						</div>
 						<span class="px-0.5 text-[11px] leading-tight font-semibold tracking-tight whitespace-nowrap">

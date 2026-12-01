@@ -13,8 +13,10 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import http.client
 import json
 import random
+import re
 import socket
 import subprocess
 import sys
@@ -23,7 +25,7 @@ import urllib.error
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, urlparse
 
 try:
 	import websockets
@@ -641,6 +643,73 @@ def _run_idle_paused_soak_check(serial: str, base_url: str, idle_seconds: int) -
 	return [E2EResult("soak_pausa_sin_cliente_observacion", True, detail)]
 
 
+def _run_queue_scroll_and_tab_perf_checks(serial: str, base_url: str, target_count: int = 1000) -> list[E2EResult]:
+	"""Carga hasta 1000 temas en cola, prueba scroll normal e ida y vuelta entre pestañas y mide gfxinfo."""
+	_, lib = _http_json(f"{base_url}/library")
+	tracks = lib.get("data") or []
+	if not tracks:
+		return [E2EResult("perf_cola_1000_y_tabs", True, "Omitida: biblioteca vacía")]
+
+	_, st_before = _http_json(f"{base_url}/state")
+	existing_queue = set((st_before.get("state") or {}).get("queue") or [])
+	to_add = [t["path"] for t in tracks if t.get("path") and t["path"] not in existing_queue][:target_count]
+
+	parsed = urlparse(base_url)
+	conn = http.client.HTTPConnection(parsed.hostname or "127.0.0.1", parsed.port or 80, timeout=10.0)
+	t0 = time.perf_counter()
+	try:
+		for path in to_add:
+			payload = json.dumps({"cmd": "toggle_queue", "path": path})
+			conn.request("POST", "/command", body=payload, headers={"Content-Type": "application/json"})
+			resp = conn.getresponse()
+			resp.read()
+	finally:
+		conn.close()
+	load_sec = time.perf_counter() - t0
+
+	_set_screen_state(serial, awake=True)
+	_run_adb(serial, ["shell", "wm", "dismiss-keyguard"], check=False)
+	_run_adb(serial, ["shell", "dumpsys", "gfxinfo", PACKAGE_NAME, "reset"], check=False)
+
+	# Ir a Ronda -> scroll normal -> volver a Temazos -> scroll normal -> Ronda -> Temazos
+	_run_adb(serial, ["shell", "input", "tap", "405", "2280"], check=False)
+	time.sleep(0.5)
+	for _ in range(4):
+		_run_adb(serial, ["shell", "input", "swipe", "540", "1600", "540", "700", "300"], check=False)
+		time.sleep(0.2)
+
+	_run_adb(serial, ["shell", "input", "tap", "135", "2280"], check=False)
+	time.sleep(0.4)
+	for _ in range(3):
+		_run_adb(serial, ["shell", "input", "swipe", "540", "1600", "540", "700", "300"], check=False)
+		time.sleep(0.2)
+
+	_run_adb(serial, ["shell", "input", "tap", "405", "2280"], check=False)
+	time.sleep(0.35)
+	_run_adb(serial, ["shell", "input", "tap", "135", "2280"], check=False)
+	time.sleep(0.5)
+
+	gfx = _run_adb(serial, ["shell", "dumpsys", "gfxinfo", PACKAGE_NAME], check=False)
+	_assert_no_fatal_logcat(serial)
+
+	def _grab(pattern: str) -> str:
+		m = re.search(pattern, gfx)
+		return m.group(1).strip() if m else "?"
+
+	total_frames = _grab(r"Total frames rendered:\s*(\d+)")
+	janky = _grab(r"Janky frames:\s*([^\n]+)")
+	p50 = _grab(r"50th percentile:\s*([^\n]+)")
+	p95 = _grab(r"95th percentile:\s*([^\n]+)")
+
+	_, st_after = _http_json(f"{base_url}/state")
+	final_q = len((st_after.get("state") or {}).get("queue") or [])
+	detail = (
+		f"cola={final_q} (+{len(to_add)} en {load_sec:.1f}s) | "
+		f"frames={total_frames}, janky={janky}, p50={p50}, p95={p95}"
+	)
+	return [E2EResult("perf_cola_1000_y_tabs", True, detail)]
+
+
 def _resolve_free_local_port(preferred: int) -> int:
 	"""Usa el puerto preferido si está libre, o elige un puerto efímero disponible en 127.0.0.1."""
 	with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
@@ -710,6 +779,7 @@ def run_e2e(
 		_wait_health(base_url, timeout_sec=20.0)
 		all_results.extend(_run_shortcut_checks(serial))
 		all_results.extend(_run_radio_test_checks(serial, base_url))
+		all_results.extend(_run_queue_scroll_and_tab_perf_checks(serial, base_url, target_count=1000))
 		if mode in ("server", "all"):
 			all_results.extend(_run_server_mode_checks(serial, base_url, screen_awake=True))
 			all_results.extend(_run_server_mode_checks(serial, base_url, screen_awake=False))
