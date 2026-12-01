@@ -13,6 +13,8 @@ import { activeTab, isFogonMode } from '../stores/useUiStore';
 
 export const UI_PERSISTENCE_KEY = 'rockola_ui_state_v1';
 export const UI_SCROLL_KEY = 'rockola_ui_scroll_v1';
+export const BACKEND_BOOT_ID_KEY = 'rockola_backend_boot_id_v1';
+export const UI_STATE_TTL_MS = 4 * 60 * 60 * 1000;
 
 const VALID_TABS = new Set(['library', 'queue', 'top', 'controls']);
 const VALID_SORTS = new Set(['time', 'artist', 'mood', 'shuffle']);
@@ -27,6 +29,7 @@ interface PersistedUiState {
 	activeSort?: SortValue;
 	hasUserSelectedSort?: boolean;
 	vibra?: string | null;
+	savedAt?: number;
 }
 
 function readStorage(key: string): string | null {
@@ -75,8 +78,20 @@ export function saveUiState(): void {
 		activeSort: activeSort.value,
 		hasUserSelectedSort: hasUserSelectedSort.value,
 		vibra: vibraVal,
+		savedAt: Date.now(),
 	};
 	writeStorage(UI_PERSISTENCE_KEY, JSON.stringify(payload));
+}
+
+/**
+ * Registra el boot_id actual del backend y devuelve true si cambió respecto del último conocido.
+ */
+export function syncBackendBootId(bootId: string): boolean {
+	const normalized = bootId.trim();
+	if (!normalized) return false;
+	const prev = readStorage(BACKEND_BOOT_ID_KEY);
+	writeStorage(BACKEND_BOOT_ID_KEY, normalized);
+	return prev !== null && prev.trim() !== '' && prev.trim() !== normalized;
 }
 
 function hasSessionUiState(): boolean {
@@ -114,7 +129,13 @@ export function restoreUiState(options?: { restoreTab?: boolean }): boolean {
 		if (typeof parsed.hasUserSelectedSort === 'boolean') {
 			hasUserSelectedSort.value = parsed.hasUserSelectedSort;
 		}
-		if (urlParams.vibra === undefined && typeof parsed.vibra === 'string' && parsed.vibra.trim() !== '') {
+		const isExpired = typeof parsed.savedAt === 'number' && Date.now() - parsed.savedAt > UI_STATE_TTL_MS;
+		if (
+			!isExpired &&
+			urlParams.vibra === undefined &&
+			typeof parsed.vibra === 'string' &&
+			parsed.vibra.trim() !== ''
+		) {
 			urlParams.vibra = parsed.vibra;
 		}
 		return true;

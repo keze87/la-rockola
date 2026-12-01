@@ -478,4 +478,69 @@ describe('useSocket.ts', () => {
 		disconnectWebSocket();
 		clearApiOrigin();
 	});
+
+	it('regenerates vibra seed when backend boot_id changes and keeps it when boot_id matches', async () => {
+		const { urlParams } = await import('@/stores/useLibraryStore');
+		localStorage.clear();
+		sessionStorage.clear();
+
+		activeSort.value = 'shuffle';
+		urlParams.vibra = '111222';
+		originalTracks.value = [
+			{ path: '/a.mp3', display_title: 'A', display_artist: 'X' },
+			{ path: '/b.mp3', display_title: 'B', display_artist: 'Y' },
+		] as any;
+
+		const { connectWebSocket, disconnectWebSocket } = useSocket();
+		connectWebSocket();
+
+		// Primer boot_id conocido
+		capturedOptions.onMessage(null, {
+			data: JSON.stringify({ type: 'state_update', boot_id: 'boot-A' }),
+		});
+		const vibraAfterFirstBoot = urlParams.vibra;
+
+		// Mismo boot_id: no cambia vibra
+		capturedOptions.onMessage(null, {
+			data: JSON.stringify({ type: 'state_update', boot_id: 'boot-A' }),
+		});
+		expect(urlParams.vibra).toBe(vibraAfterFirstBoot);
+
+		// Nuevo boot_id (reinicio de backend): debe regenerar vibra
+		const randomSpy = vi.spyOn(Math, 'random').mockReturnValue(0.654321);
+		try {
+			capturedOptions.onMessage(null, {
+				data: JSON.stringify({ type: 'state_update', boot_id: 'boot-B' }),
+			});
+			expect(urlParams.vibra).toBe('654321');
+			expect(urlParams.vibra).not.toBe(vibraAfterFirstBoot);
+		} finally {
+			randomSpy.mockRestore();
+		}
+
+		disconnectWebSocket();
+	});
+
+	it('syncStateFromServer fetches /state and updates playback state even without WS', async () => {
+		global.fetch = vi.fn().mockResolvedValue({
+			ok: true,
+			json: () =>
+				Promise.resolve({
+					status: 'ok',
+					state: {
+						current_track: '/music/sonando.mp3',
+						paused: false,
+						time_pos: 12.5,
+					},
+				}),
+		} as unknown as Response);
+
+		const { syncStateFromServer } = useSocket() as any;
+		const ok = await syncStateFromServer();
+
+		expect(ok).toBe(true);
+		expect(currentTrackPath.value).toBe('/music/sonando.mp3');
+		expect(isPaused.value).toBe(false);
+		expect(timePos.value).toBe(12.5);
+	});
 });

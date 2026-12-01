@@ -14,6 +14,7 @@ import logging
 import os
 import random
 import time
+import uuid
 from pathlib import Path
 from typing import Any
 
@@ -113,6 +114,8 @@ class PlaybackOrchestrator:
 		self.open_browser = open_browser
 		self.default_sort = default_sort
 		self.has_mpv: bool = bool(use_mpv)
+		self.boot_id: str = uuid.uuid4().hex[:12]
+		self._needs_initial_load: bool = False
 
 		# Componentes de dominio delegados
 		self.queue_manager = QueueManager()
@@ -465,6 +468,7 @@ class PlaybackOrchestrator:
 			"volume": self.volume,
 			"weather_location": self.weather_location,
 			"has_local_player": self._has_local_player(),
+			"boot_id": getattr(self, "boot_id", ""),
 			"default_sort": getattr(self, "default_sort", "time"),
 			"music_dir": self.initial_dir or "",
 			"music_dir_configured": bool(getattr(self, "music_dir_configured", bool(self.initial_dir))),
@@ -593,6 +597,7 @@ class PlaybackOrchestrator:
 			if self.current_track:
 				# Restauramos en pausa para evitar reproducir audio inesperado tras reiniciar el backend
 				self.mpv_paused = True
+				self._needs_initial_load = True
 			raw_pause_after = data.get("pause_after_path")
 			self.pause_after_path = (
 				str(raw_pause_after) if isinstance(raw_pause_after, str) and raw_pause_after else None
@@ -818,6 +823,7 @@ class PlaybackOrchestrator:
 			await self.mpv.start()
 
 		str_path = str(path)
+		self._needs_initial_load = False
 		self.current_track = str_path
 		self.is_playing_radio_announcement = self.is_radio_announcement(str_path)
 		self.mpv_paused = False
@@ -929,6 +935,14 @@ class PlaybackOrchestrator:
 		)
 
 	async def set_pause(self, paused: bool = True) -> None:
+		if not paused and self._needs_initial_load and self.current_track:
+			resume_pos = float(self.time_pos or 0.0)
+			self._needs_initial_load = False
+			await self.play_track(self.current_track)
+			if resume_pos > 0:
+				self.time_pos = resume_pos
+				await self.mpv.seek_absolute(resume_pos)
+			return
 		self.mpv_paused = paused
 		await self.mpv.set_pause(paused)
 
@@ -937,6 +951,7 @@ class PlaybackOrchestrator:
 		await self.mpv.set_volume(self.volume)
 
 	async def stop_playback(self, reset_ui_state: bool = False) -> None:
+		self._needs_initial_load = False
 		self.dj_selector.cancel_countdown()
 		self._cancel_radio_pregeneration()
 		self.dj_next_track = None
