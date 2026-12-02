@@ -389,9 +389,9 @@ class MediaCommandClientTest {
 
     @Test
     fun isSameOriginValidatesExactSchemeHostAndPort() {
-        assertTrue(MediaCommandClient.isSameOrigin("http://192.168.1.5:1729", "http://192.168.1.5:1729/cover?p=1"))
-        assertFalse(MediaCommandClient.isSameOrigin("http://192.168.1.5:1729", "http://192.168.1.5:17290/cover?p=1"))
-        assertFalse(MediaCommandClient.isSameOrigin("http://192.168.1.5:1729", "http://192.168.1.5:1729.evil.com/cover"))
+        assertTrue(MediaCommandClient.isSameOrigin("http://192.168.1.5:17290", "http://192.168.1.5:17290/cover?p=1"))
+        assertFalse(MediaCommandClient.isSameOrigin("http://192.168.1.5:17290", "http://192.168.1.5:17299/cover?p=1"))
+        assertFalse(MediaCommandClient.isSameOrigin("http://192.168.1.5:17290", "http://192.168.1.5:17290.evil.com/cover"))
         assertFalse(MediaCommandClient.isSameOrigin("https://host.local", "http://host.local/cover"))
         assertTrue(MediaCommandClient.isSameOrigin("http://host.local:80", "http://host.local/cover"))
     }

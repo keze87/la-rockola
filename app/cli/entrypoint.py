@@ -385,7 +385,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
 		formatter_class=argparse.RawDescriptionHelpFormatter,
 	)
 	parser.add_argument("--host", type=str, default=None, help="Dirección IP de escucha (default: 0.0.0.0)")
-	parser.add_argument("--port", type=int, default=None, help="Puerto del servidor web (default: 1729)")
+	parser.add_argument("--port", type=int, default=None, help="Puerto del servidor web (default: 17290)")
 	parser.add_argument("--url", type=str, default=None, help="URL predeterminada del servidor")
 	parser.add_argument("--dir", type=str, default=None, help="Directorio principal con archivos de música")
 	parser.add_argument("--dir2", type=str, default=None, help="Directorio secundario con archivos de música")

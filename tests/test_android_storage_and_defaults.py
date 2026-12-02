@@ -153,7 +153,7 @@ def test_fresh_android_install_leaves_music_dir_unconfigured(tmp_path: Path, mon
 	)
 	assert info["music_dir"] == ""
 	assert info["music_dir_configured"] is False
-	saved = json.loads((data_dir / "rockola_config.json").read_text(encoding="utf-8"))
+	saved = json.loads((data_dir / "rockola.json").read_text(encoding="utf-8"))
 	assert saved["music_dir"] == ""
 	assert saved["music_dir_configured"] is False
 
@@ -297,7 +297,7 @@ async def test_system_info_runs_validation_off_event_loop_and_caches_folder_stat
 		{
 			"ensure_orchestrator": staticmethod(lambda: orch),
 			"settings": type(
-				"S", (), {"music_dir": str(music_dir), "music_dir2": None, "music_dir_configured": True, "port": 1729}
+				"S", (), {"music_dir": str(music_dir), "music_dir2": None, "music_dir_configured": True, "port": 17290}
 			)(),
 		},
 	)()

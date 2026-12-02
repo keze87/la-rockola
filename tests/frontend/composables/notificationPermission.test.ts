@@ -5,9 +5,9 @@ const { startServerSpy, getNotificationStatusSpy, requestNotificationSpy, openNo
 		startServerSpy: vi.fn(async () => ({
 			running: true,
 			hostState: 'ready',
-			port: 1729,
+			port: 17290,
 			localIp: '127.0.0.1',
-			serverUrl: 'http://127.0.0.1:1729',
+			serverUrl: 'http://127.0.0.1:17290',
 			musicDir: '/music',
 		})),
 		getNotificationStatusSpy: vi.fn(async () => ({ status: 'prompt', granted: false })),
@@ -27,9 +27,9 @@ vi.mock('@capacitor/core', () => ({
 		getStatus: vi.fn(async () => ({
 			running: true,
 			hostState: 'ready',
-			port: 1729,
+			port: 17290,
 			localIp: '127.0.0.1',
-			serverUrl: 'http://127.0.0.1:1729',
+			serverUrl: 'http://127.0.0.1:17290',
 			musicDir: '/music',
 		})),
 		getNotificationPermissionStatus: getNotificationStatusSpy,

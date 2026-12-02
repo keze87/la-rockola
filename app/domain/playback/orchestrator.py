@@ -181,11 +181,11 @@ class PlaybackOrchestrator:
 
 		# Red y servidor
 		self.server_host: str = "0.0.0.0"
-		self.server_port: int = 1729
+		self.server_port: int = 17290
 		self.configured_url: str | None = None
 		self.subpath: str = ""
 		self.local_ip: str = "127.0.0.1"
-		self.server_url: str = "http://localhost:1729"
+		self.server_url: str = "http://localhost:17290"
 
 		self._play_next_lock = asyncio.Lock()
 

@@ -380,14 +380,14 @@ describe('useSocket.ts', () => {
 		resetServerConnectionStore();
 
 		const { connectWebSocket, disconnectWebSocket, reconnectWebSocket } = useSocket();
-		setApiOrigin('http://127.0.0.1:1729');
+		setApiOrigin('http://127.0.0.1:17290');
 		connectWebSocket();
 		capturedOptions.onConnected();
 		expect(connectionState.value).toBe('connected');
 
 		const staleCallbacks = capturedOptions;
-		setRemoteMode('http://192.168.0.55:1729');
-		setApiOrigin('http://192.168.0.55:1729');
+		setRemoteMode('http://192.168.0.55:17290');
+		setApiOrigin('http://192.168.0.55:17290');
 		reconnectWebSocket();
 
 		expect(capturedOptions).not.toBe(staleCallbacks);
@@ -454,25 +454,25 @@ describe('useSocket.ts', () => {
 		const { setApiOrigin, clearApiOrigin } = await import('@/composables/useApi');
 		const { connectionState } = await import('@/stores/useServerConnectionStore');
 
-		setApiOrigin('http://192.168.0.10:1729');
+		setApiOrigin('http://192.168.0.10:17290');
 		const { connectWebSocket, disconnectWebSocket, reconnectWebSocket } = useSocket();
 		connectWebSocket();
 
 		const oldCallbacks = capturedOptions;
 		const oldClose = mockWsClose;
-		expect(capturedUrl).toContain('192.168.0.10:1729');
+		expect(capturedUrl).toContain('192.168.0.10:17290');
 
 		// Simular desconexión temporal: entra en 'reconnecting' sin handle activo en UI store
 		oldCallbacks.onDisconnected();
 		setWsSend(null);
 		expect(connectionState.value).toBe('reconnecting');
 
-		setApiOrigin('http://192.168.0.20:1729');
+		setApiOrigin('http://192.168.0.20:17290');
 		reconnectWebSocket({ onlyIfActive: true });
 
 		expect(oldClose).toHaveBeenCalledTimes(1);
 		expect(oldCallbacks.autoReconnect.retries(1)).toBe(false);
-		expect(capturedUrl).toContain('192.168.0.20:1729');
+		expect(capturedUrl).toContain('192.168.0.20:17290');
 		expect(capturedOptions).not.toBe(oldCallbacks);
 
 		disconnectWebSocket();

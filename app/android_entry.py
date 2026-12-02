@@ -142,7 +142,7 @@ def configure_android_environment(
 	data_dir: str,
 	dist_dir: str,
 	music_dir: str | None = None,
-	port: int = 1729,
+	port: int = 17290,
 	host: str = "0.0.0.0",
 ) -> dict[str, Any]:
 	"""Prepara variables de entorno, configuración e inyección de dependencias para Android."""
@@ -151,6 +151,7 @@ def configure_android_environment(
 	Path(resolved_data).mkdir(parents=True, exist_ok=True)
 
 	os.environ["ROCKOLA_DATA_DIR"] = resolved_data
+	os.environ["CARPINCHO_CONFIG_DIR"] = resolved_data
 	os.environ["ROCKOLA_DIST_DIR"] = resolved_dist
 	os.environ["ROCKOLA_SKIP_FRONTEND_BUILD"] = "1"
 
@@ -258,7 +259,7 @@ def start_embedded_server(
 	data_dir: str,
 	dist_dir: str,
 	music_dir: str | None = None,
-	port: int = 1729,
+	port: int = 17290,
 	host: str = "0.0.0.0",
 	already_configured: bool = False,
 	on_ready: Callable[[], None] | Any = None,
@@ -480,8 +481,8 @@ def get_server_info() -> dict[str, Any]:
 		"running": running,
 		"host_state": host_state,
 		"last_error": last_error,
-		"port": getattr(orch, "server_port", 1729) if orch else 1729,
+		"port": getattr(orch, "server_port", 17290) if orch else 17290,
 		"local_ip": getattr(orch, "local_ip", "127.0.0.1") if orch else "127.0.0.1",
-		"server_url": getattr(orch, "server_url", "http://127.0.0.1:1729") if orch else "http://127.0.0.1:1729",
+		"server_url": getattr(orch, "server_url", "http://127.0.0.1:17290") if orch else "http://127.0.0.1:17290",
 		"music_dir": getattr(orch, "initial_dir", None) if orch else None,
 	}

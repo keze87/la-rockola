@@ -129,11 +129,11 @@ async def get_system_info() -> dict[str, Any]:
 		"folder_error": validation.error,
 		"audio_ready": audio_ready,
 		"audio_error": audio_error,
-		"port": getattr(state, "server_port", getattr(settings, "port", 1729))
+		"port": getattr(state, "server_port", getattr(settings, "port", 17290))
 		if state
-		else getattr(settings, "port", 1729),
+		else getattr(settings, "port", 17290),
 		"local_ip": getattr(state, "local_ip", "127.0.0.1") if state else "127.0.0.1",
-		"server_url": getattr(state, "server_url", "http://127.0.0.1:1729") if state else "http://127.0.0.1:1729",
+		"server_url": getattr(state, "server_url", "http://127.0.0.1:17290") if state else "http://127.0.0.1:17290",
 	}
 
 

@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const SW_PATH = resolve(process.cwd(), 'public/sw.js');
 
-function loadServiceWorkerEnv(fetchMock: ReturnType<typeof vi.fn>, scopeUrl = 'http://localhost:1729/') {
+function loadServiceWorkerEnv(fetchMock: ReturnType<typeof vi.fn>, scopeUrl = 'http://localhost:17290/') {
 	const listeners = new Map<string, (event: unknown) => void>();
 	const store = new Map<string, Map<string, Response>>();
 
@@ -15,7 +15,7 @@ function loadServiceWorkerEnv(fetchMock: ReturnType<typeof vi.fn>, scopeUrl = 'h
 		return {
 			addAll: vi.fn(async (urls: string[]) => {
 				for (const u of urls) {
-					entries.set(new URL(u, 'http://localhost:1729').href, new Response('cached', { status: 200 }));
+					entries.set(new URL(u, 'http://localhost:17290').href, new Response('cached', { status: 200 }));
 				}
 			}),
 			put: vi.fn(async (req: Request | string, res: Response) => {
@@ -50,7 +50,7 @@ function loadServiceWorkerEnv(fetchMock: ReturnType<typeof vi.fn>, scopeUrl = 'h
 	};
 
 	const selfObj = {
-		location: { origin: 'http://localhost:1729', href: new URL('sw.js', scopeUrl).href },
+		location: { origin: 'http://localhost:17290', href: new URL('sw.js', scopeUrl).href },
 		registration: { scope: scopeUrl },
 		skipWaiting: vi.fn().mockResolvedValue(undefined),
 		clients: { claim: vi.fn().mockResolvedValue(undefined) },
@@ -127,7 +127,7 @@ describe('public/sw.js lifecycle & offline resilience', () => {
 
 		const waitPromises: Promise<unknown>[] = [];
 		let respondPromise: Promise<Response> | null = null;
-		const navReq = { method: 'GET', url: 'http://localhost:1729/', mode: 'navigate' } as Request;
+		const navReq = { method: 'GET', url: 'http://localhost:17290/', mode: 'navigate' } as Request;
 
 		listeners.get('fetch')!({
 			request: navReq,
@@ -165,7 +165,7 @@ describe('public/sw.js lifecycle & offline resilience', () => {
 
 		let respondPromise: Promise<Response> | null = null;
 		listeners.get('fetch')!({
-			request: { method: 'GET', url: 'http://localhost:1729/queue', mode: 'navigate' } as Request,
+			request: { method: 'GET', url: 'http://localhost:17290/queue', mode: 'navigate' } as Request,
 			waitUntil: vi.fn(),
 			respondWith: (p: Promise<Response>) => {
 				respondPromise = p;
@@ -187,7 +187,7 @@ describe('public/sw.js lifecycle & offline resilience', () => {
 		const waitPromises: Promise<unknown>[] = [];
 		let respondPromise: Promise<Response> | null = null;
 		listeners.get('fetch')!({
-			request: { method: 'GET', url: 'http://localhost:1729/assets/app.js', mode: 'same-origin' } as Request,
+			request: { method: 'GET', url: 'http://localhost:17290/assets/app.js', mode: 'same-origin' } as Request,
 			waitUntil: (p: Promise<unknown>) => waitPromises.push(p),
 			respondWith: (p: Promise<Response>) => {
 				respondPromise = p;
@@ -205,13 +205,13 @@ describe('public/sw.js lifecycle & offline resilience', () => {
 		const { listeners } = loadServiceWorkerEnv(fetchMock);
 
 		const bypassUrls = [
-			'http://localhost:1729/api/v1/library',
-			'http://localhost:1729/stream?path=song.mp3',
-			'http://localhost:1729/cover?path=song.mp3',
-			'http://localhost:1729/ws',
-			'http://localhost:1729/lyrics/content?path=song.mp3',
-			'http://localhost:1729/command',
-			'http://localhost:1729/health',
+			'http://localhost:17290/api/v1/library',
+			'http://localhost:17290/stream?path=song.mp3',
+			'http://localhost:17290/cover?path=song.mp3',
+			'http://localhost:17290/ws',
+			'http://localhost:17290/lyrics/content?path=song.mp3',
+			'http://localhost:17290/command',
+			'http://localhost:17290/health',
 			'https://other-host.local/assets/app.js',
 		];
 
@@ -227,7 +227,7 @@ describe('public/sw.js lifecycle & offline resilience', () => {
 
 		const respondPost = vi.fn();
 		listeners.get('fetch')!({
-			request: { method: 'POST', url: 'http://localhost:1729/', mode: 'navigate' } as Request,
+			request: { method: 'POST', url: 'http://localhost:17290/', mode: 'navigate' } as Request,
 			waitUntil: vi.fn(),
 			respondWith: respondPost,
 		});
@@ -237,13 +237,13 @@ describe('public/sw.js lifecycle & offline resilience', () => {
 
 	it('respects subpath scope from self.registration.scope and avoids greedy /test prefix matching', async () => {
 		const fetchMock = vi.fn().mockResolvedValue(new Response('ok', { status: 200 }));
-		const { listeners } = loadServiceWorkerEnv(fetchMock, 'http://localhost:1729/rockola/');
+		const { listeners } = loadServiceWorkerEnv(fetchMock, 'http://localhost:17290/rockola/');
 
 		// Bajo /rockola/, los endpoints relativos hacen bypass
 		for (const url of [
-			'http://localhost:1729/rockola/api/v1/library',
-			'http://localhost:1729/rockola/test/ping',
-			'http://localhost:1729/rockola/test',
+			'http://localhost:17290/rockola/api/v1/library',
+			'http://localhost:17290/rockola/test/ping',
+			'http://localhost:17290/rockola/test',
 		]) {
 			const respondWith = vi.fn();
 			listeners.get('fetch')!({
@@ -255,7 +255,7 @@ describe('public/sw.js lifecycle & offline resilience', () => {
 		}
 
 		// /rockola/assets/main.js y /rockola/ son shell requests bajo el scope
-		for (const url of ['http://localhost:1729/rockola/', 'http://localhost:1729/rockola/assets/main.js']) {
+		for (const url of ['http://localhost:17290/rockola/', 'http://localhost:17290/rockola/assets/main.js']) {
 			const respondWith = vi.fn();
 			listeners.get('fetch')!({
 				request: {
@@ -274,7 +274,7 @@ describe('public/sw.js lifecycle & offline resilience', () => {
 		listeners.get('fetch')!({
 			request: {
 				method: 'GET',
-				url: 'http://localhost:1729/rockola/test-page.html',
+				url: 'http://localhost:17290/rockola/test-page.html',
 				mode: 'navigate',
 			} as Request,
 			waitUntil: vi.fn(),
@@ -330,7 +330,7 @@ describe('public/sw.js lifecycle & offline resilience', () => {
 
 		let responsePromise: Promise<Response> | undefined;
 		listeners.get('fetch')!({
-			request: { method: 'GET', url: 'http://localhost:1729/letras', mode: 'navigate' } as Request,
+			request: { method: 'GET', url: 'http://localhost:17290/letras', mode: 'navigate' } as Request,
 			waitUntil: vi.fn(),
 			respondWith: (p: Promise<Response>) => {
 				responsePromise = p;

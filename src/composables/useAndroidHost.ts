@@ -136,9 +136,9 @@ export { activeRemoteServerUrl, lastRemoteServerUrl };
 
 export const androidServerStatus = ref<AndroidServerStatus>({
 	running: false,
-	port: 1729,
+	port: 17290,
 	localIp: '127.0.0.1',
-	serverUrl: 'http://127.0.0.1:1729',
+	serverUrl: 'http://127.0.0.1:17290',
 	musicDir: null,
 	needsFolder: false,
 });
@@ -483,7 +483,7 @@ export function normalizeServerOrigin(raw: string | null | undefined): string | 
 	try {
 		const parsed = new URL(withProtocol);
 		if (!parsed.port && !/:\d+$/.test(parsed.host) && parsed.protocol === 'http:') {
-			parsed.port = '1729';
+			parsed.port = '17290';
 		}
 		return parsed.origin;
 	} catch {
@@ -552,7 +552,7 @@ export async function connectToRemoteServer(
 ): Promise<string> {
 	const normalized = normalizeServerOrigin(rawUrl);
 	if (!normalized) {
-		throw new Error('Dirección de servidor inválida (ej: 192.168.0.55 o http://192.168.0.55:1729)');
+		throw new Error('Dirección de servidor inválida (ej: 192.168.0.55 o http://192.168.0.55:17290)');
 	}
 
 	const probe = await probeServerHealth(normalized, opts?.timeoutMs ?? 4000);
@@ -587,7 +587,7 @@ export async function disconnectFromRemoteServer(opts?: {
 	setHostMode();
 	clearServerError();
 	resetPlaybackAndLibraryState();
-	setApiOrigin(`http://127.0.0.1:${localServerPort.value || 1729}`);
+	setApiOrigin(`http://127.0.0.1:${localServerPort.value || 17290}`);
 	const syncResult = await syncAndroidMediaTarget();
 
 	if (opts?.onServerChanged) {
@@ -606,7 +606,7 @@ let recoveryInFlight: Promise<boolean> | null = null;
 let lastRecoveryAttemptAt = 0;
 
 function applyLocalServerInfo(info: AndroidServerInfo): number {
-	const port = info.port || 1729;
+	const port = info.port || 17290;
 	const musicDir = info.musicDir ? info.musicDir.trim() : '';
 	localServerPort.value = port;
 	localServerIp.value = info.localIp || '127.0.0.1';
@@ -759,7 +759,7 @@ export function ensureLocalAndroidServerAlive(opts?: {
 	recoveryInFlight = (async () => {
 		try {
 			const status = await RockolaServer.getStatus();
-			const port = status.port || localServerPort.value || 1729;
+			const port = status.port || localServerPort.value || 17290;
 			const localOrigin = `http://127.0.0.1:${port}`;
 
 			if (!status.running) {

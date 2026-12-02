@@ -11,7 +11,7 @@ export const djSafeModeEnabled = ref<boolean>(false);
 export const radioModeEnabled = ref<boolean>(false);
 export const isSynthesizingRadio = ref<boolean>(false);
 export const isPlayingRadioAnnouncement = ref<boolean>(false);
-export const weatherLocation = ref<string>('San Miguel de Tucumán');
+export const weatherLocation = ref<string>('');
 
 export const hasEdgeTts = ref<boolean>(false);
 export const hasFfmpeg = ref<boolean>(false);

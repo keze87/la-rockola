@@ -29,7 +29,7 @@ class HostLifecycleCoordinatorTest {
         val callers = (0 until 4).map {
             Thread {
                 val started = coordinator.start(
-                    port = 1729,
+                    port = 17290,
                     musicDir = null,
                     onRequestStop = { releaseLatch.countDown() },
                 ) { onReady ->
@@ -55,7 +55,7 @@ class HostLifecycleCoordinatorTest {
 
         // Llamar nuevamente en caliente tampoco crea otro hilo
         assertFalse(
-            coordinator.start(1729, null, {}) {
+            coordinator.start(17290, null, {}) {
                 spawnedCount.incrementAndGet()
             },
         )
@@ -116,7 +116,7 @@ class HostLifecycleCoordinatorTest {
 
         assertTrue(
             coordinator.start(
-                port = 1729,
+                port = 17290,
                 musicDir = null,
                 onRequestStop = { stopHookCalls.incrementAndGet() },
             ) { onReady ->
@@ -141,7 +141,7 @@ class HostLifecycleCoordinatorTest {
         // No debe permitir iniciar otro servidor mientras el worker anterior sigue vivo
         val secondSpawned = AtomicBoolean(false)
         assertFalse(
-            coordinator.start(1729, null, {}) {
+            coordinator.start(17290, null, {}) {
                 secondSpawned.set(true)
             },
         )
@@ -167,7 +167,7 @@ class HostLifecycleCoordinatorTest {
         val restartedLatch = CountDownLatch(1)
         val stopNew = CountDownLatch(1)
         assertTrue(
-            coordinator.start(1729, null, { stopNew.countDown() }) { onReady ->
+            coordinator.start(17290, null, { stopNew.countDown() }) { onReady ->
                 onReady()
                 restartedLatch.countDown()
                 stopNew.await(2, TimeUnit.SECONDS)
@@ -230,13 +230,13 @@ class HostLifecycleCoordinatorTest {
             },
         )
         assertTrue(
-            coord.start(1729, null, { }) {
-                throw IllegalStateException("Puerto 1729 ocupado")
+            coord.start(17290, null, { }) {
+                throw IllegalStateException("Puerto 17290 ocupado")
             },
         )
         assertTrue(failedLatch.await(2, TimeUnit.SECONDS))
         assertEquals(HostServerState.FAILED, coord.state)
-        assertTrue(coord.lastError?.contains("Puerto 1729 ocupado") == true)
+        assertTrue(coord.lastError?.contains("Puerto 17290 ocupado") == true)
         assertFalse(coord.isRunning)
 
         // Reintento luego de FAILED vuelve a arrancar normalmente
@@ -269,7 +269,7 @@ class HostLifecycleCoordinatorTest {
         val allowExit = CountDownLatch(1)
 
         assertTrue(
-            coord.start(1729, null, { allowExit.countDown() }) { onReady ->
+            coord.start(17290, null, { allowExit.countDown() }) { onReady ->
                 runnerEntered.countDown()
                 allowReady.await(2, TimeUnit.SECONDS)
                 onReady()
@@ -295,7 +295,7 @@ class HostLifecycleCoordinatorTest {
             },
         )
         assertTrue(
-            coord2.start(1729, null, {}) {
+            coord2.start(17290, null, {}) {
                 throw IllegalStateException("El servidor embebido rechazó el arranque (estado: stopping)")
             },
         )
@@ -391,7 +391,7 @@ class HostLifecycleCoordinatorTest {
 
         assertTrue(
             coord.start(
-                port = 1729,
+                port = 17290,
                 musicDir = null,
                 onRequestStop = {
                     hookRelease.await(5, TimeUnit.SECONDS)
@@ -432,7 +432,7 @@ class HostLifecycleCoordinatorTest {
 
         assertTrue(
             coord.start(
-                port = 1729,
+                port = 17290,
                 musicDir = null,
                 onRequestStop = {
                     stopSignal.countDown()
@@ -458,7 +458,7 @@ class HostLifecycleCoordinatorTest {
         )
         val ready1 = CountDownLatch(1)
         assertTrue(
-            coord.start(1729, null, {}) { onReady ->
+            coord.start(17290, null, {}) { onReady ->
                 onReady()
                 ready1.countDown()
             },
@@ -472,7 +472,7 @@ class HostLifecycleCoordinatorTest {
         val ready2 = CountDownLatch(1)
         val stop2 = CountDownLatch(1)
         assertTrue(
-            coord.start(1729, null, { stop2.countDown() }) { onReady ->
+            coord.start(17290, null, { stop2.countDown() }) { onReady ->
                 onReady()
                 ready2.countDown()
                 stop2.await(2, TimeUnit.SECONDS)

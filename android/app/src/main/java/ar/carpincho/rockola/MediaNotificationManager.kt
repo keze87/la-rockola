@@ -97,7 +97,7 @@ class MediaNotificationManager(
     private var currentPositionMs: Long = 0L
     private var currentIsFavorite: Boolean = false
     private var currentIsPauseAfter: Boolean = false
-    private var currentTarget: MediaTarget = MediaTarget(MediaTargetMode.HOST, "http://127.0.0.1:1729")
+    private var currentTarget: MediaTarget = MediaTarget(MediaTargetMode.HOST, "http://127.0.0.1:17290")
 
     private val defaultArtwork: Bitmap? by lazy {
         BitmapFactory.decodeResource(service.resources, R.mipmap.ic_launcher)

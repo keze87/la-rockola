@@ -82,7 +82,7 @@ internal object OnboardingPolicy {
             trimmed
         } else {
             val hasPort = trimmed.substringAfterLast('/', trimmed).contains(':')
-            if (hasPort) "http://$trimmed" else "http://$trimmed:1729"
+            if (hasPort) "http://$trimmed" else "http://$trimmed:17290"
         }
         return withScheme.trimEnd('/')
     }

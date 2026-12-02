@@ -144,7 +144,7 @@ class RockolaForegroundService : Service() {
 
         private const val CHANNEL_ID = "rockola_server_channel"
         private const val NOTIFICATION_ID = 1729
-        private const val DEFAULT_PORT = 1729
+        private const val DEFAULT_PORT = 17290
         private const val STOP_JOIN_TIMEOUT_MS = 4000L
         private const val WAKELOCK_TIMEOUT_MS = 4 * 60 * 60 * 1000L
         private const val DEMOTE_DEBOUNCE_MS = 30_000L

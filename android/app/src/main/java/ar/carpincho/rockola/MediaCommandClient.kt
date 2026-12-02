@@ -67,7 +67,7 @@ sealed class CommandResult {
  * validación de generación de destino, reporte explícito de fallos y caché LRU en memoria de carátulas.
  */
 class MediaCommandClient(
-    initialTarget: MediaTarget = MediaTarget(MediaTargetMode.HOST, "http://127.0.0.1:1729"),
+    initialTarget: MediaTarget = MediaTarget(MediaTargetMode.HOST, "http://127.0.0.1:17290"),
     private val timeoutMs: Int = 4_000,
     private val artworkTimeoutMs: Int = 12_000,
     private val artworkMaxBytes: Int = 6 * 1024 * 1024,

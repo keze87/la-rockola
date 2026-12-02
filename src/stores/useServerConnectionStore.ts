@@ -62,9 +62,9 @@ function readSavedRemoteServer(): string | null {
 export const serverMode = ref<ServerMode>('host');
 export const localServerState = ref<LocalServerState>('stopped');
 export const connectionState = ref<ConnectionState>('disconnected');
-export const localServerPort = ref<number>(1729);
+export const localServerPort = ref<number>(17290);
 export const localServerIp = ref<string>('127.0.0.1');
-export const localServerLanUrl = ref<string>('http://127.0.0.1:1729');
+export const localServerLanUrl = ref<string>('http://127.0.0.1:17290');
 export const localMusicDir = ref<string | null>(null);
 export const localMusicDisplayName = ref<string | null>(null);
 export const libraryFolderStatus = ref<LibraryFolderStatus>('ok');
@@ -103,7 +103,7 @@ export const activeServerOrigin = computed<string>(() => {
 	if (serverMode.value === 'remote' && _remoteServerUrl.value) {
 		return _remoteServerUrl.value;
 	}
-	return `http://127.0.0.1:${localServerPort.value || 1729}`;
+	return `http://127.0.0.1:${localServerPort.value || 17290}`;
 });
 
 export const activeMediaTarget = computed<MediaControlTarget>(() => ({
@@ -180,9 +180,9 @@ export function resetServerConnectionStore(): void {
 	_remoteAuthHeader.value = null;
 	localServerState.value = 'stopped';
 	connectionState.value = 'disconnected';
-	localServerPort.value = 1729;
+	localServerPort.value = 17290;
 	localServerIp.value = '127.0.0.1';
-	localServerLanUrl.value = 'http://127.0.0.1:1729';
+	localServerLanUrl.value = 'http://127.0.0.1:17290';
 	localMusicDir.value = null;
 	localMusicDisplayName.value = null;
 	libraryFolderStatus.value = 'ok';
