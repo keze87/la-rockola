@@ -15,17 +15,17 @@ vi.mock('@capacitor/core', () => ({
 	registerPlugin: () => ({
 		startServer: vi.fn(async () => ({
 			running: true,
-			port: 1729,
+			port: 17290,
 			localIp: '127.0.0.1',
-			serverUrl: 'http://127.0.0.1:1729',
+			serverUrl: 'http://127.0.0.1:17290',
 			musicDir: '/music',
 		})),
 		getStatus: vi.fn(async () => ({
 			running: true,
 			hostState: 'ready',
-			port: 1729,
+			port: 17290,
 			localIp: '127.0.0.1',
-			serverUrl: 'http://127.0.0.1:1729',
+			serverUrl: 'http://127.0.0.1:17290',
 			musicDir: '/music',
 		})),
 		consumePendingShortcut: vi.fn(async () => ({ action: null })),

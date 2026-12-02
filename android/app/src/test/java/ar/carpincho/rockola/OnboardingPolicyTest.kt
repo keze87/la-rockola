@@ -32,7 +32,7 @@ class OnboardingPolicyTest {
             OnboardingPolicy.shouldShowOnboarding(
                 savedMusicDir = null,
                 savedTargetMode = "remote",
-                savedRemoteUrl = "http://192.168.1.50:1729",
+                savedRemoteUrl = "http://192.168.1.50:17290",
                 onboardingSkipped = false,
                 hasShortcutAction = false,
             ),
@@ -59,9 +59,9 @@ class OnboardingPolicyTest {
 
     @Test
     fun `normaliza URL remota agregando http y puerto por defecto`() {
-        assertEquals("http://192.168.1.50:1729", OnboardingPolicy.normalizeRemoteUrl("192.168.1.50"))
+        assertEquals("http://192.168.1.50:17290", OnboardingPolicy.normalizeRemoteUrl("192.168.1.50"))
         assertEquals("http://192.168.1.50:8080", OnboardingPolicy.normalizeRemoteUrl("192.168.1.50:8080"))
-        assertEquals("http://192.168.1.50:1729", OnboardingPolicy.normalizeRemoteUrl("http://192.168.1.50:1729/"))
+        assertEquals("http://192.168.1.50:17290", OnboardingPolicy.normalizeRemoteUrl("http://192.168.1.50:17290/"))
         assertEquals("https://rockola.local", OnboardingPolicy.normalizeRemoteUrl("https://rockola.local/"))
         assertNull(OnboardingPolicy.normalizeRemoteUrl(""))
         assertNull(OnboardingPolicy.normalizeRemoteUrl("   "))

@@ -205,11 +205,11 @@ describe('ControlsTab.vue', () => {
 	});
 
 	it('uses serverUrl for QR code when opened on localhost', () => {
-		serverUrl.value = 'http://192.168.1.100:1729';
+		serverUrl.value = 'http://192.168.1.100:17290';
 		const wrapper = mount(ControlsTab);
 		const qrCode = wrapper.findComponent(QRCode);
 		expect(qrCode.exists()).toBe(true);
-		expect(qrCode.props('value')).toBe('http://192.168.1.100:1729');
+		expect(qrCode.props('value')).toBe('http://192.168.1.100:17290');
 	});
 
 	it('triggers mute toggle from quick action button', async () => {
@@ -327,13 +327,12 @@ describe('ControlsTab.vue', () => {
 
 	it('displays current weather location and opens weather modal when clicked', async () => {
 		hasEdgeTts.value = true;
+		weatherLocation.value = 'Buenos Aires';
 		const wrapper = mount(ControlsTab);
 
-		expect(wrapper.text()).toContain('Ubicación del Clima: San Miguel de Tucumán');
+		expect(wrapper.text()).toContain('Ubicación del Clima: Buenos Aires');
 
-		const mapBtn = wrapper
-			.findAll('button')
-			.find((b) => b.text().includes('Ubicación del Clima: San Miguel de Tucumán'));
+		const mapBtn = wrapper.findAll('button').find((b) => b.text().includes('Ubicación del Clima: Buenos Aires'));
 		expect(mapBtn).toBeDefined();
 
 		await mapBtn!.trigger('click');
@@ -550,7 +549,7 @@ describe('ControlsTab.vue', () => {
 		const isNativeSpy = vi.spyOn(androidHost, 'isNativeAndroidHost').mockReturnValue(true);
 		const shareNativeSpy = vi.spyOn(androidHost as any, 'shareAndroidUrl').mockResolvedValue(true);
 
-		serverUrl.value = 'http://192.168.0.55:1729';
+		serverUrl.value = 'http://192.168.0.55:17290';
 		const wrapper = mount(ControlsTab);
 
 		const shareBtn = wrapper
@@ -563,7 +562,7 @@ describe('ControlsTab.vue', () => {
 		await flushPromises();
 		expect(shareNativeSpy).toHaveBeenCalledWith(
 			expect.objectContaining({
-				url: 'http://192.168.0.55:1729',
+				url: 'http://192.168.0.55:17290',
 			})
 		);
 
@@ -581,7 +580,7 @@ describe('ControlsTab.vue', () => {
 		try {
 			await shareBtn!.trigger('click');
 			await flushPromises();
-			expect(writeTextMock).toHaveBeenCalledWith('http://192.168.0.55:1729');
+			expect(writeTextMock).toHaveBeenCalledWith('http://192.168.0.55:17290');
 		} finally {
 			isNativeSpy.mockRestore();
 			shareNativeSpy.mockRestore();
@@ -603,7 +602,7 @@ describe('ControlsTab.vue', () => {
 
 			expect(wrapper.text()).not.toContain('Escuchar acá');
 
-			androidHost.activeRemoteServerUrl.value = 'http://192.168.1.50:1729';
+			androidHost.activeRemoteServerUrl.value = 'http://192.168.1.50:17290';
 			await wrapper.vm.$nextTick();
 
 			expect(wrapper.text()).toContain('Escuchar acá');
@@ -624,11 +623,11 @@ describe('ControlsTab.vue', () => {
 		store.resetServerConnectionStore();
 		store.setHostMode();
 		store.localServerState.value = 'ready';
-		store.localServerLanUrl.value = 'http://192.168.0.77:1729';
+		store.localServerLanUrl.value = 'http://192.168.0.77:17290';
 		store.localMusicDir.value = 'content://com.android.externalstorage.documents/tree/primary%3AMusic';
 		store.localMusicDisplayName.value = 'Music';
 		store.libraryFolderStatus.value = 'ok';
-		store.setServerError('HOST_FAILED', 'No se pudo abrir el puerto 1729');
+		store.setServerError('HOST_FAILED', 'No se pudo abrir el puerto 17290');
 
 		try {
 			const wrapper = mount(ControlsTab);
@@ -636,8 +635,8 @@ describe('ControlsTab.vue', () => {
 			// Banner de error accionable y tarjeta de estado Host/Remoto
 			expect(wrapper.text()).toContain('Modo Host local');
 			expect(wrapper.text()).toContain('Encendido');
-			expect(wrapper.text()).toContain('http://192.168.0.77:1729');
-			expect(wrapper.text()).toContain('No se pudo abrir el puerto 1729');
+			expect(wrapper.text()).toContain('http://192.168.0.77:17290');
+			expect(wrapper.text()).toContain('No se pudo abrir el puerto 17290');
 
 			const stopHostBtn = wrapper.findAll('button').find((b) => b.text().includes('Apagar servidor'));
 			expect(stopHostBtn).toBeDefined();

@@ -1,0 +1,17 @@
+{
+	"music_dir": "~/Music",
+	"music_dir2": null,
+	"port": 17290,
+	"host": "0.0.0.0",
+	"open_browser": true,
+	"url": null,
+	"weather_location": "",
+	"log_level": "INFO",
+	"better_lyrics_token": null,
+	"default_sort": "time",
+	"radio_mode_enabled": true,
+	"dj_mode": "shuffle",
+	"volume": 100,
+	"mpv_visible": true,
+	"no_mpv": false
+}

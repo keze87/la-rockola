@@ -26,11 +26,11 @@ class MediaSessionPolicyTest {
     fun `formatSubText evita mostrar URL cruda en modo local y extrae host en modo remoto`() {
         assertEquals(
             "La Rockola",
-            MediaSessionPolicy.formatSubText(MediaTarget(MediaTargetMode.HOST, "http://192.168.1.40:1729")),
+            MediaSessionPolicy.formatSubText(MediaTarget(MediaTargetMode.HOST, "http://192.168.1.40:17290")),
         )
         assertEquals(
             "Remoto · 192.168.1.55",
-            MediaSessionPolicy.formatSubText(MediaTarget(MediaTargetMode.REMOTE, "http://192.168.1.55:1729")),
+            MediaSessionPolicy.formatSubText(MediaTarget(MediaTargetMode.REMOTE, "http://192.168.1.55:17290")),
         )
         assertEquals(
             "Remoto · rockola.local",

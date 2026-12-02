@@ -119,7 +119,7 @@ El servidor compila automáticamente el frontend con Vite en el primer inicio si
 **Opciones principales de la línea de comandos (CLI):**
 
 - `--host`: Dirección de escucha (por defecto `0.0.0.0` para acceso en red local).
-- `--port`: Puerto web del servidor (por defecto `1729`).
+- `--port`: Puerto web del servidor (por defecto `17290`; en desarrollo con Vite el frontend escucha en `17291`).
 - `--dir`: Directorio principal de música (por defecto `~/Music`).
 - `--dir2`: Directorio secundario opcional de música.
 - `--weather-location`: Ciudad/ubicación para el reporte del clima en la radio (ej: `"Rosario, Argentina"`).
@@ -127,11 +127,16 @@ El servidor compila automáticamente el frontend con Vite en el primer inicio si
 - `--no-interactive`: Omite el asistente interactivo en entornos desatendidos.
 - `--rebuild-frontend`: Fuerza la recompilación del frontend con Vite antes de iniciar.
 - `--open-browser` / `--no-browser`: Activa o desactiva la apertura automática del navegador.
+- `--no-mpv`: Ejecuta solo el servidor web/streaming sin levantar MPV local (ideal para contenedores o servidores headless).
 - `--debug`: Habilita logs detallados en nivel DEBUG.
 
-**Preferencias persistentes (`rockola_config.json`):**
+**Configuración y almacenamiento portable (`~/.config/carpincho/rockola.json` y `~/.local/share/carpincho/`):**
 
-Además de las opciones de CLI, estas claves se guardan solas en el archivo de configuración cuando las cambiás desde la interfaz (o las podés editar a mano):
+- **Archivo de configuración**: `~/.config/carpincho/rockola.json` en Linux (`%APPDATA%\carpincho\rockola.json` en Windows). Podés usar [`rockola.example.json`](rockola.example.json) como plantilla.
+- **Base de datos y caché**: `~/.local/share/carpincho/rockola.db` en Linux (`%LOCALAPPDATA%\carpincho\` en Windows).
+- **Variables de entorno (12-Factor / Docker-ready)**: podés usar [`.env.example`](.env.example) con `CARPINCHO_CONFIG_DIR`, `CARPINCHO_DATA_DIR`, `ROCKOLA_PORT`, `ROCKOLA_HOST`, `ROCKOLA_MUSIC_DIR` y `ROCKOLA_CONFIG_PATH`.
+
+Además de las opciones de CLI, estas claves se guardan solas en `rockola.json` cuando las cambiás desde la interfaz (o las podés editar a mano):
 
 - `default_sort`: Orden por defecto de la biblioteca (`time`, `artist`, `mood` o `shuffle`). Si el valor es inválido, se usa `time`.
 - `radio_mode_enabled`: Si el locutor de radio arranca encendido (`true` por defecto).
@@ -141,7 +146,7 @@ Además de las opciones de CLI, estas claves se guardan solas en el archivo de c
 _Ejemplo de uso:_
 
 ```bash
-python server.py --port 8080 --dir "/home/usuario/Música"
+python server.py --port 17290 --dir "/home/usuario/Música"
 ```
 
 > **Aviso sobre el Puerto 80:** Si elegís usar `--port 80` (el puerto estándar HTTP) para no tener que tipear el número de puerto en el navegador, tu sistema operativo va a requerir permisos de administrador o root para enlazarlo.
@@ -149,7 +154,7 @@ python server.py --port 8080 --dir "/home/usuario/Música"
 > - **Windows:** Ejecutá la consola o terminal como Administrador.
 > - **macOS / Linux:** Ejecutá con `sudo` (ej: `sudo python server.py --port 80`) o configurá `authbind` para tu usuario.
 
-Cuando el servidor arranca, abre automáticamente el reproductor en tu navegador predeterminado apuntando a la IP local (ej: `http://192.168.X.Y:1729`). Para controlar la música desde el celular o con amigos, conectate a la misma red Wi-Fi y entrá a la IP que figura en la consola o escaneá el código QR en la pestaña **Controles**. Para ver todas las opciones disponibles, ejecutá `python server.py --help`.
+Cuando el servidor arranca, abre automáticamente el reproductor en tu navegador predeterminado apuntando a la IP local (ej: `http://192.168.X.Y:17290`). Para controlar la música desde el celular o con amigos, conectate a la misma red Wi-Fi y entrá a la IP que figura en la consola o escaneá el código QR en la pestaña **Controles**. Para ver todas las opciones disponibles, ejecutá `python server.py --help`.
 
 ## 📱 Soporte para Android (Servidor + Cliente)
 

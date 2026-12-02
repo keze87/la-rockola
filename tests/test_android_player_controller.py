@@ -101,7 +101,7 @@ async def test_android_player_controller_syncs_notification_from_orchestrator_st
 		time_pos=15.0,
 		pause_after_path="/storage/B6F2-55E6/musica/tema.mp3",
 		is_playing_radio_announcement=False,
-		server_port=1729,
+		server_port=17290,
 		favorites=["id-1"],
 		path_to_id={"/storage/B6F2-55E6/musica/tema.mp3": "id-1"},
 		id_to_current_path={"id-1": "/storage/B6F2-55E6/musica/tema.mp3"},
@@ -121,7 +121,7 @@ async def test_android_player_controller_syncs_notification_from_orchestrator_st
 		"Barro Tal Vez",
 		"Luis Alberto Spinetta",
 		False,
-		"http://127.0.0.1:1729/cover?path=%2Fstorage%2FB6F2-55E6%2Fmusica%2Ftema.mp3&size=256",
+		"http://127.0.0.1:17290/cover?path=%2Fstorage%2FB6F2-55E6%2Fmusica%2Ftema.mp3&size=256",
 		"/storage/B6F2-55E6/musica/tema.mp3",
 		200000,
 		15000,
@@ -261,13 +261,13 @@ async def test_system_info_exposes_audio_error_when_android_player_missing(
 		initial_dir="",
 		secondary_dir=None,
 		music_dir_configured=False,
-		server_port=1729,
+		server_port=17290,
 		local_ip="127.0.0.1",
-		server_url="http://127.0.0.1:1729",
+		server_url="http://127.0.0.1:17290",
 		mpv=ctrl,
 		refresh_folder_status=lambda: SimpleNamespace(status="unconfigured", display_name=None, error=None),
 	)
-	fake_settings = SimpleNamespace(music_dir="", music_dir2=None, music_dir_configured=False, port=1729)
+	fake_settings = SimpleNamespace(music_dir="", music_dir2=None, music_dir_configured=False, port=17290)
 	fake_container = SimpleNamespace(ensure_orchestrator=lambda: fake_orch, settings=fake_settings)
 	monkeypatch.setattr(system_api, "get_container", lambda: fake_container)
 

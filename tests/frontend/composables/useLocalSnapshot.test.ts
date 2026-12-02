@@ -80,6 +80,6 @@ describe('useLocalSnapshot', () => {
 		saveBootSnapshot('host');
 		currentTracks.value = [];
 		originalTracks.value = [];
-		expect(hydrateFromBootSnapshot('remote:http://192.168.1.10:1729')).toBe(false);
+		expect(hydrateFromBootSnapshot('remote:http://192.168.1.10:17290')).toBe(false);
 	});
 });

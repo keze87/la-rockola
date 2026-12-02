@@ -150,8 +150,8 @@ async def lifespan(app: FastAPI):
 	if state and state.open_browser and "PYTEST_CURRENT_TEST" not in os.environ:
 		asyncio.create_task(
 			_bg_open_browser(
-				getattr(state, "server_url", "http://localhost:1729"),
-				getattr(state, "server_port", 1729),
+				getattr(state, "server_url", "http://localhost:17290"),
+				getattr(state, "server_port", 17290),
 				getattr(state, "server_host", "0.0.0.0"),
 			)
 		)

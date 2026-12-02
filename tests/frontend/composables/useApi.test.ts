@@ -18,7 +18,7 @@ describe('useApi.ts', () => {
 		window.location = {
 			...originalLocation,
 			protocol: 'http:',
-			host: 'localhost:1729',
+			host: 'localhost:17290',
 			pathname: '/',
 		} as any;
 	});
@@ -80,12 +80,12 @@ describe('useApi.ts', () => {
 
 	it('getWsUrl generates correct websocket URL for http and https', () => {
 		window.location.protocol = 'http:';
-		window.location.host = '192.168.1.50:1729';
+		window.location.host = '192.168.1.50:17290';
 		window.location.pathname = '/rockola';
-		expect(getWsUrl()).toBe('ws://192.168.1.50:1729/rockola/ws');
+		expect(getWsUrl()).toBe('ws://192.168.1.50:17290/rockola/ws');
 
 		window.location.protocol = 'https:';
-		expect(getWsUrl('/custom-ws')).toBe('wss://192.168.1.50:1729/rockola/custom-ws');
+		expect(getWsUrl('/custom-ws')).toBe('wss://192.168.1.50:17290/rockola/custom-ws');
 	});
 
 	it('useApi calls endpoints and handles responses', async () => {
@@ -138,11 +138,11 @@ describe('useApi.ts', () => {
 	});
 
 	it('resolves absolute URLs and WebSocket URLs when apiOrigin is configured (Capacitor)', async () => {
-		setApiOrigin('http://127.0.0.1:1729/');
-		expect(getApiOrigin()).toBe('http://127.0.0.1:1729');
-		expect(apiUrl('/command')).toBe('http://127.0.0.1:1729/command');
-		expect(apiUrl('stream?path=a.mp3')).toBe('http://127.0.0.1:1729/stream?path=a.mp3');
-		expect(getWsUrl('/ws')).toBe('ws://127.0.0.1:1729/ws');
+		setApiOrigin('http://127.0.0.1:17290/');
+		expect(getApiOrigin()).toBe('http://127.0.0.1:17290');
+		expect(apiUrl('/command')).toBe('http://127.0.0.1:17290/command');
+		expect(apiUrl('stream?path=a.mp3')).toBe('http://127.0.0.1:17290/stream?path=a.mp3');
+		expect(getWsUrl('/ws')).toBe('ws://127.0.0.1:17290/ws');
 
 		setApiOrigin('https://rockola.local');
 		expect(getWsUrl('/ws')).toBe('wss://rockola.local/ws');

@@ -66,9 +66,9 @@ describe('useAndroidHost.ts', () => {
 		vi.clearAllMocks();
 		androidServerStatus.value = {
 			running: false,
-			port: 1729,
+			port: 17290,
 			localIp: '127.0.0.1',
-			serverUrl: 'http://127.0.0.1:1729',
+			serverUrl: 'http://127.0.0.1:17290',
 			musicDir: null,
 			needsFolder: false,
 		};
@@ -95,16 +95,16 @@ describe('useAndroidHost.ts', () => {
 
 		pluginMock.startServer.mockResolvedValue({
 			running: true,
-			port: 1729,
+			port: 17290,
 			localIp: '192.168.0.44',
-			serverUrl: 'http://192.168.0.44:1729',
+			serverUrl: 'http://192.168.0.44:17290',
 			musicDir: '',
 		});
 
 		let calls = 0;
 		global.fetch = vi.fn().mockImplementation((url: string) => {
 			calls += 1;
-			expect(url).toBe('http://127.0.0.1:1729/health');
+			expect(url).toBe('http://127.0.0.1:17290/health');
 			if (calls === 1) {
 				return Promise.reject(new Error('Connection refused'));
 			}
@@ -115,7 +115,7 @@ describe('useAndroidHost.ts', () => {
 		expect(ready).toBe(true);
 		expect(listenLocally.value).toBe(false);
 		expect(pluginMock.startServer).toHaveBeenCalledTimes(1);
-		expect(getApiOrigin()).toBe('http://127.0.0.1:1729');
+		expect(getApiOrigin()).toBe('http://127.0.0.1:17290');
 		expect(androidServerStatus.value.running).toBe(true);
 		expect(androidServerStatus.value.needsFolder).toBe(true);
 		expect(androidServerStatus.value.localIp).toBe('192.168.0.44');
@@ -154,7 +154,7 @@ describe('useAndroidHost.ts', () => {
 			title: 'Barro Tal Vez',
 			artist: 'Spinetta',
 			paused: false,
-			coverUrl: 'http://127.0.0.1:1729/cover?path=a.mp3',
+			coverUrl: 'http://127.0.0.1:17290/cover?path=a.mp3',
 		});
 		expect(pluginMock.updateMediaNotification).not.toHaveBeenCalled();
 
@@ -166,7 +166,7 @@ describe('useAndroidHost.ts', () => {
 			title: 'Barro Tal Vez',
 			artist: 'Spinetta',
 			paused: false,
-			coverUrl: 'http://127.0.0.1:1729/cover?path=a.mp3',
+			coverUrl: 'http://127.0.0.1:17290/cover?path=a.mp3',
 			trackPath: '/music/a.mp3',
 			duration: 210,
 			position: 12,
@@ -177,7 +177,7 @@ describe('useAndroidHost.ts', () => {
 			title: 'Barro Tal Vez',
 			artist: 'Spinetta',
 			paused: false,
-			coverUrl: 'http://127.0.0.1:1729/cover?path=a.mp3',
+			coverUrl: 'http://127.0.0.1:17290/cover?path=a.mp3',
 			trackPath: '/music/a.mp3',
 			duration: 210,
 			position: 12,
@@ -285,7 +285,7 @@ describe('useAndroidHost.ts', () => {
 
 		// En web no llaman al plugin nativo
 		await setAndroidKeepScreenOn(true);
-		await expect(shareAndroidUrl({ url: 'http://192.168.0.10:1729' })).resolves.toBe(false);
+		await expect(shareAndroidUrl({ url: 'http://192.168.0.10:17290' })).resolves.toBe(false);
 		await expect(consumeAndroidPendingShortcut()).resolves.toBeNull();
 		expect(pluginMock.setKeepScreenOn).not.toHaveBeenCalled();
 		expect(pluginMock.shareUrl).not.toHaveBeenCalled();
@@ -304,10 +304,10 @@ describe('useAndroidHost.ts', () => {
 		expect(pluginMock.setKeepScreenOn).toHaveBeenNthCalledWith(2, { enabled: false });
 
 		await expect(
-			shareAndroidUrl({ url: 'http://192.168.0.10:1729', title: 'Rockola', text: 'Sumate' })
+			shareAndroidUrl({ url: 'http://192.168.0.10:17290', title: 'Rockola', text: 'Sumate' })
 		).resolves.toBe(true);
 		expect(pluginMock.shareUrl).toHaveBeenCalledWith({
-			url: 'http://192.168.0.10:1729',
+			url: 'http://192.168.0.10:17290',
 			title: 'Rockola',
 			text: 'Sumate',
 		});
@@ -388,7 +388,7 @@ describe('useAndroidHost.ts', () => {
 
 		expect(normalizeServerOrigin('')).toBeNull();
 		expect(normalizeServerOrigin('   ')).toBeNull();
-		expect(normalizeServerOrigin('192.168.0.55')).toBe('http://192.168.0.55:1729');
+		expect(normalizeServerOrigin('192.168.0.55')).toBe('http://192.168.0.55:17290');
 		expect(normalizeServerOrigin('192.168.0.55:8080/')).toBe('http://192.168.0.55:8080');
 		expect(normalizeServerOrigin('https://rockola.local/')).toBe('https://rockola.local');
 
@@ -400,24 +400,24 @@ describe('useAndroidHost.ts', () => {
 		});
 
 		const url = await connectToRemoteServer('192.168.0.55');
-		expect(url).toBe('http://192.168.0.55:1729');
-		expect(getApiOrigin()).toBe('http://192.168.0.55:1729');
-		expect(activeRemoteServerUrl.value).toBe('http://192.168.0.55:1729');
-		expect(lastRemoteServerUrl.value).toBe('http://192.168.0.55:1729');
-		expect(localStorage.getItem('rockola_remote_server_url')).toBe('http://192.168.0.55:1729');
+		expect(url).toBe('http://192.168.0.55:17290');
+		expect(getApiOrigin()).toBe('http://192.168.0.55:17290');
+		expect(activeRemoteServerUrl.value).toBe('http://192.168.0.55:17290');
+		expect(lastRemoteServerUrl.value).toBe('http://192.168.0.55:17290');
+		expect(localStorage.getItem('rockola_remote_server_url')).toBe('http://192.168.0.55:17290');
 
 		// Al volver al teléfono, activeRemoteServerUrl se apaga pero lastRemoteServerUrl se conserva
 		resetToLocalServer();
 		expect(activeRemoteServerUrl.value).toBeNull();
-		expect(lastRemoteServerUrl.value).toBe('http://192.168.0.55:1729');
-		expect(localStorage.getItem('rockola_remote_server_url')).toBe('http://192.168.0.55:1729');
+		expect(lastRemoteServerUrl.value).toBe('http://192.168.0.55:17290');
+		expect(localStorage.getItem('rockola_remote_server_url')).toBe('http://192.168.0.55:17290');
 
 		// Al iniciar la app siempre arranca en el servidor local aunque haya último servidor guardado
 		const ready = await initAndroidServer({ pollIntervalMs: 5, timeoutMs: 200 });
 		expect(ready).toBe(true);
 		expect(pluginMock.startServer).toHaveBeenCalledTimes(1);
 		expect(activeRemoteServerUrl.value).toBeNull();
-		expect(getApiOrigin()).toBe('http://127.0.0.1:1729');
+		expect(getApiOrigin()).toBe('http://127.0.0.1:17290');
 	});
 
 	it('ensureLocalAndroidServerAlive ignores remote mode, ignores transient failures, and restarts only when confirmed dead', async () => {
@@ -434,16 +434,16 @@ describe('useAndroidHost.ts', () => {
 
 		state.isNative = true;
 		state.platform = 'android';
-		activeRemoteServerUrl.value = 'http://192.168.0.55:1729';
+		activeRemoteServerUrl.value = 'http://192.168.0.55:17290';
 		await expect(ensureLocalAndroidServerAlive()).resolves.toBe(false);
 		activeRemoteServerUrl.value = null;
 
 		// 2. Si el servicio corre y /health responde en el primer o segundo intento, NO reinicia
 		pluginMock.getStatus.mockResolvedValue({
 			running: true,
-			port: 1729,
+			port: 17290,
 			localIp: '127.0.0.1',
-			serverUrl: 'http://127.0.0.1:1729',
+			serverUrl: 'http://127.0.0.1:17290',
 			musicDir: null,
 		});
 		let healthCalls = 0;
@@ -461,16 +461,16 @@ describe('useAndroidHost.ts', () => {
 		// 3. Si getStatus().running es false (Android mató el servicio), reinicia de una
 		pluginMock.getStatus.mockResolvedValue({
 			running: false,
-			port: 1729,
+			port: 17290,
 			localIp: '127.0.0.1',
-			serverUrl: 'http://127.0.0.1:1729',
+			serverUrl: 'http://127.0.0.1:17290',
 			musicDir: null,
 		});
 		pluginMock.startServer.mockResolvedValue({
 			running: true,
-			port: 1729,
+			port: 17290,
 			localIp: '127.0.0.1',
-			serverUrl: 'http://127.0.0.1:1729',
+			serverUrl: 'http://127.0.0.1:17290',
 			musicDir: null,
 		});
 		global.fetch = vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve({ status: 'ok' }) });
@@ -482,9 +482,9 @@ describe('useAndroidHost.ts', () => {
 		pluginMock.startServer.mockClear();
 		pluginMock.getStatus.mockResolvedValue({
 			running: true,
-			port: 1729,
+			port: 17290,
 			localIp: '127.0.0.1',
-			serverUrl: 'http://127.0.0.1:1729',
+			serverUrl: 'http://127.0.0.1:17290',
 			musicDir: null,
 		});
 		let phase4Calls = 0;
@@ -510,9 +510,9 @@ describe('useAndroidHost.ts', () => {
 
 		pluginMock.startServer.mockResolvedValue({
 			running: true,
-			port: 1729,
+			port: 17290,
 			localIp: '127.0.0.1',
-			serverUrl: 'http://127.0.0.1:1729',
+			serverUrl: 'http://127.0.0.1:17290',
 			musicDir: '/storage/emulated/0/Music',
 		});
 
@@ -537,16 +537,16 @@ describe('useAndroidHost.ts', () => {
 
 		pluginMock.getStatus.mockResolvedValue({
 			running: false,
-			port: 1729,
+			port: 17290,
 			localIp: '127.0.0.1',
-			serverUrl: 'http://127.0.0.1:1729',
+			serverUrl: 'http://127.0.0.1:17290',
 			musicDir: null,
 		});
 		pluginMock.startServer.mockResolvedValue({
 			running: true,
-			port: 1729,
+			port: 17290,
 			localIp: '127.0.0.1',
-			serverUrl: 'http://127.0.0.1:1729',
+			serverUrl: 'http://127.0.0.1:17290',
 			musicDir: null,
 		});
 		global.fetch = vi.fn().mockRejectedValue(new Error('ECONNREFUSED'));
@@ -580,7 +580,7 @@ describe('useAndroidHost.ts', () => {
 
 		const onModeSwitch = vi.fn();
 		const target = await mod.connectToRemoteServer('192.168.0.88', { onServerChanged: onModeSwitch });
-		expect(target).toBe('http://192.168.0.88:1729');
+		expect(target).toBe('http://192.168.0.88:17290');
 		expect(store.serverMode.value).toBe('remote');
 		expect(playback.currentTrackPath.value).toBeNull();
 		expect(queue.queueState.value).toEqual([]);
@@ -588,15 +588,15 @@ describe('useAndroidHost.ts', () => {
 
 		// Error 401/403 preserva mensaje accionable sin cambiar modo
 		global.fetch = vi.fn().mockResolvedValue({ ok: false, status: 401 });
-		await expect(mod.connectToRemoteServer('192.168.0.99')).rejects.toThrow(/autenticación|401/i);
+		await expect(mod.connectToRemoteServer('192.0.2.99')).rejects.toThrow(/autenticación|401/i);
 		expect(store.serverMode.value).toBe('remote');
-		expect(store.activeRemoteServerUrl.value).toBe('http://192.168.0.88:1729');
+		expect(store.activeRemoteServerUrl.value).toBe('http://192.168.0.88:17290');
 
 		await mod.syncAndroidMediaTarget();
 		expect(pluginMock.setMediaTarget).toHaveBeenCalledWith(
 			expect.objectContaining({
 				mode: 'remote',
-				origin: 'http://192.168.0.88:1729',
+				origin: 'http://192.168.0.88:17290',
 			})
 		);
 
@@ -631,18 +631,18 @@ describe('useAndroidHost.ts', () => {
 		pluginMock.startServer.mockResolvedValue({
 			running: true,
 			hostState: 'starting',
-			port: 1729,
+			port: 17290,
 			localIp: '127.0.0.1',
-			serverUrl: 'http://127.0.0.1:1729',
+			serverUrl: 'http://127.0.0.1:17290',
 			musicDir: '',
 		});
 		pluginMock.getStatus.mockResolvedValue({
 			running: false,
 			hostState: 'failed',
 			lastError: 'Puerto ocupado en Uvicorn',
-			port: 1729,
+			port: 17290,
 			localIp: '127.0.0.1',
-			serverUrl: 'http://127.0.0.1:1729',
+			serverUrl: 'http://127.0.0.1:17290',
 			musicDir: '',
 		});
 		global.fetch = vi.fn().mockRejectedValue(new Error('Connection refused'));
@@ -759,7 +759,7 @@ describe('useAndroidHost.ts', () => {
 		// 1. Plugin nativo no disponible -> mediaTargetSynced=false y error accionable
 		const origSetTarget = pluginMock.setMediaTarget;
 		(pluginMock as unknown as Record<string, unknown>).setMediaTarget = undefined;
-		store.setRemoteMode('http://192.168.0.10:1729');
+		store.setRemoteMode('http://192.168.0.10:17290');
 		const unavailRes = await mod.syncAndroidMediaTarget();
 		expect(unavailRes.ok).toBe(false);
 		expect(unavailRes.synced).toBe(false);
@@ -806,7 +806,7 @@ describe('useAndroidHost.ts', () => {
 		});
 		pluginMock.setMediaTarget.mockImplementationOnce(() => promiseA).mockResolvedValueOnce({ updated: true });
 
-		store.setRemoteMode('http://192.168.0.20:1729');
+		store.setRemoteMode('http://192.168.0.20:17290');
 		const genA = store.mediaTargetGeneration.value;
 		const syncA = mod.syncAndroidMediaTarget();
 		expect(mod.mediaTargetSynced.value).toBe(false);
@@ -819,7 +819,7 @@ describe('useAndroidHost.ts', () => {
 		});
 		expect(pluginMock.updateMediaNotification).toHaveBeenCalledTimes(1);
 
-		store.setRemoteMode('http://192.168.0.30:1729');
+		store.setRemoteMode('http://192.168.0.30:17290');
 		const genB = store.mediaTargetGeneration.value;
 		const syncB = mod.syncAndroidMediaTarget();
 

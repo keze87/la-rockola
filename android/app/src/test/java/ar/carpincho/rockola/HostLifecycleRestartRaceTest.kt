@@ -19,7 +19,7 @@ class HostLifecycleRestartRaceTest {
 
         assertTrue(
             coordinator.start(
-                port = 1729,
+                port = 17290,
                 musicDir = null,
                 onRequestStop = {
                     // Simula apagado de Uvicorn que tarda unos ms
@@ -43,7 +43,7 @@ class HostLifecycleRestartRaceTest {
         Thread.sleep(30)
 
         val restarted = coordinator.startWaitingForCleanup(
-            port = 1729,
+            port = 17290,
             musicDir = null,
             waitTimeoutMs = 3000L,
             onRequestStop = {},

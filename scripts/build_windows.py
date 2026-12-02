@@ -136,7 +136,7 @@ CÓMO USAR:
 3. Tus opciones quedan guardadas automáticamente en 'rockola_config.json'
    para que en las próximas ejecuciones arranque al toque sin preguntar nada.
 4. Al iniciar, La Rockola abrirá automáticamente la web en tu navegador
-   predeterminado usando la dirección de tu red local (ej. http://192.168.X.Y:1729).
+   predeterminado usando la dirección de tu red local (ej. http://192.168.X.Y:17290).
    (Podés iniciar sin abrir el navegador ejecutando: larockola.exe --no-browser).
 5. Para controlar la música desde tu celular o con amigos, conectate a la
    misma red Wi-Fi e ingresá a la IP que figura en la consola (¡o escaneá el

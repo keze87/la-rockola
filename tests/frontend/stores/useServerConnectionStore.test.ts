@@ -58,16 +58,16 @@ describe('useServerConnectionStore', () => {
 			generation: 0,
 		});
 
-		setRemoteMode('http://192.168.1.50:1729');
+		setRemoteMode('http://192.168.1.50:17290');
 		expect(serverMode.value).toBe('remote');
 		expect(isHostMode.value).toBe(false);
 		expect(isRemoteMode.value).toBe(true);
-		expect(activeRemoteServerUrl.value).toBe('http://192.168.1.50:1729');
-		expect(activeServerOrigin.value).toBe('http://192.168.1.50:1729');
+		expect(activeRemoteServerUrl.value).toBe('http://192.168.1.50:17290');
+		expect(activeServerOrigin.value).toBe('http://192.168.1.50:17290');
 		expect(mediaTargetGeneration.value).toBe(1);
 		expect(activeMediaTarget.value).toEqual({
 			mode: 'remote',
-			origin: 'http://192.168.1.50:1729',
+			origin: 'http://192.168.1.50:17290',
 			authHeader: null,
 			generation: 1,
 		});
@@ -80,10 +80,10 @@ describe('useServerConnectionStore', () => {
 	});
 
 	it('keeps serverMode synchronized when legacy activeRemoteServerUrl ref is mutated directly', () => {
-		activeRemoteServerUrl.value = 'http://10.0.0.8:1729';
+		activeRemoteServerUrl.value = 'http://10.0.0.8:17290';
 		expect(serverMode.value).toBe('remote');
 		expect(isRemoteMode.value).toBe(true);
-		expect(activeServerOrigin.value).toBe('http://10.0.0.8:1729');
+		expect(activeServerOrigin.value).toBe('http://10.0.0.8:17290');
 
 		activeRemoteServerUrl.value = null;
 		expect(serverMode.value).toBe('host');
@@ -94,7 +94,7 @@ describe('useServerConnectionStore', () => {
 		localServerState.value = 'starting';
 		connectionState.value = 'connecting';
 		localServerIp.value = '192.168.0.10';
-		localServerLanUrl.value = 'http://192.168.0.10:1729';
+		localServerLanUrl.value = 'http://192.168.0.10:17290';
 		localMusicDir.value = null;
 		libraryFolderStatus.value = 'unconfigured';
 		libraryFolderError.value = 'Elegí una carpeta';
@@ -126,8 +126,8 @@ describe('useServerConnectionStore', () => {
 		topPlayedState.value = [...originalTracks.value];
 		djNextTrack.value = originalTracks.value[0];
 		urlMetadata.value = { 'https://x': { display_title: 'Y', display_artist: 'Z', path: 'https://x' } };
-		serverUrl.value = 'http://192.168.0.99:1729';
-		localIp.value = '192.168.0.99';
+		serverUrl.value = 'http://192.0.2.99:17290';
+		localIp.value = '192.0.2.99';
 		isScanning.value = true;
 		isPlayingRadioAnnouncement.value = true;
 		isSynthesizingRadio.value = true;

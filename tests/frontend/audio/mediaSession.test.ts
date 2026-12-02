@@ -113,7 +113,7 @@ describe('mediaSession.ts', () => {
 			expect(mockMediaSession.playbackState).toBe('none');
 			expect(mockMediaSession.setPositionState).not.toHaveBeenCalled();
 
-			androidHost.activeRemoteServerUrl.value = 'http://192.168.1.50:1729';
+			androidHost.activeRemoteServerUrl.value = 'http://192.168.1.50:17290';
 			syncMediaSessionMetadata(
 				'/music/alma.mp3',
 				false,
@@ -151,7 +151,7 @@ describe('mediaSession.ts', () => {
 
 			// Al conectar a un servidor remoto con otra URL, la carátula debe apuntar al origen remoto
 			const call = syncNotifSpy.mock.calls.at(-1)?.[0];
-			expect(call?.coverUrl).toContain('http://192.168.1.50:1729/cover');
+			expect(call?.coverUrl).toContain('http://192.168.1.50:17290/cover');
 		} finally {
 			androidHost.activeRemoteServerUrl.value = prevRemote;
 		}
@@ -167,13 +167,13 @@ describe('mediaSession.ts', () => {
 			.mockResolvedValue({ ok: true, synced: true, generation: 0 });
 
 		resetServerConnectionStore();
-		setRemoteMode('http://192.168.0.55:1729');
-		setApiOrigin('http://192.168.0.55:1729');
+		setRemoteMode('http://192.168.0.55:17290');
+		setApiOrigin('http://192.168.0.55:17290');
 		await androidHost.syncAndroidMediaTarget();
 		expect(syncTargetSpy).toHaveBeenCalled();
 
 		setHostMode();
-		setApiOrigin('http://127.0.0.1:1729');
+		setApiOrigin('http://127.0.0.1:17290');
 		await androidHost.syncAndroidMediaTarget();
 		expect(syncTargetSpy).toHaveBeenCalledTimes(2);
 		clearApiOrigin();

@@ -3,7 +3,7 @@ import { fileURLToPath, URL } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
 import vue from '@vitejs/plugin-vue';
 
-const apiPort = process.env.ROCKOLA_PORT || '8000';
+const apiPort = process.env.ROCKOLA_PORT || '17290';
 
 export default defineConfig(({ mode }) => ({
 	base: './',
@@ -21,6 +21,7 @@ export default defineConfig(({ mode }) => ({
 		},
 	},
 	server: {
+		port: 17291,
 		proxy: {
 			'/api': `http://127.0.0.1:${apiPort}`,
 			'/command': `http://127.0.0.1:${apiPort}`,

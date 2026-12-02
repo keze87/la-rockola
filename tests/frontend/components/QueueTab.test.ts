@@ -669,7 +669,7 @@ describe('QueueTab.vue', () => {
 
 			expect(wrapper.find('input[placeholder*="YouTube"]').exists()).toBe(false);
 
-			androidHost.activeRemoteServerUrl.value = 'http://192.168.1.50:1729';
+			androidHost.activeRemoteServerUrl.value = 'http://192.168.1.50:17290';
 			await wrapper.vm.$nextTick();
 
 			expect(wrapper.find('input[placeholder*="YouTube"]').exists()).toBe(true);
