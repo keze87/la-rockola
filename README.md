@@ -2,6 +2,8 @@
 
 > **Un reproductor de música sin vueltas, pensado para escuchar en grupo, reproducir local sin consumir recursos y controlar todo en tiempo real desde el celu.**
 
+![Captura de La Rockola](docs/screenshot.png)
+
 ## 📋 ¿Por qué nació?
 
 Los reproductores de escritorio tradicionales y las apps de streaming actuales suelen tener varias fricciones molestas:
