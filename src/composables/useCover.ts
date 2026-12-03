@@ -3,8 +3,9 @@ import { apiOriginRef, apiUrl } from './useApi';
 import { isNativeAndroidHost } from './useAndroidHost';
 import type { Track } from '../types';
 
-// Caché global compartida en toda la app para portadas no encontradas
-const brokenCoversCache = ref<Set<string>>(new Set());
+// Caché global compartida en toda la app para portadas fallidas, con TTL para reintentar errores transitorios
+const BROKEN_COVER_RETRY_TTL_MS = 15_000;
+const brokenCoversCache = ref<Map<string, number>>(new Map());
 
 watch(apiOriginRef, () => {
 	// Al conectarse o cambiar de origen (p. ej. tras el snapshot inicial), reintentar portadas
@@ -29,7 +30,8 @@ export function useCover(trackOrPath: MaybeRefOrGetter<Track | string | null>, o
 		// En Android nativo durante el snapshot local todavía no hay origen de servidor
 		if (isNativeAndroidHost() && !apiOriginRef.value) return null;
 
-		if (brokenCoversCache.value.has(currentPath)) return null;
+		const failedUntil = brokenCoversCache.value.get(currentPath);
+		if (failedUntil !== undefined && failedUntil > Date.now()) return null;
 
 		const sizeVal = options?.size !== undefined ? toValue(options.size) : undefined;
 		const query =
@@ -42,7 +44,7 @@ export function useCover(trackOrPath: MaybeRefOrGetter<Track | string | null>, o
 
 	function onCoverError() {
 		if (path.value) {
-			brokenCoversCache.value.add(path.value);
+			brokenCoversCache.value.set(path.value, Date.now() + BROKEN_COVER_RETRY_TTL_MS);
 		}
 	}
 
