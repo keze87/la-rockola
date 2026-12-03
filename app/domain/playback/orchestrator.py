@@ -160,6 +160,7 @@ class PlaybackOrchestrator:
 		# Estado de reproducción y sincronización
 		self.mpv_paused: bool = False
 		self.processing_eof: bool = False
+		self.pending_local_player_eof: bool = False
 		self.time_pos: float = 0.0
 		self.duration: float = 0.0
 		self.last_time_broadcast: float = 0.0
@@ -748,8 +749,13 @@ class PlaybackOrchestrator:
 
 	# Handlers de eventos provenientes de MPV
 	async def handle_song_ended(self, reason: str = "eof", file_error: str | None = None) -> None:
-		if self._has_local_player() or self.processing_eof:
+		if self._has_local_player():
+			if self.current_track and reason in ("eof", "error"):
+				self.pending_local_player_eof = True
 			return
+		if self.processing_eof:
+			return
+		self.pending_local_player_eof = False
 		self.processing_eof = True
 		try:
 			is_radio = self.is_playing_radio_announcement or self.is_radio_announcement(self.current_track)
@@ -759,6 +765,12 @@ class PlaybackOrchestrator:
 			await broadcast_state()
 		finally:
 			self.processing_eof = False
+
+	async def handle_local_player_released(self) -> None:
+		"""Si MPV terminó el tema mientras el reproductor local tenía el control, avanza la cola al liberarse."""
+		if self.pending_local_player_eof and self.current_track and not self._has_local_player():
+			self.pending_local_player_eof = False
+			await self.handle_song_ended(reason="eof")
 
 	async def handle_mpv_restarted(self) -> None:
 		if self.current_track:
@@ -972,6 +984,7 @@ class PlaybackOrchestrator:
 		self.dj_selector.cancel_countdown()
 
 		async with self._play_next_lock:
+			self.pending_local_player_eof = False
 			is_radio_track = self.current_track == self.radio_announcement_path
 			if is_radio_track:
 				self.is_playing_radio_announcement = False
