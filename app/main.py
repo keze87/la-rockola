@@ -11,7 +11,7 @@ import socket
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import FastAPI, Request, Response, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
@@ -335,6 +335,24 @@ def create_app() -> FastAPI:
 	return app
 
 
+async def _restore_server_playback_after_local_release(state: Any) -> None:
+	"""Restaura el audio del servidor al liberarse el reproductor local y avanza si MPV ya había terminado."""
+	if hasattr(state, "mpv") and state.mpv:
+		try:
+			await state.mpv.set_mute(getattr(state, "server_muted", False))
+		except Exception:
+			pass
+	if hasattr(state, "handle_local_player_released"):
+		try:
+			await state.handle_local_player_released()
+		except Exception as exc:
+			logger.warning(f"Error al recuperar reproducción tras liberar reproductor local: {exc}")
+	try:
+		await broadcast_state()
+	except Exception:
+		pass
+
+
 async def websocket_endpoint(websocket: WebSocket) -> None:
 	container = get_container()
 	mgr = container.ensure_ws_manager()
@@ -380,9 +398,8 @@ async def websocket_endpoint(websocket: WebSocket) -> None:
 					await state.mpv.set_mute(True)
 				await broadcast_state()
 			elif isinstance(msg, LocalPlayerRelease):
-				if mgr and mgr.release_local_player(websocket) and state and hasattr(state, "mpv") and state.mpv:
-					await state.mpv.set_mute(getattr(state, "server_muted", False))
-					await broadcast_state()
+				if mgr and mgr.release_local_player(websocket) and state:
+					await _restore_server_playback_after_local_release(state)
 			elif isinstance(msg, LocalPlayerReset):
 				if mgr:
 					old_ws = mgr.reset_local_player()
@@ -391,9 +408,8 @@ async def websocket_endpoint(websocket: WebSocket) -> None:
 							await old_ws.send_json({"type": "local_player_evicted", "reason": "server_requested"})
 						except Exception:
 							pass
-				if state and hasattr(state, "mpv") and state.mpv:
-					await state.mpv.set_mute(getattr(state, "server_muted", False))
-				await broadcast_state()
+				if state:
+					await _restore_server_playback_after_local_release(state)
 			elif isinstance(msg, LocalPlayerUpdate) and mgr and mgr.local_player_ws is websocket:
 				changed = False
 				if msg.time_pos is not None and state:
@@ -438,15 +454,8 @@ async def websocket_endpoint(websocket: WebSocket) -> None:
 		curr_container = get_container()
 		curr_mgr = curr_container.ensure_ws_manager()
 		curr_state = curr_container.ensure_orchestrator()
-		if curr_mgr and curr_mgr.disconnect(websocket) and curr_state and hasattr(curr_state, "mpv") and curr_state.mpv:
-			try:
-				await curr_state.mpv.set_mute(getattr(curr_state, "server_muted", False))
-			except Exception:
-				pass
-			try:
-				await broadcast_state()
-			except Exception:
-				pass
+		if curr_mgr and curr_mgr.disconnect(websocket) and curr_state:
+			await _restore_server_playback_after_local_release(curr_state)
 
 
 app = create_app()

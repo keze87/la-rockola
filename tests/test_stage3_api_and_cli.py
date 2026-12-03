@@ -231,6 +231,35 @@ def test_library_media_system_and_websocket_routes(tmp_path: Path, dummy_audio_f
 		ws.send_json({"type": "local_player_release"})
 
 
+def test_local_player_disconnect_advances_pending_eof(tmp_path: Path, dummy_audio_file: Path, spa_dist: Path) -> None:
+	"""Si MPV terminó mientras había un local_player_ws y éste se desconecta sin mandar song_ended, debe avanzar la cola."""
+	_container, orch = _setup_test_container(tmp_path, dummy_audio_file)
+	orch.mpris_service.ensure_registered = AsyncMock()
+	second_track = tmp_path / "segundo.mp3"
+	second_track.write_bytes(b"ID3" + b"\x00" * 128)
+
+	app = create_app()
+	client = TestClient(app)
+
+	with client.websocket_connect("/ws") as ws:
+		ws.receive_json()  # state_update inicial
+		orch.radio_mode_enabled = False
+		orch.current_track = str(dummy_audio_file)
+		orch.queue = [str(second_track)]
+		ws.send_json({"type": "local_player_claim"})
+		ws.receive_json()  # local_player_claim_result / state_update
+
+		import asyncio
+
+		# Mientras local_player_ws está activo, MPV termina la canción y emite handle_song_ended
+		asyncio.run(orch.handle_song_ended(reason="eof"))
+		assert orch.current_track == str(dummy_audio_file)
+
+	# Al desconectarse local_player_ws sin haber enviado song_ended, debe avanzar al siguiente tema
+	assert orch.current_track == str(second_track)
+	assert orch.queue == []
+
+
 def test_frontend_routes_served_cleanly(tmp_path: Path, dummy_audio_file: Path, spa_dist: Path) -> None:
 	"""Verifica que las rutas de frontend (/vibra, /fogon, /queue, etc.) sirvan el index sin 404."""
 	_container, _orch = _setup_test_container(tmp_path, dummy_audio_file)
