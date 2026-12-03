@@ -43,6 +43,7 @@ from app.domain.radio.segments import (
 	RADIO_HANDOFFS,
 	RADIO_INTROS,
 	RADIO_OUTROS,
+	RADIO_OUTROS_ARTIST,
 	RADIO_OUTROS_BREAK,
 	RADIO_OUTROS_DJ,
 	RADIO_OUTROS_NIGHT,
@@ -76,6 +77,7 @@ from app.domain.radio.voices import (
 	VOICE_TOMAS,
 	VOICE_VALENTINA,
 	VOICES,
+	GenderVariant,
 	resolve_voice_gender,
 )
 from app.infrastructure.weather.client import format_temperature
@@ -213,7 +215,7 @@ def get_all_intro_segments() -> list[str]:
 
 def get_all_outro_segments() -> list[str]:
 	res: list[str] = []
-	all_outros: list[str] = [
+	all_outros: list[str | GenderVariant] = [
 		*RADIO_OUTROS,
 		*RADIO_OUTROS_ROMANCE,
 		*RADIO_OUTROS_PREVIA,
@@ -221,6 +223,7 @@ def get_all_outro_segments() -> list[str]:
 		*RADIO_OUTROS_PAUSE,
 		*RADIO_OUTROS_BREAK,
 		*RADIO_OUTROS_DJ,
+		*RADIO_OUTROS_ARTIST,
 	]
 	for cat_outros in OUTROS_BY_CATEGORY.values():
 		for outro in cat_outros:
@@ -434,6 +437,8 @@ def build_radio_dialogue_plan(
 	dt: datetime | None = None,
 	outro_mode: str = "continue",
 	block_order: Sequence[str] | None = None,
+	next_artist: str | None = None,
+	normal_mode: bool = True,
 ) -> list[tuple[str, str, str, bool]]:
 	"""
 	Construye el plan estructurado de segmentos para la locución radial (texto, voz, categoría, allow_cache).
@@ -483,6 +488,8 @@ def build_radio_dialogue_plan(
 			speaker_gender=host_gender,
 			listener_gender=outro_listener_gender,
 			ctx=ctx,
+			next_artist=next_artist,
+			normal_mode=normal_mode,
 		)
 		neutral_outros = get_neutral_outros(effective_outro_mode, host_gender, outro_listener_gender)
 		outro_candidates = _filter_with_safe_fallback(outro_pool, ctx, "salida", fallback_pool=neutral_outros)

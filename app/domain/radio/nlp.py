@@ -48,6 +48,7 @@ from app.domain.radio.segments import (
 	PASES_A_CLIMA,
 	RADIO_INTROS,
 	RADIO_OUTROS,
+	RADIO_OUTROS_ARTIST,
 	RADIO_OUTROS_BREAK,
 	RADIO_OUTROS_DJ,
 	RADIO_OUTROS_NIGHT,
@@ -136,6 +137,7 @@ def _get_phrase_recency_index() -> dict[str, _PhraseIndexEntry]:
 	for bank in (
 		RADIO_INTROS,
 		RADIO_OUTROS,
+		RADIO_OUTROS_ARTIST,
 		RADIO_OUTROS_ROMANCE,
 		RADIO_OUTROS_PREVIA,
 		RADIO_OUTROS_NIGHT,

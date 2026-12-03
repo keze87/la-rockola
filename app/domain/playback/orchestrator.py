@@ -922,13 +922,38 @@ class PlaybackOrchestrator:
 		has_next = bool(self.queue or (self.dj_carpincho_enabled and self.tracks_cache))
 		return "continue" if has_next else "break"
 
+	def _resolve_track_artist(self, track_path: str | None) -> str | None:
+		"""Resuelve el artista de una pista desde url_metadata o tracks_cache sin bloquear E/S."""
+		if not track_path:
+			return None
+		meta = self.url_metadata.get(track_path)
+		if isinstance(meta, dict):
+			artist = meta.get("artist") or meta.get("display_artist")
+			if isinstance(artist, str) and artist.strip():
+				return artist.strip()
+		for track in self.tracks_cache:
+			if track.get("path") == track_path:
+				artist = track.get("artist")
+				if isinstance(artist, str) and artist.strip():
+					return artist.strip()
+				break
+		return None
+
 	def _start_radio_pregeneration(self, current_track_path: str, track_duration: float = 0.0) -> None:
 		if not self.radio_mode_enabled or not self.radio_service.is_available:
 			return
 		if not self.is_radio_pregeneration_due(track_duration=track_duration):
 			return
 		outro_mode = self._get_expected_radio_outro_mode(current_track_path=current_track_path)
-		self.radio_service.start_pregeneration(track_duration=track_duration, outro_mode=outro_mode)
+		normal_mode = not self.dj_carpincho_enabled
+		next_track_path = self.queue[0] if (normal_mode and outro_mode == "continue" and self.queue) else None
+		next_artist = self._resolve_track_artist(next_track_path)
+		self.radio_service.start_pregeneration(
+			track_duration=track_duration,
+			outro_mode=outro_mode,
+			next_artist=next_artist,
+			normal_mode=normal_mode,
+		)
 
 	def _select_candidate_dj_track(self, unplayed: list[dict[str, Any]]) -> dict[str, Any] | None:
 		return self.dj_selector.select_candidate(
@@ -1012,6 +1037,7 @@ class PlaybackOrchestrator:
 							)
 						else:
 							outro_mode = self._get_expected_radio_outro_mode(should_pause=should_pause)
+							normal_mode = not self.dj_carpincho_enabled
 							next_track_path = None
 							if outro_mode in ("continue", "dj"):
 								if self.queue:
@@ -1023,6 +1049,11 @@ class PlaybackOrchestrator:
 									if self.dj_next_track:
 										next_track_path = self.dj_next_track.get("path")
 
+							next_artist = (
+								self._resolve_track_artist(next_track_path)
+								if (normal_mode and outro_mode == "continue")
+								else None
+							)
 							bg_offset = 0.0
 							if next_track_path:
 								total_dur = get_track_duration_seconds(next_track_path, self.tracks_cache)
@@ -1040,6 +1071,8 @@ class PlaybackOrchestrator:
 								bg_offset=bg_offset,
 								on_synthesis_status=_set_synthesizing_radio,
 								outro_mode=outro_mode,
+								next_artist=next_artist,
+								normal_mode=normal_mode,
 							)
 
 							if hasattr(synth_res, "ok") and hasattr(synth_res, "display_title"):

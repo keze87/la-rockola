@@ -44,6 +44,7 @@ from app.domain.radio.segments import (
 	get_neutral_outros,
 	get_outros_for_category,
 	get_outros_for_mode,
+	resolve_outro_artist_key,
 )
 from app.domain.radio.voices import (
 	DEFAULT_BG_VOLUME,
@@ -99,6 +100,7 @@ class RadioAnnouncementResult:
 	stem_segments: list[Any] | None = None
 	display_artist: str = "Transmisión de Cabina 🎙️"
 	seg_cat: str = "fortuna"
+	next_artist_key: str | None = None
 
 	def __iter__(self):
 		yield self.ok
@@ -681,14 +683,16 @@ def assemble_announcement_audio(
 		shutil.rmtree(work_dir, ignore_errors=True)
 
 
-def get_outro_cache_category(outro_mode: str) -> str:
-	"""Devuelve la categoría de caché TTS según el modo de salida para no mezclar DJ con salidas normales."""
+def get_outro_cache_category(outro_mode: str, is_artist_outro: bool = False) -> str:
+	"""Devuelve la categoría de caché TTS según el modo de salida para no mezclar DJ, artista y salidas normales."""
 	if outro_mode == "dj":
 		return "salida_dj"
 	if outro_mode == "pause":
 		return "salida_pause"
 	if outro_mode == "break":
 		return "salida_break"
+	if is_artist_outro:
+		return "salida_artista"
 	return "salida"
 
 
@@ -707,6 +711,8 @@ async def create_radio_announcement(
 	weather_location: str | None = None,
 	dialogue_mode: bool | None = None,
 	outro_mode: str = "continue",
+	next_artist: str | None = None,
+	normal_mode: bool = True,
 ) -> RadioAnnouncementResult:
 	"""Sintetiza la locución radial con dinámica de charla de cabina entre locutores carpinchos."""
 	active_edge_tts = edge_tts if edge_tts is not None else get_edge_tts()
@@ -780,6 +786,7 @@ async def create_radio_announcement(
 
 	is_dialogue = dialogue_mode if dialogue_mode is not None else (random.random() < 0.85)
 	last_reaction = get_radio_state("last_reaction", db_path=db_path)
+	resolved_artist_key = resolve_outro_artist_key(next_artist) if (normal_mode and outro_mode == "continue") else None
 
 	plan = build_radio_dialogue_plan(
 		intro=None,
@@ -797,6 +804,8 @@ async def create_radio_announcement(
 		db_path=db_path,
 		ctx=ctx,
 		outro_mode=outro_mode,
+		next_artist=next_artist,
+		normal_mode=normal_mode,
 	)
 
 	full_script = " ".join(t[0].strip() for t in plan if t[0].strip())
@@ -812,6 +821,7 @@ async def create_radio_announcement(
 		margin = 10.0 if timeout >= 1.0 else max(0.05, timeout)
 		total_timeout = (timeout * max(1, max_retries) * turn_count) + margin
 
+		outro_cache_cat = get_outro_cache_category(outro_mode, is_artist_outro=resolved_artist_key is not None)
 		tasks = [
 			synthesize_segment(
 				text=apply_rioplatense_tts_phonetics(text),
@@ -822,7 +832,7 @@ async def create_radio_announcement(
 				max_retries=max_retries,
 				db_path=db_path,
 				return_cues=True,
-				cache_category=(get_outro_cache_category(outro_mode) if category == "salida" else None),
+				cache_category=(outro_cache_cat if category == "salida" else None),
 			)
 			for text, v, category, allow_cache in speech_turns
 		]
@@ -968,6 +978,7 @@ async def create_radio_announcement(
 			stem_segments=stem_segs,
 			display_artist=display_artist,
 			seg_cat=seg_cat,
+			next_artist_key=resolved_artist_key,
 		)
 
 	except Exception as e:
@@ -1006,6 +1017,8 @@ async def replace_announcement_outro(
 	timeout: float = DEFAULT_TTS_TIMEOUT,
 	max_retries: int = DEFAULT_TTS_RETRIES,
 	seg_cat: str = "fortuna",
+	next_artist: str | None = None,
+	normal_mode: bool = True,
 ) -> RadioAnnouncementResult:
 	"""Reemplaza únicamente el segmento final ('salida') sobre los segmentos troncales pregenerados."""
 	out_p = Path(output_path)
@@ -1017,13 +1030,27 @@ async def replace_announcement_outro(
 	other_voices = [s[2] for s in stem_segments if len(s) >= 3 and s[2] in VOICE_NAMES and s[2] != effective_voice]
 	listener_gender = resolve_voice_gender(other_voices[0]) if other_voices else "a"
 	locutor_nombre = VOICE_NAMES.get(effective_voice, DEFAULT_HOST_NAME)
+	resolved_artist_key = resolve_outro_artist_key(next_artist) if (normal_mode and outro_mode == "continue") else None
 
 	outro_pool = (
 		get_outros_for_category(
-			seg_cat, outro_mode, speaker_gender=host_gender, listener_gender=listener_gender, ctx=ctx
+			seg_cat,
+			outro_mode,
+			speaker_gender=host_gender,
+			listener_gender=listener_gender,
+			ctx=ctx,
+			next_artist=next_artist,
+			normal_mode=normal_mode,
 		)
 		if seg_cat
-		else get_outros_for_mode(outro_mode, speaker_gender=host_gender, listener_gender=listener_gender, ctx=ctx)
+		else get_outros_for_mode(
+			outro_mode,
+			speaker_gender=host_gender,
+			listener_gender=listener_gender,
+			ctx=ctx,
+			next_artist=next_artist,
+			normal_mode=normal_mode,
+		)
 	)
 	outro_candidates = filter_by_context(outro_pool, ctx, "salida") or get_neutral_outros(
 		outro_mode,
@@ -1043,7 +1070,7 @@ async def replace_announcement_outro(
 			max_retries=max_retries,
 			db_path=db_path,
 			return_cues=True,
-			cache_category=get_outro_cache_category(outro_mode),
+			cache_category=get_outro_cache_category(outro_mode, is_artist_outro=resolved_artist_key is not None),
 		)
 		if isinstance(res, tuple) and len(res) == 2:
 			outro_bytes, outro_cues = res
@@ -1098,6 +1125,7 @@ async def replace_announcement_outro(
 			host_voice=effective_voice,
 			stem_segments=list(stem_segments),
 			display_artist=display_artist,
+			next_artist_key=resolved_artist_key,
 		)
 	except Exception as e:
 		err_msg = f"Error cambiando el cierre radial ({type(e).__name__}: {e})"
@@ -1156,6 +1184,8 @@ class RadioService:
 		location: str | None = None,
 		pregenerated_path: Path | str | None = None,
 		outro_mode: str = "continue",
+		next_artist: str | None = None,
+		normal_mode: bool = True,
 	) -> None:
 		"""Dispara la pregeneración anticipada de la locución radial en segundo plano."""
 		if not self.is_available:
@@ -1178,6 +1208,8 @@ class RadioService:
 					weather_location=target_loc,
 					db_path=self.db_path,
 					outro_mode=outro_mode,
+					next_artist=next_artist,
+					normal_mode=normal_mode,
 				)
 				if res.ok:
 					self.pregenerated_announcement = {
@@ -1190,6 +1222,7 @@ class RadioService:
 						"host_voice": res.host_voice,
 						"stem_segments": res.stem_segments,
 						"seg_cat": getattr(res, "seg_cat", "fortuna"),
+						"next_artist_key": getattr(res, "next_artist_key", None),
 					}
 			except asyncio.CancelledError:
 				pass
@@ -1260,6 +1293,8 @@ class RadioService:
 		next_track_path: str | None,
 		bg_offset: float,
 		outro_mode: str,
+		next_artist: str | None = None,
+		normal_mode: bool = True,
 	) -> tuple[bool, str, str]:
 		import time as _time
 
@@ -1279,12 +1314,17 @@ class RadioService:
 			return False, "", ""
 
 		pre_mode = pre.get("outro_mode")
+		pre_artist_key = pre.get("next_artist_key")
+		expected_artist_key = (
+			resolve_outro_artist_key(next_artist) if (normal_mode and outro_mode == "continue") else None
+		)
 		stem_segments = pre.get("stem_segments")
 		pre_artist = pre.get("display_artist", DEFAULT_RADIO_ARTIST)
-		if pre_mode is not None and pre_mode != outro_mode:
+		needs_outro_swap = (pre_mode is not None and pre_mode != outro_mode) or (pre_artist_key != expected_artist_key)
+		if needs_outro_swap:
 			if not stem_segments:
 				logger.warning(
-					f"📻 Transmisión de Cabina: Anuncio pregenerado descartado (modo '{pre_mode}' != '{outro_mode}' y sin segmentos troncales)."
+					f"📻 Transmisión de Cabina: Anuncio pregenerado descartado (modo '{pre_mode}' != '{outro_mode}' o artista cambió, sin segmentos troncales)."
 				)
 				return False, "", ""
 			swapped_res = await replace_announcement_outro(
@@ -1297,9 +1337,12 @@ class RadioService:
 				bg_volume=0.1,
 				db_path=self.db_path,
 				seg_cat=pre.get("seg_cat") or "fortuna",
+				next_artist=next_artist,
+				normal_mode=normal_mode,
 			)
 			if swapped_res.ok:
 				pre["display_artist"] = swapped_res.display_artist
+				pre["next_artist_key"] = swapped_res.next_artist_key
 				return True, swapped_res.display_title, swapped_res.script
 			logger.warning(
 				f"📻 Transmisión de Cabina: Falló el reemplazo de cierre ('{pre_mode}' -> '{outro_mode}'); descartando pregenerado."
@@ -1325,6 +1368,8 @@ class RadioService:
 		location: str | None = None,
 		announcement_path: Path | str | None = None,
 		outro_mode: str = "continue",
+		next_artist: str | None = None,
+		normal_mode: bool = True,
 	) -> tuple[bool, str, str, str | None, str]:
 		"""Obtiene la locución pregenerada o sintetiza una fresca en caliente."""
 		if not self.is_available:
@@ -1346,7 +1391,13 @@ class RadioService:
 				if asyncio.iscoroutine(res_notify):
 					await res_notify
 			ok, display_title, script = await self._consume_pregenerated(
-				pre, target_ann_path, next_track_path, bg_offset, outro_mode
+				pre,
+				target_ann_path,
+				next_track_path,
+				bg_offset,
+				outro_mode,
+				next_artist=next_artist,
+				normal_mode=normal_mode,
 			)
 			display_artist = pre.get("display_artist", DEFAULT_RADIO_ARTIST)
 			if not ok and on_synthesis_status:
@@ -1366,7 +1417,13 @@ class RadioService:
 					pre = self.pregenerated_announcement
 					self.pregenerated_announcement = None
 					ok, display_title, script = await self._consume_pregenerated(
-						pre, target_ann_path, next_track_path, bg_offset, outro_mode
+						pre,
+						target_ann_path,
+						next_track_path,
+						bg_offset,
+						outro_mode,
+						next_artist=next_artist,
+						normal_mode=normal_mode,
 					)
 					display_artist = pre.get("display_artist", DEFAULT_RADIO_ARTIST)
 			except Exception as wait_e:
@@ -1393,6 +1450,8 @@ class RadioService:
 					weather_location=target_loc,
 					db_path=self.db_path,
 					outro_mode=outro_mode,
+					next_artist=next_artist,
+					normal_mode=normal_mode,
 				)
 				ok = res.ok
 				display_title = res.display_title

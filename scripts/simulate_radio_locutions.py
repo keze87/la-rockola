@@ -41,11 +41,13 @@ from app.domain.radio.nlp import (
 )
 from app.domain.radio.segments import (
 	LEAD_INS_BY_CATEGORY,
+	OUTROS_BY_ARTIST,
 	OUTROS_CHISMES,
 	OUTROS_NOVELA,
 	PASES_A_CLIMA,
 	RADIO_INTROS,
 	RADIO_OUTROS,
+	RADIO_OUTROS_ARTIST,
 	RADIO_OUTROS_BREAK,
 	RADIO_OUTROS_DJ,
 	RADIO_OUTROS_PAUSE,
@@ -67,6 +69,7 @@ def collect_all_radio_banks() -> dict[str, list[str]]:
 		"carpincho_novela": [p.text for p in CARPINCHO_PHRASES if p.category == "novela"],
 		"intros": list(RADIO_INTROS),
 		"outros_continue": list(RADIO_OUTROS),
+		"outros_artista": list(RADIO_OUTROS_ARTIST),
 		"outros_chismes": list(OUTROS_CHISMES),
 		"outros_novela": list(OUTROS_NOVELA),
 		"outros_dj": list(RADIO_OUTROS_DJ),
@@ -168,6 +171,8 @@ def run_mock_radio_simulation(
 
 	last_reaction: str | None = None
 	generated_locutions: list[dict[str, Any]] = []
+	artist_keys = list(OUTROS_BY_ARTIST.keys())
+	artist_cursor = 0
 
 	for i in range(iterations):
 		m = random.choice(sim_months)
@@ -183,6 +188,11 @@ def run_mock_radio_simulation(
 		phrase, _is_sys = select_radio_phrase(force_system_fortune=False, db_path=db_path, ctx=ctx)
 		w_text = weather_samples[cond] if random.random() < 0.85 else None
 
+		sim_next_artist: str | None = None
+		if o_mode == "continue" and artist_keys and random.random() < 0.65:
+			sim_next_artist = artist_keys[artist_cursor % len(artist_keys)]
+			artist_cursor += 1
+
 		is_dialogue = random.random() < 0.85
 		plan = build_radio_dialogue_plan(
 			fortuna=phrase,
@@ -194,6 +204,8 @@ def run_mock_radio_simulation(
 			ctx=ctx,
 			outro_mode=o_mode,
 			dt=dt,
+			next_artist=sim_next_artist,
+			normal_mode=True,
 		)
 
 		speech_turns = group_plan_into_speech_turns(plan)

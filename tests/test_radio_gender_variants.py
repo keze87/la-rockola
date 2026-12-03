@@ -255,7 +255,7 @@ def test_dialogue_plan_uses_correct_gender_for_host_and_cohost(tmp_path: Path, m
 	monkeypatch.setattr(
 		dialogue_mod,
 		"get_outros_for_category",
-		lambda cat, mode="continue", speaker_gender=None, listener_gender="a", ctx=None: (
+		lambda cat, mode="continue", speaker_gender=None, listener_gender="a", ctx=None, **_kwargs: (
 			forced_outro_gv.for_gender(speaker_gender or "m", listener_gender),
 		),
 	)

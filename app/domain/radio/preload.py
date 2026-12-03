@@ -31,6 +31,7 @@ from app.domain.radio.segments import (
 	OUTROS_BY_CATEGORY,
 	RADIO_LEAD_INS,
 	RADIO_OUTROS,
+	RADIO_OUTROS_ARTIST,
 	RADIO_OUTROS_BREAK,
 	RADIO_OUTROS_DJ,
 	RADIO_OUTROS_NIGHT,
@@ -86,6 +87,7 @@ def collect_preload_phrases() -> list[tuple[str, str]]:
 		("salida_pause", RADIO_OUTROS_PAUSE),
 		("salida_break", RADIO_OUTROS_BREAK),
 		("salida_dj", RADIO_OUTROS_DJ),
+		("salida_artista", RADIO_OUTROS_ARTIST),
 		*(("salida", cat_outros) for cat_outros in OUTROS_BY_CATEGORY.values()),
 	]
 	for outro_cat, outro_pool in outro_groups:

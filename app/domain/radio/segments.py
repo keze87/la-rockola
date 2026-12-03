@@ -4,6 +4,13 @@ Estructura de segmentos radiales: intros, lead-ins, horas, cierres (outros), pas
 
 from __future__ import annotations
 
+from app.domain.radio.phrase_banks.artists import (
+	ARTIST_OUTRO_ALIASES,  # noqa: F401
+	OUTROS_BY_ARTIST,
+	RADIO_OUTROS_ARTIST,  # noqa: F401
+	normalize_artist_key,  # noqa: F401
+	resolve_outro_artist_key,
+)
 from app.domain.radio.phrase_banks.listeners import SEPARADORES_Y_SLOGANS
 from app.domain.radio.templates import resolve_bank_for_gender
 from app.domain.radio.voices import GenderVariant
@@ -433,7 +440,10 @@ RADIO_OUTROS_BREAK: tuple[str | GenderVariant, ...] = (
 		af="Se acabó el repertorio de la cola, comadre. Hacemos un alto en la orilla y volvemos apenas carguen más música.",
 		aa="Se acabó el repertorio de la cola, gente. Hacemos un alto en la orilla y volvemos apenas carguen más música.",
 	),
-	"Bueno, se terminó el programa; ahora me voy pal after con mi gata, a seguir perreando toda la noche.",
+	GenderVariant(
+		ma="Bueno, se terminó el programa; ahora me voy pal after con mi gata, a seguir perreando toda la noche.",
+		fa="Bueno, se terminó el programa; ahora me voy pal after con mi gato, a seguir perreando toda la noche.",
+	),
 	"Se vació la cola de temas... yo ya cumplí en la cabina; ahora me bajo al barro a tirar unos pasos prohibidos y seductores.",
 	"Bueno, se vació la lista de temas por ahora; mientras cargan otra tanda me voy al patio a seguir perreando un rato.",
 	"Se vació la cola de temas... mientras esperan para sumar canciones, me bajo al barro a tirar unos pasos prohibidos y seductores.",
@@ -852,7 +862,10 @@ REACCIONES_CHISMES: tuple[str | GenderVariant, ...] = (
 	"¡Esa no la tenía ni por asomo! Con razón siempre se hacían los distraídos...",
 	"¡Qué jugoso, por favor! Guardame el secreto que esto no puede salir de la cabina.",
 	"¡Naaa, qué fuerte! Si esto llega a oídos de los carpinchos de Nordelta se arma la podrida.",
-	"¡Qué papelón! Y uno que los tenía por animales serios, pachorrientos y respetables...",
+	GenderVariant(
+		ma="¡Qué papelón! Y uno que los tenía por animales serios, pachorrientos y respetables...",
+		fa="¡Qué papelón! Y una que los tenía por animales serios, pachorrientos y respetables...",
+	),
 	"¡Me estás cargando! Mirá el semejante secreto que tenían encanutado bajo los camalotes...",
 	"¡Paren las rotativas! Con esto le cambiamos la historia a toda la cuenca del Paraná.",
 )
@@ -1009,20 +1022,39 @@ def get_reactions_for_category(
 	return res
 
 
+def get_outros_for_artist(
+	artist: str | None,
+	speaker_gender: str | None = None,
+	listener_gender: str = "a",
+) -> tuple[str, ...] | tuple[str | GenderVariant, ...]:
+	"""Devuelve los cierres personalizados para anunciar el próximo artista/banda si está habilitado para TTS en español."""
+	canonical = resolve_outro_artist_key(artist)
+	if canonical is None:
+		return ()
+	pool = OUTROS_BY_ARTIST[canonical]
+	if speaker_gender is not None:
+		return tuple(resolve_bank_for_gender(pool, speaker_gender, listener_gender))
+	return pool
+
+
 def get_outros_for_category(
 	category: str,
 	outro_mode: str = "continue",
 	speaker_gender: str | None = None,
 	listener_gender: str = "a",
 	ctx: object | None = None,
+	next_artist: str | None = None,
+	normal_mode: bool = True,
 ) -> tuple[str, ...] | tuple[str | GenderVariant, ...]:
-	"""Devuelve el banco de cierres pertinentes a la categoría, modo de salida y franja horaria, opcionalmente resuelto por género."""
+	"""Devuelve el banco de cierres pertinentes a la categoría, modo de salida, franja horaria y próximo artista."""
 	if outro_mode == "pause":
-		res = RADIO_OUTROS_PAUSE
+		res: tuple[str | GenderVariant, ...] = RADIO_OUTROS_PAUSE
 	elif outro_mode == "break":
 		res = RADIO_OUTROS_BREAK
 	elif outro_mode == "dj":
 		res = RADIO_OUTROS_DJ
+	elif normal_mode and next_artist and (artist_outros := get_outros_for_artist(next_artist)):
+		res = artist_outros
 	elif ctx is None:
 		res = OUTROS_BY_CATEGORY.get(category, RADIO_OUTROS)
 	else:
@@ -1046,6 +1078,8 @@ def get_outros_for_mode(
 	speaker_gender: str | None = None,
 	listener_gender: str = "a",
 	ctx: object | None = None,
+	next_artist: str | None = None,
+	normal_mode: bool = True,
 ) -> tuple[str, ...] | tuple[str | GenderVariant, ...]:
 	"""Devuelve el banco de cierres radiales acorde al modo ('continue', 'pause', 'break' o 'dj')."""
 	return get_outros_for_category(
@@ -1054,6 +1088,8 @@ def get_outros_for_mode(
 		speaker_gender=speaker_gender,
 		listener_gender=listener_gender,
 		ctx=ctx,
+		next_artist=next_artist,
+		normal_mode=normal_mode,
 	)
 
 
