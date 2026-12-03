@@ -1,7 +1,7 @@
 <script setup lang="ts">
 	import { computed, nextTick, onUnmounted, ref, watch } from 'vue';
 	import { registerOpenModal, unregisterOpenModal } from '../stores/useUiStore';
-	import { apiUrl } from '../composables/useApi';
+	import { apiUrl, getBasePath } from '../composables/useApi';
 	import {
 		activeRemoteServerUrl,
 		androidNotificationPermission,
@@ -977,7 +977,7 @@
 
 				<!-- La impronta del carpincho -->
 				<img
-					:src="apiUrl('/favicon.png')"
+					:src="`${getBasePath()}/favicon.png`"
 					alt="Logo Carpincho"
 					class="absolute top-1/2 left-1/2 h-[88px] w-[88px] -translate-x-1/2 -translate-y-1/2 rounded-lg p-1"
 				/>

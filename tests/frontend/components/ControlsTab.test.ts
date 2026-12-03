@@ -725,4 +725,17 @@ describe('ControlsTab.vue', () => {
 			isNativeSpy.mockRestore();
 		}
 	});
+
+	it('usa el asset local /favicon.png para el logo del QR aunque apiOrigin apunte a otro host (Android)', async () => {
+		const { setApiOrigin } = await import('@/composables/useApi');
+		setApiOrigin('http://127.0.0.1:17290');
+		try {
+			const wrapper = mount(ControlsTab);
+			const qrLogo = wrapper.find('img[alt="Logo Carpincho"]');
+			expect(qrLogo.exists()).toBe(true);
+			expect(qrLogo.attributes('src')).toBe('/favicon.png');
+		} finally {
+			setApiOrigin('');
+		}
+	});
 });
