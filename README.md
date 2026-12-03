@@ -161,3 +161,14 @@ Cuando el servidor arranca, abre automáticamente el reproductor en tu navegador
 ## 📱 Soporte para Android (Servidor + Cliente)
 
 La Rockola del Carpincho cuenta con integración nativa para Android (**Capacitor + Chaquopy + ForegroundService**) con acceso directo a carpetas de música, además de modo cliente **PWA instalable** y soporte `--no-mpv` para servidores sin salida local. Consultá la guía completa en [docs/ANDROID.md](docs/ANDROID.md).
+
+## 📜 Atribuciones y Licencias de Terceros
+
+Este proyecto se distribuye bajo licencia [MIT](LICENSE) e incluye los siguientes recursos de terceros empaquetados en el repositorio:
+
+- **Nunito** (`src/assets/fonts/nunito/`): tipografía de Vernon Adams, Cyreal y Jacques Le Bailly — licencia **SIL Open Font License 1.1**.
+- **Noto Color Emoji** (`src/assets/fonts/noto-color-emoji/`): emojis de Google — licencia **SIL Open Font License 1.1**.
+- **Material Icons** (`src/assets/fonts/material-icons/`): iconografía de Google — licencia **Apache-2.0**.
+- **fortunes-es** (`scripts/fortune-es/`): colección de frases en español del paquete Debian `fortunes-es` (Roly Canteros, Urko Lusa, Agustín Martín Domingo, Javier Fernández-Sanguino Peña) — ver [`scripts/fortune-es/copyright`](scripts/fortune-es/copyright).
+- **Gradle Wrapper** (`android/gradle/wrapper/gradle-wrapper.jar`): herramienta de build de Gradle Inc. — licencia **Apache-2.0**.
+- **Componentes externos integrados en runtime**: **MPV**, **FFmpeg**, **yt-dlp** y **Chromaprint (`fpcalc`)**, utilizados mediante sus respectivas interfaces CLI/IPC.
