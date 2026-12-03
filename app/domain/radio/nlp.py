@@ -277,7 +277,7 @@ def _extract_phrase_and_category(
 	if isinstance(phrase, RadioPhrase):
 		return phrase.text, (category or phrase.category)
 	if isinstance(phrase, GenderVariant):
-		return phrase.m, category
+		return phrase.all_variants()[0], category
 	if isinstance(phrase, (tuple, list)):
 		phrase_text = str(phrase[0]) if len(phrase) > 0 else ""
 		eff_cat = category or (str(phrase[1]) if len(phrase) > 1 and phrase[1] else "")

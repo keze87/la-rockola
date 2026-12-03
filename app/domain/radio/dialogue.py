@@ -467,17 +467,24 @@ def build_radio_dialogue_plan(
 	first_block = ordered_keys[0] if ordered_keys else "hora"
 
 	if intro is None:
-		raw_intros = get_intros_for_first_block(first_block, gender=host_gender)
-		neutral_intros = resolve_bank_for_gender(RADIO_INTROS, host_gender)
+		raw_intros = get_intros_for_first_block(first_block, speaker_gender=host_gender, listener_gender="a")
+		neutral_intros = resolve_bank_for_gender(RADIO_INTROS, host_gender, "a")
 		intro_candidates = _filter_with_safe_fallback(raw_intros, ctx, "intro", fallback_pool=neutral_intros)
 		intro = weighted_choice_by_recency(intro_candidates, category="intro", db_path=db_path)
 
 	time_phrase = f"{hora_seg} {minuto_seg}".strip() if minuto_seg else hora_seg.strip()
 	fortune_text = format_fortune_for_speech(effective_fortuna)
 
+	outro_listener_gender = cohost_gender if dialogue_mode else "a"
 	if outro is None:
-		outro_pool = get_outros_for_category(seg_cat, effective_outro_mode, gender=host_gender, ctx=ctx)
-		neutral_outros = get_neutral_outros(effective_outro_mode, host_gender)
+		outro_pool = get_outros_for_category(
+			seg_cat,
+			effective_outro_mode,
+			speaker_gender=host_gender,
+			listener_gender=outro_listener_gender,
+			ctx=ctx,
+		)
+		neutral_outros = get_neutral_outros(effective_outro_mode, host_gender, outro_listener_gender)
 		outro_candidates = _filter_with_safe_fallback(outro_pool, ctx, "salida", fallback_pool=neutral_outros)
 		outro = weighted_choice_by_recency(outro_candidates, category="salida", db_path=db_path)
 
@@ -525,17 +532,18 @@ def build_radio_dialogue_plan(
 
 	def _build_weather_block() -> list[tuple[str, str, str, bool]]:
 		cond = weather_condition or "agradable"
-		raw_pases = get_pases_for_weather_condition(cond, gender=cohost_gender)
-		neutral_pases = resolve_bank_for_gender(PASES_A_CLIMA_NEUTROS, cohost_gender)
+		raw_pases = get_pases_for_weather_condition(cond, speaker_gender=host_gender, listener_gender=cohost_gender)
+		neutral_pases = resolve_bank_for_gender(PASES_A_CLIMA_NEUTROS, host_gender, cohost_gender)
 		pase_pool = _filter_with_safe_fallback(raw_pases, ctx, "pase", fallback_pool=neutral_pases)
 		pase_template = weighted_choice_by_recency(pase_pool, category="pase", db_path=db_path)
 		pase_text = render_tracked_phrase(pase_template, ctx, cohost_name=cohost_name)
 
 		cond_options = resolve_bank_for_gender(
 			REACCIONES_CLIMA.get(cond, REACCIONES_CLIMA["agradable"]),
+			host_gender,
 			cohost_gender,
 		)
-		neutral_clima_react = resolve_bank_for_gender(REACCIONES_CLIMA["agradable"], cohost_gender)
+		neutral_clima_react = resolve_bank_for_gender(REACCIONES_CLIMA["agradable"], host_gender, cohost_gender)
 		candidates = _filter_with_safe_fallback(cond_options, ctx, "reaccion", fallback_pool=neutral_clima_react)
 		valid_reactions = [r for r in candidates if _normalize_phrase_key(r) != prev_key]
 		pool_clima = valid_reactions if valid_reactions else candidates
@@ -552,11 +560,17 @@ def build_radio_dialogue_plan(
 	fortune_voice = VOICE_ELENA if is_system_fortune else cohost_voice
 	react_voice = host_voice if fortune_voice == cohost_voice else cohost_voice
 	addressee_voice = cohost_voice if react_voice == host_voice else host_voice
+	react_gender = resolve_voice_gender(react_voice)
 	addressee_gender = resolve_voice_gender(addressee_voice)
 
 	def _build_content_block() -> list[tuple[str, str, str, bool]]:
-		raw_reactions = get_reactions_for_category(seg_cat, subcategory=seg_subcat, gender=addressee_gender)
-		neutral_reactions = resolve_bank_for_gender(REACCIONES_UNKNOWN, addressee_gender)
+		raw_reactions = get_reactions_for_category(
+			seg_cat,
+			subcategory=seg_subcat,
+			speaker_gender=react_gender,
+			listener_gender=addressee_gender,
+		)
+		neutral_reactions = resolve_bank_for_gender(REACCIONES_UNKNOWN, react_gender, addressee_gender)
 		cat_reactions = _filter_with_safe_fallback(raw_reactions, ctx, "reaccion", fallback_pool=neutral_reactions)
 		valid_fortune_reactions = [r for r in cat_reactions if _normalize_phrase_key(r) != prev_key]
 		pool_fortuna = valid_fortune_reactions if valid_fortune_reactions else cat_reactions
@@ -642,8 +656,8 @@ def generate_modular_radio_script(
 
 	ctx = build_radio_context(dt, outro_mode=outro_mode)
 	voice_gender = resolve_voice_gender(voice)
-	raw_intros = get_intros_for_first_block("hora", gender=voice_gender)
-	neutral_intros = resolve_bank_for_gender(RADIO_INTROS, voice_gender)
+	raw_intros = get_intros_for_first_block("hora", speaker_gender=voice_gender, listener_gender="a")
+	neutral_intros = resolve_bank_for_gender(RADIO_INTROS, voice_gender, "a")
 	intro_candidates = _filter_with_safe_fallback(raw_intros, ctx, "intro", fallback_pool=neutral_intros)
 	host_name = VOICE_NAMES.get(voice, FALLBACK_HOST_NAME)
 	intro = render_phrase(random.choice(intro_candidates), ctx, host_name=host_name, host_voice=voice)
@@ -655,8 +669,8 @@ def generate_modular_radio_script(
 	cat_lead_ins = get_lead_ins_for_category(seg_cat, subcategory=seg_subcat)
 	filtered_lead_ins = _filter_with_safe_fallback(cat_lead_ins, ctx, "lead_in", fallback_pool=LEAD_INS_UNKNOWN)
 	lead_in = random.choice(filtered_lead_ins)
-	outro_pool = get_outros_for_category(seg_cat, outro_mode, gender=voice_gender, ctx=ctx)
-	neutral_outros = get_neutral_outros(outro_mode, voice_gender)
+	outro_pool = get_outros_for_category(seg_cat, outro_mode, speaker_gender=voice_gender, listener_gender="a", ctx=ctx)
+	neutral_outros = get_neutral_outros(outro_mode, voice_gender, "a")
 	filtered_outros = _filter_with_safe_fallback(outro_pool, ctx, "salida", fallback_pool=neutral_outros)
 	outro = render_phrase(random.choice(filtered_outros), ctx, host_name=host_name, host_voice=voice)
 

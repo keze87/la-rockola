@@ -603,9 +603,16 @@ class TestRadioContextualAndCoherenceSuite:
 		# 6. Variantes de género: GenderVariant resuelve según el género
 		from app.domain.radio.voices import GenderVariant
 
-		gv = GenderVariant(m="el jefe compadre", f="la jefa comadre")
-		assert gv.for_gender("m") == "el jefe compadre"
-		assert gv.for_gender("f") == "la jefa comadre"
+		gv = GenderVariant(
+			mm="el jefe, compadre",
+			mf="el jefe, comadre",
+			fm="la jefa, compadre",
+			ff="la jefa, comadre",
+		)
+		assert gv.for_gender("m", "m") == "el jefe, compadre"
+		assert gv.for_gender("m", "f") == "el jefe, comadre"
+		assert gv.for_gender("f", "m") == "la jefa, compadre"
+		assert gv.for_gender("f", "f") == "la jefa, comadre"
 
 		# 7. Expansión de variantes: Abarca combinaciones de ejecución y elimina placeholders
 		template = "{saludo} en {momento} con {cohost}"
@@ -825,19 +832,19 @@ class TestRadioContextualAndCoherenceSuite:
 		from app.domain.radio.voices import GenderVariant
 
 		gv = GenderVariant(
-			m="{saludo} compadre compañero, qué linda está {momento} con {cohost}.",
-			f="{saludo} comadre compañera, qué linda está {momento} con {cohost}.",
+			am="{saludo} compadre compañero, qué linda está {momento} con {cohost}.",
+			af="{saludo} comadre compañera, qué linda está {momento} con {cohost}.",
 		)
 
 		for hour, expected_saludo in sample_hours:
 			ctx = build_radio_context(datetime(2026, 10, 17, hour, 0))
 			expected_momento = MOMENTO_POR_FRANJA[ctx.franja]
-			for voice, exp_vocativo, exp_comp in [
-				(VOICE_TOMAS, "compadre", "compañero"),
-				(VOICE_ELENA, "comadre", "compañera"),
+			for voice, listener_g, exp_vocativo, exp_comp in [
+				(VOICE_TOMAS, "m", "compadre", "compañero"),
+				(VOICE_ELENA, "f", "comadre", "compañera"),
 			]:
 				rendered = render_phrase(
-					gv.for_gender("m" if voice == VOICE_TOMAS else "f"),
+					gv.for_gender("m", listener_g),
 					ctx=ctx,
 					cohost_name="Tomás" if voice == VOICE_ELENA else "Elena",
 				)

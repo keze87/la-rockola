@@ -26,9 +26,10 @@ def test_intros_contain_host_presentation_variants() -> None:
 
 	# Validar que esté la frase solicitada por el usuario
 	expected = "Acá {host}, siempre listo para acompañarte y ponerle música a tu vida."
-	assert any(expected == intro or (hasattr(intro, "m") and expected == intro.m) for intro in host_intros), (
-		f"No se encontró la intro esperada: '{expected}'"
-	)
+	assert any(
+		expected == intro or (hasattr(intro, "all_variants") and expected in intro.all_variants())
+		for intro in host_intros
+	), f"No se encontró la intro esperada: '{expected}'"
 
 
 def test_render_phrase_resolves_host_placeholder() -> None:

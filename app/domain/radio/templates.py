@@ -79,19 +79,24 @@ def get_all_weather_desc_phrases() -> list[str]:
 _PLACEHOLDER_RE = re.compile(r"\{(momento|saludo|cohost|host)\}")
 
 
-def resolve_phrase_for_gender(phrase: str | GenderVariant, gender: str) -> str:
-	"""Resuelve una frase o GenderVariant al texto correspondiente para el género solicitado ('m' o 'f')."""
+def resolve_phrase_for_gender(
+	phrase: str | GenderVariant,
+	speaker_gender: str = "m",
+	listener_gender: str = "a",
+) -> str:
+	"""Resuelve una frase o GenderVariant según el género de quien habla ('m'/'f'/'a') y quien escucha ('m'/'f'/'a')."""
 	if isinstance(phrase, GenderVariant):
-		return phrase.for_gender(gender)
+		return phrase.for_gender(speaker_gender, listener_gender)
 	return str(phrase)
 
 
 def resolve_bank_for_gender(
 	bank: list[str | GenderVariant] | tuple[str | GenderVariant, ...],
-	gender: str,
+	speaker_gender: str = "m",
+	listener_gender: str = "a",
 ) -> list[str]:
-	"""Resuelve una colección de frases o GenderVariants a una lista de cadenas acordes al género ('m' o 'f')."""
-	return [resolve_phrase_for_gender(p, gender) for p in bank]
+	"""Resuelve una colección de frases o GenderVariants a una lista acorde a quien habla y quien escucha."""
+	return [resolve_phrase_for_gender(p, speaker_gender, listener_gender) for p in bank]
 
 
 def _placeholder_values(

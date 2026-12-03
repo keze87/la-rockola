@@ -106,8 +106,11 @@ def validate_radio_banks(strict: bool = False) -> list[str]:
 	for bank_name, phrases in banks_to_check.items():
 		seen: set[str] = set()
 		for item in phrases:
-			if isinstance(item, GenderVariant) and item.m.strip() == item.f.strip():
-				issues.append(f"{bank_name}: GenderVariant con ramas m y f idénticas: '{item.m[:40]}...'")
+			if isinstance(item, GenderVariant):
+				resolved_matrix = {item.for_gender(s, l).strip() for s in ("m", "f") for l in ("m", "f")}
+				if len(resolved_matrix) < 2:
+					sample = next(iter(resolved_matrix), "")
+					issues.append(f"{bank_name}: GenderVariant sin ramas distintas: '{sample[:40]}...'")
 			sub_items = item.all_variants() if isinstance(item, GenderVariant) else (item,)
 			for p in sub_items:
 				if not p or not p.strip():

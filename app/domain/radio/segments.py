@@ -55,85 +55,85 @@ BASE_RADIO_INTROS: tuple[str | GenderVariant, ...] = (
 	"Directo al hueso. Así suena La Rockola.",
 	# Presentaciones personales del conductor / carpincho al aire
 	GenderVariant(
-		m="Acá {host}, siempre listo para acompañarte y ponerle música a tu vida.",
-		f="Acá {host}, siempre lista para acompañarte y ponerle música a tu vida.",
+		ma="Acá {host}, siempre listo para acompañarte y ponerle música a tu vida.",
+		fa="Acá {host}, siempre lista para acompañarte y ponerle música a tu vida.",
 	),
 	"Acá {host} en los controles de La Rockola, firme en la cabina para hacerte compañía.",
 	"Les habla {host} desde la ribera: acomodá la radio que tenemos tanda asegurada.",
 	"Acá {host} reportándose al micrófono, con el mate a punto y los mejores temas del pago.",
 	"Habla {host} desde el control central: subí el volumen que el dial hoy es nuestro.",
 	GenderVariant(
-		m="En el micrófono quien les habla, {host}, listo para remarla juntos con buena música.",
-		f="En el micrófono quien les habla, {host}, lista para remarla juntos con buena música.",
+		ma="En el micrófono quien les habla, {host}, listo para remarla juntos con buena música.",
+		fa="En el micrófono quien les habla, {host}, lista para remarla juntos con buena música.",
 	),
 	GenderVariant(
-		m="Acá {host}, el jefe de la mañana, acomodando los papeles y la música en La Rockola.",
-		f="Acá {host}, la jefa de la mañana, acomodando los papeles y la música en La Rockola.",
+		ma="Acá {host}, el jefe de la mañana, acomodando los papeles y la música en La Rockola.",
+		fa="Acá {host}, la jefa de la mañana, acomodando los papeles y la música en La Rockola.",
 	),
 	GenderVariant(
-		m="Acá {host}, su humilde servidor en los controles de La Rockola.",
-		f="Acá {host}, su humilde servidora en los controles de La Rockola.",
+		ma="Acá {host}, su humilde servidor en los controles de La Rockola.",
+		fa="Acá {host}, su humilde servidora en los controles de La Rockola.",
 	),
 	GenderVariant(
-		m="Acá {host}, el rey del bañado, firme al pie del cañón.",
-		f="Acá {host}, la reina del bañado, firme al pie del cañón.",
+		ma="Acá {host}, el rey del bañado, firme al pie del cañón.",
+		fa="Acá {host}, la reina del bañado, firme al pie del cañón.",
 	),
 	GenderVariant(
-		m="Hoy me vine con unas bermudas de jean y se me congelan las patas, pero acá {host} no afloja al micrófono.",
-		f="Hoy me vine con una mini re cortita y se me congelan las patas, pero acá {host} no afloja al micrófono.",
+		ma="Hoy me vine con unas bermudas de jean y se me congelan las patas, pero acá {host} no afloja al micrófono.",
+		fa="Hoy me vine con una mini re cortita y se me congelan las patas, pero acá {host} no afloja al micrófono.",
 	),
 	GenderVariant(
-		m="Acá {host}, hoy me vine de camisa hawaiana y bermudas floreadas, listo para ponerle color al dial.",
-		f="Acá {host}, hoy me vine con un solerito re fresco y sandalias bajas, lista para ponerle color al dial.",
+		ma="Acá {host}, hoy me vine de camisa hawaiana y bermudas floreadas, listo para ponerle color al dial.",
+		fa="Acá {host}, hoy me vine con un solerito re fresco y sandalias bajas, lista para ponerle color al dial.",
 	),
 	GenderVariant(
-		m="Acá {host}, peinado a la gomina con agua del arroyo y con las bermudas planchadas a la perfección.",
-		f="Acá {host}, hoy me vine divina, con rodete tirante y vincha para que la humedad del Delta no me arruine el peinado.",
+		ma="Acá {host}, peinado a la gomina con agua del arroyo y con las bermudas planchadas a la perfección.",
+		fa="Acá {host}, hoy me vine divina, con rodete tirante y vincha para que la humedad del Delta no me arruine el peinado.",
 	),
 	GenderVariant(
-		m="Acá {host}, un carpincho coqueto y con onda, firme en la consola para musicalizar tu día.",
-		f="Acá {host}, una carpincha coqueta y con onda, firme en la consola para musicalizar tu día.",
+		ma="Acá {host}, un carpincho coqueto y con onda, firme en la consola para musicalizar tu día.",
+		fa="Acá {host}, una carpincha coqueta y con onda, firme en la consola para musicalizar tu día.",
 	),
 	GenderVariant(
-		m="Acá {host}, de musculosa, bermudas de lino y mate en mano; facha ribereña al cien por ciento.",
-		f="Acá {host}, de calzas cómodas, remera solapada y mate en mano; elegancia isleña al cien por ciento.",
+		ma="Acá {host}, de musculosa, bermudas de lino y mate en mano; facha ribereña al cien por ciento.",
+		fa="Acá {host}, de calzas cómodas, remera solapada y mate en mano; elegancia isleña al cien por ciento.",
 	),
 	GenderVariant(
-		m="Acá {host}, el galán del bañado, transmitiendo en vivo entre los camalotes.",
-		f="Acá {host}, la diva del bañado, transmitiendo en vivo entre los camalotes.",
+		ma="Acá {host}, el galán del bañado, transmitiendo en vivo entre los camalotes.",
+		fa="Acá {host}, la diva del bañado, transmitiendo en vivo entre los camalotes.",
 	),
 	GenderVariant(
-		m="Acá {host}, transmitiendo con poca ropa y mucho ritmo, un carpincho calentando los motores de La Rockola.",
-		f="Acá {host}, transmitiendo con poca ropa y mucho ritmo, una carpincha calentando los motores de La Rockola.",
+		ma="Acá {host}, transmitiendo con poca ropa y mucho ritmo, un carpincho calentando los motores de La Rockola.",
+		fa="Acá {host}, transmitiendo con poca ropa y mucho ritmo, una carpincha calentando los motores de La Rockola.",
 	),
 	GenderVariant(
-		m="Acá {host}, tirando facha ribereña, perfume salvaje y miradas seductoras a través del micrófono.",
-		f="Acá {host}, tirando glamour isleño, perfume salvaje y miradas seductoras a través del micrófono.",
+		ma="Acá {host}, tirando facha ribereña, perfume salvaje y miradas seductoras a través del micrófono.",
+		fa="Acá {host}, tirando glamour isleño, perfume salvaje y miradas seductoras a través del micrófono.",
 	),
 	GenderVariant(
-		m="Acá {host}, soltero codiciado de la cuenca, conduciendo La Rockola y con el radar de levante prendido.",
-		f="Acá {host}, soltera codiciada de la cuenca, conduciendo La Rockola y con el radar de levante prendido.",
+		ma="Acá {host}, soltero codiciado de la cuenca, conduciendo La Rockola y con el radar de levante prendido.",
+		fa="Acá {host}, soltera codiciada de la cuenca, conduciendo La Rockola y con el radar de levante prendido.",
 	),
 	GenderVariant(
-		m="Acá {host}, con el corazón libre y muchas pretendientes en la orilla... ¡arranca otra tanda al rojo vivo!",
-		f="Acá {host}, con el corazón libre y muchos pretendientes en la orilla... ¡arranca otra tanda al rojo vivo!",
+		ma="Acá {host}, con el corazón libre y muchas pretendientes en la orilla... ¡arranca otra tanda al rojo vivo!",
+		fa="Acá {host}, con el corazón libre y muchos pretendientes en la orilla... ¡arranca otra tanda al rojo vivo!",
 	),
 	# Hábitos de carpinchos machos vs carpinchas y modo previa
 	GenderVariant(
-		m="Acá {host}: terminé de hacer fuerza con caranchos en el bañado y me vine derecho a la radio a poner temazos.",
-		f="Acá {host}: me terminé de poner las pestañas y de pintarme las garras, y me vine divina a la radio a poner temazos.",
+		ma="Acá {host}: terminé de hacer fuerza con caranchos en el bañado y me vine derecho a la radio a poner temazos.",
+		fa="Acá {host}: me terminé de poner las pestañas y de pintarme las garras, y me vine divina a la radio a poner temazos.",
 	),
 	GenderVariant(
-		m="Les habla {host}: lomo curtido a puro sol, garras afiladas y listo para domar el dial.",
-		f="Les habla {host}: mascarilla de barro termal recién sacada, garras esculpidas y lista para domar el dial.",
+		ma="Les habla {host}: lomo curtido a puro sol, garras afiladas y listo para domar el dial.",
+		fa="Les habla {host}: mascarilla de barro termal recién sacada, garras esculpidas y lista para domar el dial.",
 	),
 	GenderVariant(
-		m="Acá {host}, un macho de ley marcando territorio en la consola con el mejor chamamé y cumbia.",
-		f="Acá {host}, una carpincha empoderada marcando territorio en la consola con el mejor chamamé y cumbia.",
+		ma="Acá {host}, un macho de ley marcando territorio en la consola con el mejor chamamé y cumbia.",
+		fa="Acá {host}, una carpincha empoderada marcando territorio en la consola con el mejor chamamé y cumbia.",
 	),
 	GenderVariant(
-		m="Acá {host}, armando la previa en el control: un carpincho con la birra helada y la consola que echa humo.",
-		f="Acá {host}, armando la previa en el control: una carpincha con la birra helada y la consola que echa humo.",
+		ma="Acá {host}, armando la previa en el control: un carpincho con la birra helada y la consola que echa humo.",
+		fa="Acá {host}, armando la previa en el control: una carpincha con la birra helada y la consola que echa humo.",
 	),
 	"¡Prendete a La Rockola que acá arranca la previa oficial del humedal! Mates, fernet y cumbia al palo.",
 	"Acá {host} desde los pilotes del estudio, sintonizando la frecuencia justa para tu día.",
@@ -323,44 +323,44 @@ RADIO_OUTROS: tuple[str | GenderVariant, ...] = (
 	"Cambiamos de ritmo sin doblar la esquina y nos metemos de lleno en el próximo temazo. ¡Mandale play que la mezcla no frena!",
 	# Estilismo y pista de baile aptos para cualquier horario
 	GenderVariant(
-		m="¡A mover el esqueleto! Me acomodo las bermudas y que reviente el parlante con este tema.",
-		f="¡A mover el esqueleto! Me acomodo la pollera y que reviente el parlante con este tema.",
+		ma="¡A mover el esqueleto! Me acomodo las bermudas y que reviente el parlante con este tema.",
+		fa="¡A mover el esqueleto! Me acomodo la pollera y que reviente el parlante con este tema.",
 	),
 	GenderVariant(
-		m="Bueno, me calzo las alpargatas de fiesta y los dejo bailando con esto que se viene. ¡Mandale play!",
-		f="Bueno, me calzo las sandalias de fiesta y los dejo bailando con esto que se viene. ¡Mandale play!",
+		ma="Bueno, me calzo las alpargatas de fiesta y los dejo bailando con esto que se viene. ¡Mandale play!",
+		fa="Bueno, me calzo las sandalias de fiesta y los dejo bailando con esto que se viene. ¡Mandale play!",
 	),
 	GenderVariant(
-		m="¡A sacudir las tabas! Un carpincho con facha no se queda sentado cuando suena este ritmo.",
-		f="¡A sacudir las tabas! Una carpincha con glamour no se queda sentada cuando suena este ritmo.",
+		ma="¡A sacudir las tabas! Un carpincho con facha no se queda sentado cuando suena este ritmo.",
+		fa="¡A sacudir las tabas! Una carpincha con glamour no se queda sentada cuando suena este ritmo.",
 	),
 	# "¡Para Maru que nos escucha desde casa, te deseamos que tengas un buen día! ¡Un carpinchazo de tema para vos; cambiame la música!",
 )
 
 RADIO_OUTROS_ROMANCE: tuple[str | GenderVariant, ...] = (
 	GenderVariant(
-		m="Esta canción se la dedico a una de mis novias que me está escuchando desde el muelle... ¡atendé, beba!",
-		f="Esta canción se la dedico a uno de mis novios que me está escuchando desde el muelle... ¡atendé, bombón!",
+		ma="Esta canción se la dedico a una de mis novias que me está escuchando desde el muelle... ¡atendé, beba!",
+		fa="Esta canción se la dedico a uno de mis novios que me está escuchando desde el muelle... ¡atendé, bombón!",
 	),
 	GenderVariant(
-		m="Tema especial que va con dedicatoria para una de mis novias del Delta; mirá cómo te pienso.",
-		f="Tema especial que va con dedicatoria para uno de mis novios del Delta; mirá cómo te pienso.",
+		ma="Tema especial que va con dedicatoria para una de mis novias del Delta; mirá cómo te pienso.",
+		fa="Tema especial que va con dedicatoria para uno de mis novios del Delta; mirá cómo te pienso.",
 	),
 	GenderVariant(
-		m="Este tema es puro romance isleño: para llevarle un ramo de juncos frescos a tu amor y flotar en el camalote.",
-		f="Este tema es puro romance isleño: para que te traigan un ramo de juncos frescos y flotar en el camalote.",
+		ma="Este tema es puro romance isleño: para llevarle un ramo de juncos frescos a tu amor y flotar en el camalote.",
+		fa="Este tema es puro romance isleño: para que te traigan un ramo de juncos frescos y flotar en el camalote.",
 	),
 	GenderVariant(
-		m="Un tema para enamorarse en la ribera: un galán cantando serenatas entre los juncos a la luz de la luna.",
-		f="Un tema para enamorarse en la ribera: una reina recibiendo serenatas entre los juncos a la luz de la luna.",
+		ma="Un tema para enamorarse en la ribera: un galán cantando serenatas entre los juncos a la luz de la luna.",
+		fa="Un tema para enamorarse en la ribera: una reina recibiendo serenatas entre los juncos a la luz de la luna.",
 	),
 )
 
 RADIO_OUTROS_PREVIA: tuple[str | GenderVariant, ...] = (
 	"¡Subile al parlante que esta es la previa que te merecés! Armate un fernet en jarra y dejate llevar.",
 	GenderVariant(
-		m="¡A meterle ritmo a la previa! Este carpincho se toma el último trago de la jarra y le manda cumbia.",
-		f="¡A meterle ritmo a la previa! Esta carpincha se toma el último trago de la jarra y le manda cumbia.",
+		ma="¡A meterle ritmo a la previa! Este carpincho se toma el último trago de la jarra y le manda cumbia.",
+		fa="¡A meterle ritmo a la previa! Esta carpincha se toma el último trago de la jarra y le manda cumbia.",
 	),
 	"¡Arranca la previa en la costanera! Hielo en el vaso, parlante al mango y que suene este temazo.",
 )
@@ -368,8 +368,8 @@ RADIO_OUTROS_PREVIA: tuple[str | GenderVariant, ...] = (
 RADIO_OUTROS_NIGHT: tuple[str | GenderVariant, ...] = (
 	"¡A mover las caderas! Este tema pide perreo lento y apretadito en el barro. ¡Mandale play!",
 	GenderVariant(
-		m="¡Uh, mirá con qué bomba venimos! Estoy listo para bailarlo bien pegadito y sin vergüenza. ¡Subile al volumen!",
-		f="¡Uh, mirá con qué bomba venimos! Estoy lista para bailarlo bien pegadito y sin vergüenza. ¡Subile al volumen!",
+		ma="¡Uh, mirá con qué bomba venimos! Estoy listo para bailarlo bien pegadito y sin vergüenza. ¡Subile al volumen!",
+		fa="¡Uh, mirá con qué bomba venimos! Estoy lista para bailarlo bien pegadito y sin vergüenza. ¡Subile al volumen!",
 	),
 	"¡Uh, mirá con qué bomba venimos! Está para bailarlo bien pegadito y sin vergüenza. ¡Subile al volumen!",
 	"Cuidado que con este ritmo la cabina se pone caliente... ¡a tirar pasos sensuales en la pista!",
@@ -429,28 +429,29 @@ RADIO_OUTROS_BREAK: tuple[str | GenderVariant, ...] = (
 	"No quedaron más canciones en la gatera, che. Nos vamos a flotar un rato al arroyo hasta que alguien ponga otra ficha.",
 	"Hasta acá llegó la fila de hoy. Dejamos la consola descansando a la sombra del sauce; sumá unos temas cuando quieras seguir.",
 	GenderVariant(
-		m="Se acabó el repertorio de la cola, compadre. Hacemos un alto en la orilla y volvemos apenas carguen más música.",
-		f="Se acabó el repertorio de la cola, comadre. Hacemos un alto en la orilla y volvemos apenas carguen más música.",
+		am="Se acabó el repertorio de la cola, compadre. Hacemos un alto en la orilla y volvemos apenas carguen más música.",
+		af="Se acabó el repertorio de la cola, comadre. Hacemos un alto en la orilla y volvemos apenas carguen más música.",
+		aa="Se acabó el repertorio de la cola, gente. Hacemos un alto en la orilla y volvemos apenas carguen más música.",
 	),
 	"Bueno, se terminó el programa; ahora me voy pal after con mi gata, a seguir perreando toda la noche.",
 	"Se vació la cola de temas... yo ya cumplí en la cabina; ahora me bajo al barro a tirar unos pasos prohibidos y seductores.",
 	"Bueno, se vació la lista de temas por ahora; mientras cargan otra tanda me voy al patio a seguir perreando un rato.",
 	"Se vació la cola de temas... mientras esperan para sumar canciones, me bajo al barro a tirar unos pasos prohibidos y seductores.",
 	GenderVariant(
-		m="Último tema de la fila por ahora. Mientras eligen más música, me voy a menear apretadito al muelle como galán suelto.",
-		f="Último tema de la fila por ahora. Mientras eligen más música, me voy a menear apretadita al muelle como diva suelta.",
+		ma="Último tema de la fila por ahora. Mientras eligen más música, me voy a menear apretadito al muelle como galán suelto.",
+		fa="Último tema de la fila por ahora. Mientras eligen más música, me voy a menear apretadita al muelle como diva suelta.",
 	),
 	GenderVariant(
-		m="Nos quedamos sin música en la gatera. Aprovecho el recreo para ir a la madriguera a mimar y calentar la cueva con mi compañera.",
-		f="Nos quedamos sin música en la gatera. Aprovecho el recreo para ir a la madriguera a mimar y calentar la cueva con mi compañero.",
+		ma="Nos quedamos sin música en la gatera. Aprovecho el recreo para ir a la madriguera a mimar y calentar la cueva con mi compañera.",
+		fa="Nos quedamos sin música en la gatera. Aprovecho el recreo para ir a la madriguera a mimar y calentar la cueva con mi compañero.",
 	),
 	GenderVariant(
-		m="Se vació la fila en la radio... este carpincho aprovecha el recreo para salir de levante por los mejores bares de la costa.",
-		f="Se vació la fila en la radio... esta carpincha aprovecha el recreo para salir de levante por los mejores bares de la costa.",
+		ma="Se vació la fila en la radio... este carpincho aprovecha el recreo para salir de levante por los mejores bares de la costa.",
+		fa="Se vació la fila en la radio... esta carpincha aprovecha el recreo para salir de levante por los mejores bares de la costa.",
 	),
 	GenderVariant(
-		m="Último tema de la cola cumplido: me saco los auriculares un ratito, me pongo fachero y salgo de levante a ver quién me mima esta noche.",
-		f="Último tema de la cola cumplido: me saco los auriculares un ratito, me pongo diosa y salgo de levante a ver quién me mima esta noche.",
+		ma="Último tema de la cola cumplido: me saco los auriculares un ratito, me pongo fachero y salgo de levante a ver quién me mima esta noche.",
+		fa="Último tema de la cola cumplido: me saco los auriculares un ratito, me pongo diosa y salgo de levante a ver quién me mima esta noche.",
 	),
 	"Último tema de la lista cumplido. Los locutores nos vamos a cebar unos amargos; ¡agregá canciones cuando quieras que acá estamos!",
 	"Bolsillos vacíos de canciones por este rato en La Rockola. Nos tomamos un descanso en el juncal hasta la próxima tanda.",
@@ -560,7 +561,8 @@ INTROS_REQUIRING_HORA_FIRST: frozenset[str] = frozenset(
 
 def get_intros_for_first_block(
 	first_block: str | None = None,
-	gender: str | None = None,
+	speaker_gender: str | None = None,
+	listener_gender: str = "a",
 ) -> tuple[str, ...] | tuple[str | GenderVariant, ...]:
 	"""Devuelve el banco de intros filtrando las que presuponen que el primer bloque sea la hora, y opcionalmente resuelve género."""
 	raw = (
@@ -568,8 +570,8 @@ def get_intros_for_first_block(
 		if first_block in (None, "hora")
 		else tuple(i for i in RADIO_INTROS if i not in INTROS_REQUIRING_HORA_FIRST)
 	)
-	if gender is not None:
-		return tuple(resolve_bank_for_gender(raw, gender))
+	if speaker_gender is not None:
+		return tuple(resolve_bank_for_gender(raw, speaker_gender, listener_gender))
 	return raw
 
 
@@ -580,8 +582,8 @@ RADIO_HANDOFFS: tuple[str | GenderVariant, ...] = (
 	"Tirate esa data de la laguna.",
 	"Pará que quiero saber qué dice el oráculo.",
 	GenderVariant(
-		m="¿Qué nos espera en el cielo, compadre?",
-		f="¿Qué nos espera en el cielo, comadre?",
+		am="¿Qué nos espera en el cielo, compadre?",
+		af="¿Qué nos espera en el cielo, comadre?",
 	),
 	"Tirame el parte meteorológico carpincho.",
 )
@@ -591,8 +593,8 @@ PASES_A_CLIMA_NEUTROS: tuple[str | GenderVariant, ...] = (
 	"{cohost}, ¿cómo está la temperatura para meter panzada al río?",
 	"Decime qué onda afuera, {cohost}, ¿sale mate caliente o tereré?",
 	GenderVariant(
-		m="A ver compadre {cohost}, cantame cómo pinta la mano meteorológica.",
-		f="A ver comadre {cohost}, cantame cómo pinta la mano meteorológica.",
+		am="A ver compadre {cohost}, cantame cómo pinta la mano meteorológica.",
+		af="A ver comadre {cohost}, cantame cómo pinta la mano meteorológica.",
 	),
 	"Y para el tiempo, {cohost}, ¿cómo viene la mano?",
 	"A ver, {cohost}, ¿qué nos canta el cielo hoy?",
@@ -607,8 +609,8 @@ PASES_A_CLIMA_NEUTROS: tuple[str | GenderVariant, ...] = (
 	"Che {cohost}, mirá cómo vuelan bajo las golondrinas... ¿qué marca el radar para hoy?",
 	"¿Cómo viene la mano con el cielo {cohost}, sale sol para secar el cuero o preparamos el piloto?",
 	GenderVariant(
-		m="{cohost}, compadre de cabina, ¿cómo pinta el tiempo para los que andan navegando la cuenca?",
-		f="{cohost}, comadre de cabina, ¿cómo pinta el tiempo para los que andan navegando la cuenca?",
+		am="{cohost}, compadre de cabina, ¿cómo pinta el tiempo para los que andan navegando la cuenca?",
+		af="{cohost}, comadre de cabina, ¿cómo pinta el tiempo para los que andan navegando la cuenca?",
 	),
 	*(h for h in RADIO_HANDOFFS if not (isinstance(h, str) and "oráculo" in h.lower())),
 )
@@ -618,12 +620,12 @@ PASES_A_CLIMA_POR_CONDICION: dict[str, tuple[str | GenderVariant, ...]] = {
 		"Tirame la data del cielo, {cohost}, que se me están enfriando las patas.",
 		"Che {cohost}, se me congelan los bigotes con este chucho de frío... ¿cuánto marca el termómetro?",
 		GenderVariant(
-			m="{cohost}, compadre, asomate con poncho a la ventana y decime si afloja esta helada.",
-			f="{cohost}, comadre, asomate con poncho a la ventana y decime si afloja esta helada.",
+			am="{cohost}, compadre, asomate con poncho a la ventana y decime si afloja esta helada.",
+			af="{cohost}, comadre, asomate con poncho a la ventana y decime si afloja esta helada.",
 		),
 		GenderVariant(
-			m="Che {cohost}, hoy te viniste de bermudas y te vas a congelar las patas... ¿cuánto marca el termómetro?",
-			f="Che {cohost}, hoy te viniste con una mini re cortita y se te van a congelar las patas... ¿cuánto marca el termómetro?",
+			am="Che {cohost}, hoy te viniste de bermudas y te vas a congelar las patas... ¿cuánto marca el termómetro?",
+			af="Che {cohost}, hoy te viniste con una mini re cortita y se te van a congelar las patas... ¿cuánto marca el termómetro?",
 		),
 		"Decime qué onda afuera, {cohost}, ¿sale mate hirviendo para sacarnos este fresquete?",
 		"A ver {cohost}, cantame los números del tiempo antes de que se nos escarten los dedos.",
@@ -636,20 +638,20 @@ PASES_A_CLIMA_POR_CONDICION: dict[str, tuple[str | GenderVariant, ...]] = {
 		"{cohost}, ¿escuchás ese tronar a lo lejos? Cantame cómo viene el parte de tormentas.",
 		"Tirate la data del cielo, {cohost}: ¿aprontamos las botas para el barro o para el goterío?",
 		GenderVariant(
-			m="Che {cohost}, compadre, ¿cómo viene el frente de tormenta para la muchachada ribereña?",
-			f="Che {cohost}, comadre, ¿cómo viene el frente de tormenta para la muchachada ribereña?",
+			am="Che {cohost}, compadre, ¿cómo viene el frente de tormenta para la muchachada ribereña?",
+			af="Che {cohost}, comadre, ¿cómo viene el frente de tormenta para la muchachada ribereña?",
 		),
 	),
 	"calor": (
 		"Cantame los números del clima {cohost}, que {momento} está tan pesada que ni los mosquitos vuelan.",
 		"Che {cohost}, con este bochorno que derrite hasta las piedras, ¿cuánto acusa el termómetro?",
 		GenderVariant(
-			m="{cohost}, compadre, no se aguanta la chapa del techo... decime si refresca un poco o seguimos sufriendo.",
-			f="{cohost}, comadre, no se aguanta la chapa del techo... decime si refresca un poco o seguimos sufriendo.",
+			am="{cohost}, compadre, no se aguanta la chapa del techo... decime si refresca un poco o seguimos sufriendo.",
+			af="{cohost}, comadre, no se aguanta la chapa del techo... decime si refresca un poco o seguimos sufriendo.",
 		),
 		GenderVariant(
-			m="Che {cohost}, ¿te viniste de musculosa y bermudas para aguantar la térmica? Cantame cómo viene el solazo.",
-			f="Che {cohost}, ¿te viniste con solero y sandalias para aguantar la térmica? Cantame cómo viene el solazo.",
+			am="Che {cohost}, ¿te viniste de musculosa y bermudas para aguantar la térmica? Cantame cómo viene el solazo.",
+			af="Che {cohost}, ¿te viniste con solero y sandalias para aguantar la térmica? Cantame cómo viene el solazo.",
 		),
 		"A ver {cohost}, tirame la posta del calor: ¿está para clavar siesta abajo del sauce con tereré?",
 		"Decime cómo viene la térmica afuera, {cohost}, que el sol nos está cocinando a fuego lento.",
@@ -667,14 +669,15 @@ PASES_A_CLIMA: tuple[str | GenderVariant, ...] = (
 
 def get_pases_for_weather_condition(
 	condition: str | None = None,
-	gender: str | None = None,
+	speaker_gender: str | None = None,
+	listener_gender: str = "a",
 ) -> tuple[str, ...] | tuple[str | GenderVariant, ...]:
 	"""Devuelve los pases al clima compatibles con la condición meteorológica actual y opcionalmente resuelve género."""
 	cond = (condition or "agradable").lower()
 	extra = PASES_A_CLIMA_POR_CONDICION.get(cond, ())
 	res = (*PASES_A_CLIMA_NEUTROS, *extra)
-	if gender is not None:
-		return tuple(resolve_bank_for_gender(res, gender))
+	if speaker_gender is not None:
+		return tuple(resolve_bank_for_gender(res, speaker_gender, listener_gender))
 	return res
 
 
@@ -689,8 +692,8 @@ REACCIONES_CLIMA: dict[str, tuple[str | GenderVariant, ...]] = {
 	"frio": (
 		"¡Fresquito para poncho! Metan más leña al fuego.",
 		GenderVariant(
-			m="¡Qué frescor, compadre! Salen esos mates bien calientes.",
-			f="¡Qué frescor, comadre! Salen esos mates bien calientes.",
+			am="¡Qué frescor, compadre! Salen esos mates bien calientes.",
+			af="¡Qué frescor, comadre! Salen esos mates bien calientes.",
 		),
 		"¡Está para invernar abajo de la paja brava!",
 		"¡Se vino el frío de golpe! A cuidar las orejas.",
@@ -708,8 +711,8 @@ REACCIONES_CLIMA: dict[str, tuple[str | GenderVariant, ...]] = {
 		"¡Joya total! El clima ideal para unos amargos en la orilla.",
 		"¡Ni frío ni calor, qué más querés para pasarla bomba!",
 		GenderVariant(
-			m="¡Clima perfecto, compadre! A disfrutarlo a pleno.",
-			f="¡Clima perfecto, comadre! A disfrutarlo a pleno.",
+			am="¡Clima perfecto, compadre! A disfrutarlo a pleno.",
+			af="¡Clima perfecto, comadre! A disfrutarlo a pleno.",
 		),
 		"¡Está de diez afuera! Ni una queja podemos meter.",
 	),
@@ -719,8 +722,8 @@ REACCIONES_FORTUNA_REFLEXIVA: tuple[str | GenderVariant, ...] = (
 	"¡Olvídate! Mejor explicado, imposible.",
 	"¡Uh, qué bárbaro! Me dejó recalculando.",
 	GenderVariant(
-		m="Tal cual, compadre... no le saques ni una coma.",
-		f="Tal cual, comadre... no le saques ni una coma.",
+		am="Tal cual, compadre... no le saques ni una coma.",
+		af="Tal cual, comadre... no le saques ni una coma.",
 	),
 	"¡Mamita querida! Metiste el dedo en la llaga.",
 	"Naaa, qué momento. Piel de carpincho se me puso.",
@@ -728,8 +731,8 @@ REACCIONES_FORTUNA_REFLEXIVA: tuple[str | GenderVariant, ...] = (
 	"¡Qué personaje! Firmo abajo.",
 	"¡Ja! Qué sabio el oráculo.",
 	GenderVariant(
-		m="¡Tal cual, compadre! La pura verdad.",
-		f="¡Tal cual, comadre! La pura verdad.",
+		am="¡Tal cual, compadre! La pura verdad.",
+		af="¡Tal cual, comadre! La pura verdad.",
 	),
 	"¡Qué lo tiró! Sabiduría pura de la laguna.",
 	"¡Amén! Más claro, echale agua.",
@@ -741,24 +744,24 @@ REACCIONES_FORTUNA_REFLEXIVA: tuple[str | GenderVariant, ...] = (
 	"¡De una! Nada más que agregar.",
 	"¡Clarito como agua de arroyo en bajante!",
 	GenderVariant(
-		m="¡Naaa, qué filósofo de bañado tenemos hoy!",
-		f="¡Naaa, qué filósofa de bañado tenemos hoy!",
+		am="¡Naaa, qué filósofo de bañado tenemos hoy!",
+		af="¡Naaa, qué filósofa de bañado tenemos hoy!",
 	),
 	GenderVariant(
-		m="¡Miralo al tipo, filósofo de bermudas y mate amargo! Qué profundidad.",
-		f="¡Mirala a la dama, filósofa con solero y mate amargo! Qué profundidad.",
+		am="¡Miralo al tipo, filósofo de bermudas y mate amargo! Qué profundidad.",
+		af="¡Mirala a la dama, filósofa con solero y mate amargo! Qué profundidad.",
 	),
 	GenderVariant(
-		m="¡Qué facha de pensador tenés hoy, compadre! Impecable esa reflexión.",
-		f="¡Qué facha de pensadora tenés hoy, comadre! Impecable esa reflexión.",
+		am="¡Qué facha de pensador tenés hoy, compadre! Impecable esa reflexión.",
+		af="¡Qué facha de pensadora tenés hoy, comadre! Impecable esa reflexión.",
 	),
 	"¡Aplaudo de pie con las dos patas delanteras!",
 	"¡Esa frase te acomoda las ideas de una sola cebada!",
 	"¡Una obra de arte! Ni un poeta del Delta lo decía mejor.",
 	"¡Totalmente! Guardalo en un frasco de mermelada y no lo pierdas.",
 	GenderVariant(
-		m="¡Qué profundidad criolla! Me quedé sin palabras, compadre.",
-		f="¡Qué profundidad criolla! Me quedé sin palabras, comadre.",
+		am="¡Qué profundidad criolla! Me quedé sin palabras, compadre.",
+		af="¡Qué profundidad criolla! Me quedé sin palabras, comadre.",
 	),
 	"¡Eso no fue un consejo, fue una caricia al alma!",
 	"¡Para ponerlo en un cartelito de madera en la entrada del rancho!",
@@ -769,14 +772,14 @@ REACCIONES_FORTUNA_MUSICAL: tuple[str | GenderVariant, ...] = (
 	"¡Amén! Donde suena una buena canción, no entra la tristeza en la laguna.",
 	"¡Tal cual! La música es el mejor salvavidas cuando sube la marea.",
 	GenderVariant(
-		m="¡Qué gran verdad, compadre! Sin música en la consola no somos nada.",
-		f="¡Qué gran verdad, comadre! Sin música en la consola no somos nada.",
+		am="¡Qué gran verdad, compadre! Sin música en la consola no somos nada.",
+		af="¡Qué gran verdad, comadre! Sin música en la consola no somos nada.",
 	),
 	"¡Firmado al pie! Por eso acá en La Rockola los parlantes no descansan nunca.",
 	"¡Posta pura! Un buen estribillo te cura cualquier mambo de una sola pasada.",
 	GenderVariant(
-		m="¡Así se habla, compadre! Que nunca nos falte una melodía en la orilla.",
-		f="¡Así se habla, comadre! Que nunca nos falte una melodía en la orilla.",
+		am="¡Así se habla, compadre! Que nunca nos falte una melodía en la orilla.",
+		af="¡Así se habla, comadre! Que nunca nos falte una melodía en la orilla.",
 	),
 )
 
@@ -844,7 +847,7 @@ REACCIONES_ALERTAS: tuple[str, ...] = (
 	*REACCIONES_CLIMA_ALERTAS,
 )
 
-REACCIONES_CHISMES: tuple[str, ...] = (
+REACCIONES_CHISMES: tuple[str | GenderVariant, ...] = (
 	"¡Nooo, mirá de lo que me vengo a enterar! ¡Se me cayó un ídolo ribereño!",
 	"¡Esa no la tenía ni por asomo! Con razón siempre se hacían los distraídos...",
 	"¡Qué jugoso, por favor! Guardame el secreto que esto no puede salir de la cabina.",
@@ -854,10 +857,16 @@ REACCIONES_CHISMES: tuple[str, ...] = (
 	"¡Paren las rotativas! Con esto le cambiamos la historia a toda la cuenca del Paraná.",
 )
 
-REACCIONES_NOVELA: tuple[str, ...] = (
+REACCIONES_NOVELA: tuple[str | GenderVariant, ...] = (
 	"¡Naaa, qué novela mexicana! ¡Decime que esto sigue en el próximo bloque!",
-	"¡Me vuelvo loco! ¡Esto es más turbio que mate de tres días! ¡Qué conventillo!",
-	"¡Paren todo! ¡No me podés tirar esa bomba y quedarte tan pancho en el control!",
+	GenderVariant(
+		ma="¡Me vuelvo loco! ¡Esto es más turbio que mate de tres días! ¡Qué conventillo!",
+		fa="¡Me vuelvo loca! ¡Esto es más turbio que mate de tres días! ¡Qué conventillo!",
+	),
+	GenderVariant(
+		am="¡Paren todo! ¡No me podés tirar esa bomba y quedarte tan pancho en el control!",
+		af="¡Paren todo! ¡No me podés tirar esa bomba y quedarte tan pancha en el control!",
+	),
 	"¡Qué escándalo vecinal! Si Doña Gladys se entera de que sabemos esto, nos clausura la radio.",
 	"¡Se pudrió todo en el barrio! Con vecinos así, ¿quién necesita enemigos?",
 	"¡Esa sí que no la vi venir! Andá a buscarla al ángulo con semejante revelación.",
@@ -871,8 +880,8 @@ RADIO_REACTIONS: tuple[str | GenderVariant, ...] = (
 	"Lindo momento para unos buenos mates.",
 	"Una pinturita.",
 	GenderVariant(
-		m="Totalmente, compadre.",
-		f="Totalmente, comadre.",
+		am="Totalmente, compadre.",
+		af="Totalmente, comadre.",
 	),
 	"Tal cual, fiera.",
 	"¡Qué temazo metiste!",
@@ -883,8 +892,8 @@ RADIO_REACTIONS: tuple[str | GenderVariant, ...] = (
 	"Ese solo te afloja hasta las junturas.",
 	"¡Inolvidable! Para escucharlo en loop todo el domingo.",
 	GenderVariant(
-		m="¡Qué ritmo sabroso, compadre!",
-		f="¡Qué ritmo sabroso, comadre!",
+		am="¡Qué ritmo sabroso, compadre!",
+		af="¡Qué ritmo sabroso, comadre!",
 	),
 	"Te deja con el corazón saltando como boga en la red.",
 	"¡Una locura total! Música de la buena.",
@@ -892,29 +901,31 @@ RADIO_REACTIONS: tuple[str | GenderVariant, ...] = (
 	"¡Qué swing ribereño metió esa banda!",
 	# Nostalgia del ex y salir de levante
 	GenderVariant(
-		m="Uff, ese temazo me hace acordar a mi ex novia... menos mal que en el bañado un clavo saca otro clavo.",
-		f="Uff, ese temazo me hace acordar a mi ex novio... menos mal que en el bañado un clavo saca otro clavo.",
+		ma="Uff, ese temazo me hace acordar a mi ex novia... menos mal que en el bañado un clavo saca otro clavo.",
+		fa="Uff, ese temazo me hace acordar a mi ex novio... menos mal que en el bañado un clavo saca otro clavo.",
 	),
 	GenderVariant(
-		m="¡Naaa, qué golpe bajo! Esa canción me hace acordar tanto a mi ex que casi le mando un mensaje a su madriguera, compadre.",
-		f="¡Naaa, qué golpe bajo! Esa canción me hace acordar tanto a mi ex que casi le mando un mensaje a su madriguera, comadre.",
+		am="¡Naaa, qué golpe bajo! Esa canción me hace acordar tanto a mi ex que casi le mando un mensaje a su madriguera, compadre.",
+		af="¡Naaa, qué golpe bajo! Esa canción me hace acordar tanto a mi ex que casi le mando un mensaje a su madriguera, comadre.",
 	),
 	GenderVariant(
-		m="¡Qué temón nostálgico! Me hizo acordar de mi ex, pero por suerte ya tengo el corazón ocupado por otra.",
-		f="¡Qué temón nostálgico! Me hizo acordar de mi ex, pero por suerte ya tengo el corazón ocupado por otro.",
+		ma="¡Qué temón nostálgico! Me hizo acordar de mi ex, pero por suerte ya tengo el corazón ocupado por otra.",
+		fa="¡Qué temón nostálgico! Me hizo acordar de mi ex, pero por suerte ya tengo el corazón ocupado por otro.",
 	),
 	GenderVariant(
-		m="¡Qué peligro ese tema! Te hace acordar de tu ex y te dan ganas de salir de levante al toque, compadre.",
-		f="¡Qué peligro ese tema! Te hace acordar de tu ex y te dan ganas de salir de levante al toque, comadre.",
+		am="¡Qué peligro ese tema! Te hace acordar de tu ex y te dan ganas de salir de levante al toque, compadre.",
+		af="¡Qué peligro ese tema! Te hace acordar de tu ex y te dan ganas de salir de levante al toque, comadre.",
 	),
 	# Romance carpincho
 	GenderVariant(
-		m="¡Qué ternura de tema! Me dieron ganas de regalarle un ramo de camalotes en flor a mi amada, compadre.",
-		f="¡Qué ternura de tema! Me dieron ganas de regalarle un ramo de camalotes en flor a mi amado, comadre.",
+		mm="¡Qué ternura de tema! Me dieron ganas de regalarle un ramo de camalotes en flor a mi amada, compadre.",
+		mf="¡Qué ternura de tema! Me dieron ganas de regalarle un ramo de camalotes en flor a mi amada, comadre.",
+		fm="¡Qué ternura de tema! Me dieron ganas de regalarle un ramo de camalotes en flor a mi amado, compadre.",
+		ff="¡Qué ternura de tema! Me dieron ganas de regalarle un ramo de camalotes en flor a mi amado, comadre.",
 	),
 	GenderVariant(
-		m="Eso no es música, ¡es poesía de los esteros! Ideal para acurrucarse en la orilla con tu carpincha.",
-		f="Eso no es música, ¡es poesía de los esteros! Ideal para acurrucarse en la orilla con tu carpincho.",
+		am="Eso no es música, ¡es poesía de los esteros! Ideal para acurrucarse en la orilla con tu carpincha.",
+		af="Eso no es música, ¡es poesía de los esteros! Ideal para acurrucarse en la orilla con tu carpincho.",
 	),
 )
 
@@ -984,23 +995,25 @@ def get_lead_ins_for_category(category: str, subcategory: str | None = None) -> 
 def get_reactions_for_category(
 	category: str,
 	subcategory: str | None = None,
-	gender: str | None = None,
+	speaker_gender: str | None = None,
+	listener_gender: str = "a",
 ) -> tuple[str, ...] | tuple[str | GenderVariant, ...]:
-	"""Devuelve las reacciones de cabina pertinentes a la categoría o subcategoría del segmento, opcionalmente resueltas por género."""
+	"""Devuelve las reacciones de cabina pertinentes a la categoría o subcategoría, opcionalmente resueltas por género."""
 	if subcategory and subcategory in REACCIONES_BY_SUBCATEGORY:
 		res = REACCIONES_BY_SUBCATEGORY[subcategory]
 	else:
 		res = REACCIONES_BY_CATEGORY.get(category, REACCIONES_UNKNOWN)
 
-	if gender is not None:
-		return tuple(resolve_bank_for_gender(res, gender))
+	if speaker_gender is not None:
+		return tuple(resolve_bank_for_gender(res, speaker_gender, listener_gender))
 	return res
 
 
 def get_outros_for_category(
 	category: str,
 	outro_mode: str = "continue",
-	gender: str | None = None,
+	speaker_gender: str | None = None,
+	listener_gender: str = "a",
 	ctx: object | None = None,
 ) -> tuple[str, ...] | tuple[str | GenderVariant, ...]:
 	"""Devuelve el banco de cierres pertinentes a la categoría, modo de salida y franja horaria, opcionalmente resuelto por género."""
@@ -1023,21 +1036,32 @@ def get_outros_for_category(
 			time_outros = [*RADIO_OUTROS_ROMANCE, *RADIO_OUTROS_PREVIA] if es_finde else list(RADIO_OUTROS_ROMANCE)
 		res = tuple(base_outros + time_outros)
 
-	if gender is not None:
-		return tuple(resolve_bank_for_gender(res, gender))
+	if speaker_gender is not None:
+		return tuple(resolve_bank_for_gender(res, speaker_gender, listener_gender))
 	return res
 
 
 def get_outros_for_mode(
 	outro_mode: str = "continue",
-	gender: str | None = None,
+	speaker_gender: str | None = None,
+	listener_gender: str = "a",
 	ctx: object | None = None,
 ) -> tuple[str, ...] | tuple[str | GenderVariant, ...]:
 	"""Devuelve el banco de cierres radiales acorde al modo ('continue', 'pause', 'break' o 'dj')."""
-	return get_outros_for_category("", outro_mode=outro_mode, gender=gender, ctx=ctx)
+	return get_outros_for_category(
+		"",
+		outro_mode=outro_mode,
+		speaker_gender=speaker_gender,
+		listener_gender=listener_gender,
+		ctx=ctx,
+	)
 
 
-def get_neutral_outros(outro_mode: str = "continue", gender: str = "m") -> list[str]:
+def get_neutral_outros(
+	outro_mode: str = "continue",
+	speaker_gender: str = "m",
+	listener_gender: str = "a",
+) -> list[str]:
 	"""Devuelve el banco base neutro de cierres resuelto por género para actuar como fallback seguro."""
 	bank = (
 		RADIO_OUTROS_PAUSE
@@ -1048,4 +1072,4 @@ def get_neutral_outros(outro_mode: str = "continue", gender: str = "m") -> list[
 		if outro_mode == "dj"
 		else RADIO_OUTROS
 	)
-	return resolve_bank_for_gender(bank, gender)
+	return resolve_bank_for_gender(bank, speaker_gender, listener_gender)
