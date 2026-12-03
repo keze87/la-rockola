@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { useCover } from '@/composables/useCover';
 
 describe('useCover', () => {
@@ -45,5 +45,23 @@ describe('useCover', () => {
 
 		const { coverUrl: urlOriginal } = useCover(path, { size: null });
 		expect(urlOriginal.value).toBe('/cover?path=%2Fmusic%2Fsong.mp3');
+	});
+
+	it('permite reintentar portadas fallidas tras vencer el TTL para no ocultarlas permanentemente por errores transitorios', () => {
+		vi.useFakeTimers();
+		try {
+			const path = '/music/transient_fail.mp3';
+			const { coverUrl, onCoverError } = useCover(path);
+			expect(coverUrl.value).not.toBeNull();
+
+			onCoverError();
+			expect(coverUrl.value).toBeNull();
+
+			vi.advanceTimersByTime(16_000);
+			const { coverUrl: retriedUrl } = useCover(path);
+			expect(retriedUrl.value).toBe('/cover?path=%2Fmusic%2Ftransient_fail.mp3');
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 });

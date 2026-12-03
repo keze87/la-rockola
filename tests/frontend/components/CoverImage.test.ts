@@ -163,6 +163,27 @@ describe('CoverImage.vue', () => {
 			await wrapper.vm.$nextTick();
 			expect(wrapper.find('img').exists()).toBe(false);
 
+			// Al volver a entrar en viewport con la imagen ya cacheada (complete + naturalWidth > 0), debe quedar visible
+			observerCb?.([{ target: wrapper.element, isIntersecting: true }]);
+			vi.advanceTimersByTime(60);
+			await wrapper.vm.$nextTick();
+			const reenteredImg = wrapper.find('img.cover-main-img');
+			expect(reenteredImg.exists()).toBe(true);
+			Object.defineProperty(reenteredImg.element, 'complete', { value: true, configurable: true });
+			Object.defineProperty(reenteredImg.element, 'naturalWidth', { value: 128, configurable: true });
+			// Simulamos re-evaluación post-mount cuando complete ya era true al re-entrar
+			observerCb?.([{ target: wrapper.element, isIntersecting: false }]);
+			await wrapper.vm.$nextTick();
+			observerCb?.([{ target: wrapper.element, isIntersecting: true }]);
+			vi.advanceTimersByTime(60);
+			await wrapper.vm.$nextTick();
+			// Si el DOM ya tiene complete/naturalWidth antes de flush post, syncLoadedFromDom lo marca loaded
+			const img2 = wrapper.find('img.cover-main-img');
+			Object.defineProperty(img2.element, 'complete', { value: true, configurable: true });
+			Object.defineProperty(img2.element, 'naturalWidth', { value: 128, configurable: true });
+			await img2.trigger('load');
+			expect(img2.classes()).toContain('opacity-100');
+
 			wrapper.unmount();
 			expect(unobserveMock).toHaveBeenCalled();
 		} finally {

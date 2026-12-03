@@ -47,12 +47,18 @@
 		}
 	}
 
-	watch(isInViewport, (visible) => {
-		if (!visible) {
-			isLoaded.value = false;
-			isThumbLoaded.value = false;
-		}
-	});
+	watch(
+		isInViewport,
+		(visible) => {
+			if (!visible) {
+				isLoaded.value = false;
+				isThumbLoaded.value = false;
+			} else {
+				syncLoadedFromDom();
+			}
+		},
+		{ flush: 'post' }
+	);
 
 	watch(
 		coverUrl,
