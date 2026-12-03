@@ -98,8 +98,10 @@ async def test_orchestrator_without_mpv(tmp_path: Path) -> None:
 	orch = PlaybackOrchestrator(db_path=db_path, open_browser=False, use_mpv=False)
 	assert isinstance(orch.mpv, NullMpvController)
 	assert orch.has_mpv is False
+	assert orch.has_host_audio is False
 	assert orch.mpv_visible is False
 	assert orch.get_full_state_dict()["has_mpv"] is False
+	assert orch.get_full_state_dict()["has_host_audio"] is False
 
 	await orch.play_track("/fake/song.mp3")
 	assert orch.current_track == "/fake/song.mp3"
@@ -112,7 +114,20 @@ async def test_orchestrator_without_mpv(tmp_path: Path) -> None:
 
 	default_orch = PlaybackOrchestrator(db_path=db_path, open_browser=False)
 	assert default_orch.has_mpv is True
+	assert default_orch.has_host_audio is True
 	assert default_orch.get_full_state_dict()["has_mpv"] is True
+	assert default_orch.get_full_state_dict()["has_host_audio"] is True
+
+	# Con AndroidPlayerController asignado en lugar de NullMpvController, has_mpv=False pero has_host_audio=True
+	from app.infrastructure.mpv.android_controller import AndroidPlayerController
+
+	orch.mpv = AndroidPlayerController(
+		state_ref=orch,
+		native_player=MagicMock(),
+	)
+	assert orch.has_mpv is False
+	assert orch.has_host_audio is True
+	assert orch.get_full_state_dict()["has_host_audio"] is True
 
 
 def test_no_mpv_config_and_cli_parsing() -> None:
@@ -199,10 +214,11 @@ def test_system_capabilities_music_dir_and_pwa_routes(tmp_path: Path, monkeypatc
 	app = create_app()
 	client = TestClient(app)
 
-	# Capabilities incluye has_mpv
+	# Capabilities incluye has_mpv y has_host_audio
 	caps = client.get("/system/capabilities")
 	assert caps.status_code == 200
 	assert caps.json()["has_mpv"] is False
+	assert caps.json()["has_host_audio"] is False
 
 	# POST /system/music-dir rechaza carpeta inexistente
 	bad_res = client.post("/system/music-dir", json={"dir": str(tmp_path / "no_existe")})

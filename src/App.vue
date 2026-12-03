@@ -66,8 +66,8 @@
 		duration,
 		getTrackInfo,
 		haptic,
+		hasHostAudio,
 		hasLocalPlayer,
-		hasMpv,
 		pendingSeekTime,
 		isDraggingSeek,
 		isFogonMode,
@@ -782,7 +782,9 @@
 				</span>
 			</button>
 			<button
-				v-else-if="!hasMpv && !listenLocally && !hasLocalPlayer && (!isNativeAndroidHost() || isRemoteMode)"
+				v-else-if="
+					!hasHostAudio && !listenLocally && !hasLocalPlayer && (!isNativeAndroidHost() || isRemoteMode)
+				"
 				type="button"
 				class="touch-target bg-carpincho-success flex w-full shrink-0 cursor-pointer items-center justify-center gap-2 px-4 py-2 text-xs font-bold text-white shadow-sm"
 				@click="

@@ -59,6 +59,7 @@
 		haptic,
 		hasEdgeTts,
 		hasFfmpeg,
+		hasHostAudio,
 		hasLocalPlayer,
 		hasMpv,
 		isScanning,
@@ -747,7 +748,7 @@
 		</div>
 
 		<div
-			v-if="hasMpv && hasLocalPlayer && !listenLocally"
+			v-if="hasHostAudio && hasLocalPlayer && !listenLocally"
 			class="mx-auto mb-4 flex max-w-lg flex-wrap justify-center gap-2.5"
 		>
 			<PillButton
@@ -760,7 +761,7 @@
 		</div>
 
 		<div
-			v-if="!hasMpv && !listenLocally && !hasLocalPlayer && (!isNativeAndroidHost() || isRemoteMode)"
+			v-if="!hasHostAudio && !listenLocally && !hasLocalPlayer && (!isNativeAndroidHost() || isRemoteMode)"
 			class="mx-auto mb-4 flex max-w-lg flex-wrap justify-center gap-2.5"
 		>
 			<PillButton

@@ -499,23 +499,30 @@ describe('ControlsTab.vue', () => {
 	});
 
 	it('hides MPV controls and shows local listen button when hasMpv is false', async () => {
+		const store = await import('@/stores/usePlaybackStore');
+		const origHostAudio = store.hasHostAudio.value;
 		hasMpv.value = false;
+		store.hasHostAudio.value = false;
 		hasLocalPlayer.value = false;
 		listenLocally.value = false;
-		const wrapper = mount(ControlsTab);
+		try {
+			const wrapper = mount(ControlsTab);
 
-		expect(wrapper.text()).not.toContain('Mostrar MPV');
-		expect(wrapper.text()).not.toContain('Ocultar MPV');
-		expect(wrapper.text()).not.toContain('Todo pantalla, ñeri');
-		expect(wrapper.text()).not.toContain('Volver a parlantes del servidor');
+			expect(wrapper.text()).not.toContain('Mostrar MPV');
+			expect(wrapper.text()).not.toContain('Ocultar MPV');
+			expect(wrapper.text()).not.toContain('Todo pantalla, ñeri');
+			expect(wrapper.text()).not.toContain('Volver a parlantes del servidor');
 
-		const listenBtn = wrapper
-			.findAllComponents({ name: 'PillButton' })
-			.find((b) => b.text().includes('Escuchar en este dispositivo'));
-		expect(listenBtn).toBeDefined();
+			const listenBtn = wrapper
+				.findAllComponents({ name: 'PillButton' })
+				.find((b) => b.text().includes('Escuchar en este dispositivo'));
+			expect(listenBtn).toBeDefined();
 
-		await listenBtn!.trigger('click');
-		expect(listenLocally.value).toBe(true);
+			await listenBtn!.trigger('click');
+			expect(listenLocally.value).toBe(true);
+		} finally {
+			store.hasHostAudio.value = origHostAudio;
+		}
 	});
 
 	it('toggles native Android fullscreen via SystemBars when Full Rockola is clicked on Android', async () => {
@@ -736,6 +743,25 @@ describe('ControlsTab.vue', () => {
 			expect(qrLogo.attributes('src')).toBe('/favicon.png');
 		} finally {
 			setApiOrigin('');
+		}
+	});
+
+	it('oculta el botón "sin MPV" cuando hasHostAudio es true aunque hasMpv sea false (host Android)', async () => {
+		const store = await import('@/stores/usePlaybackStore');
+		const origMpv = store.hasMpv.value;
+		const origHostAudio = store.hasHostAudio.value;
+		try {
+			store.hasMpv.value = false;
+			store.hasHostAudio.value = true;
+			const wrapper = mount(ControlsTab);
+			expect(wrapper.text()).not.toContain('Escuchar en este dispositivo');
+
+			store.hasHostAudio.value = false;
+			await wrapper.vm.$nextTick();
+			expect(wrapper.text()).toContain('Escuchar en este dispositivo');
+		} finally {
+			store.hasMpv.value = origMpv;
+			store.hasHostAudio.value = origHostAudio;
 		}
 	});
 });

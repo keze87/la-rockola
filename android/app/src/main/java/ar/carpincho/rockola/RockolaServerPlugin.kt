@@ -95,6 +95,29 @@ internal class NativeEventBuffer(private val maxPerEvent: Int = 16) {
 }
 
 /**
+ * Política pura para decidir si `startServer` necesita relanzar el servicio y si puede hacer fallback a FGS.
+ */
+internal object ServerStartPolicy {
+    fun shouldStartService(
+        isRunning: Boolean,
+        hasActiveWorker: Boolean,
+        requestedPort: Int,
+        currentPort: Int,
+        requestedMusicDir: String?,
+        currentMusicDir: String?,
+    ): Boolean {
+        if (!isRunning || !hasActiveWorker) return true
+        if (requestedPort > 0 && requestedPort != currentPort) return true
+        val normReq = requestedMusicDir?.trim()?.takeIf { it.isNotEmpty() }
+        val normCur = currentMusicDir?.trim()?.takeIf { it.isNotEmpty() }
+        if (normReq != null && normReq != normCur) return true
+        return false
+    }
+
+    fun canFallbackToForegroundStart(isUiVisible: Boolean): Boolean = isUiVisible
+}
+
+/**
  * Plugin nativo de Capacitor para controlar el servidor embebido, enrutar eventos
  * multimedia hacia host/remoto y gestionar permisos y ventana PiP.
  */
@@ -416,6 +439,19 @@ class RockolaServerPlugin : Plugin() {
         val port = call.getInt("port") ?: RockolaForegroundService.currentPort
         val musicDir = call.getString("musicDir")
 
+        val shouldStart = ServerStartPolicy.shouldStartService(
+            isRunning = RockolaForegroundService.isRunning,
+            hasActiveWorker = RockolaForegroundService.hasActiveWorker,
+            requestedPort = port,
+            currentPort = RockolaForegroundService.currentPort,
+            requestedMusicDir = musicDir,
+            currentMusicDir = resolveConfiguredMusicDir(),
+        )
+        if (!shouldStart) {
+            call.resolve(buildStatusObject())
+            return
+        }
+
         val intent = Intent(context, RockolaForegroundService::class.java).apply {
             action = RockolaForegroundService.ACTION_START
             putExtra(RockolaForegroundService.EXTRA_PORT, port)
@@ -423,7 +459,8 @@ class RockolaServerPlugin : Plugin() {
                 putExtra(RockolaForegroundService.EXTRA_MUSIC_DIR, musicDir)
             }
         }
-        val err = safeStartService(intent, foreground = false, allowForegroundFallback = true)
+        val allowFgFallback = ServerStartPolicy.canFallbackToForegroundStart(RockolaForegroundService.isUiVisible)
+        val err = safeStartService(intent, foreground = false, allowForegroundFallback = allowFgFallback)
         if (err != null) {
             call.reject(err, "SERVICE_START_NOT_ALLOWED")
             return

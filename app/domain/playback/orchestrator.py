@@ -209,6 +209,11 @@ class PlaybackOrchestrator:
 		self.mpv_visible: bool = bool(mpv_visible and self.has_mpv and getattr(self._mpv, "has_display", True))
 
 	@property
+	def has_host_audio(self) -> bool:
+		"""Indica si el servidor posee salida de audio propia (MPV o reproductor nativo Android)."""
+		return self.has_mpv or not isinstance(self._mpv, NullMpvController)
+
+	@property
 	def mpv(self) -> Any:
 		return self._mpv
 
@@ -444,6 +449,7 @@ class PlaybackOrchestrator:
 			"favorites": active_favs,
 			"has_edge_tts": bool(self.radio_service.is_available if hasattr(self, "radio_service") else HAS_EDGE_TTS),
 			"has_ffmpeg": bool(is_mood_available()),
+			"has_host_audio": bool(self.has_host_audio),
 			"has_mpv": bool(getattr(self, "has_mpv", True)),
 			"history": list(self.history),
 			"is_scanning": self.is_scanning,

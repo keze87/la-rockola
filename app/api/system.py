@@ -85,6 +85,7 @@ async def get_system_capabilities() -> dict[str, Any]:
 		"has_ffmpeg": is_mood_available(),
 		"has_ytdlp": ytdlp_srv.is_available,
 		"has_edge_tts": bool(state.has_edge_tts if state else False),
+		"has_host_audio": bool(getattr(state, "has_host_audio", getattr(state, "has_mpv", True)) if state else False),
 		"has_mpv": bool(getattr(state, "has_mpv", True) if state else False),
 	}
 

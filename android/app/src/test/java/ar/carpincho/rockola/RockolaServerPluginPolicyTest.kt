@@ -56,4 +56,54 @@ class RockolaServerPluginPolicyTest {
         // Segundo drain queda vacío
         assertTrue(buffer.drain("nativeCommandError").isEmpty())
     }
+
+    @Test
+    fun `ServerStartPolicy evita reiniciar servicio en segundo plano y bloquea fallback FGS sin UI visible`() {
+        // Si ya está corriendo con el mismo puerto y sin cambio de carpeta, no debe relanzar el servicio
+        assertFalse(
+            ServerStartPolicy.shouldStartService(
+                isRunning = true,
+                hasActiveWorker = true,
+                requestedPort = 17290,
+                currentPort = 17290,
+                requestedMusicDir = null,
+                currentMusicDir = "content://music",
+            ),
+        )
+        assertFalse(
+            ServerStartPolicy.shouldStartService(
+                isRunning = true,
+                hasActiveWorker = true,
+                requestedPort = 17290,
+                currentPort = 17290,
+                requestedMusicDir = "content://music",
+                currentMusicDir = "content://music",
+            ),
+        )
+        // Si cambió el puerto o la carpeta, o no está corriendo, sí debe iniciar el servicio
+        assertTrue(
+            ServerStartPolicy.shouldStartService(
+                isRunning = true,
+                hasActiveWorker = true,
+                requestedPort = 17291,
+                currentPort = 17290,
+                requestedMusicDir = null,
+                currentMusicDir = "content://music",
+            ),
+        )
+        assertTrue(
+            ServerStartPolicy.shouldStartService(
+                isRunning = false,
+                hasActiveWorker = false,
+                requestedPort = 17290,
+                currentPort = 17290,
+                requestedMusicDir = null,
+                currentMusicDir = null,
+            ),
+        )
+
+        // Nunca hacer fallback a startForegroundService() si la UI no está visible
+        assertTrue(ServerStartPolicy.canFallbackToForegroundStart(isUiVisible = true))
+        assertFalse(ServerStartPolicy.canFallbackToForegroundStart(isUiVisible = false))
+    }
 }
