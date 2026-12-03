@@ -34,10 +34,36 @@ def test_normalize_artist_key_and_lookup() -> None:
 	assert normalize_artist_key("Épica") == "epica"
 	assert normalize_artist_key("Epica") == "epica"
 
-	assert len(OUTROS_BY_ARTIST) >= 25
+	assert len(OUTROS_BY_ARTIST) >= 80
 	assert len(get_outros_for_artist("Soda Stereo")) >= 3
 	assert len(get_outros_for_artist("Maria Becerra")) >= 3
 	assert len(get_outros_for_artist("Epica")) >= 3
+	for expected_artist in (
+		"La Oreja de Van Gogh",
+		"Attaque 77",
+		"Banda XXI",
+		"Calle 13",
+		"Catupecu Machu",
+		"Intoxicados",
+		"Los Abuelos de la Nada",
+		"Los Tipitos",
+		"Los Enanitos Verdes",
+		"La Delio Valdez",
+		"Gilda",
+		"Sandro",
+		"Carlos Gardel",
+		"Astor Piazzolla",
+		"Mercedes Sosa",
+		"Wisin & Yandel",
+		"Los Pibes Chorros",
+		"Pibes Chorros",
+		"Yerba Brava",
+		"Amar Azul",
+		"Supermerk2",
+		"Viejas Locas",
+		"Walter Olmos",
+	):
+		assert len(get_outros_for_artist(expected_artist)) >= 3, f"Falta banco para {expected_artist}"
 
 	# Artistas en inglés o desconocidos no deben tener banco en español
 	for skipped in ("Desconocido", "Nightwish", "Evanescence", "The Beatles", "AC/DC", "Queen"):

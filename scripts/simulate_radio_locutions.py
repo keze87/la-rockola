@@ -163,7 +163,7 @@ def run_mock_radio_simulation(
 		"frio": "En Tigre el termómetro marca 6 grados y el viento sur se hace sentir.",
 		"lluvia": "En Tigre llueve copiosamente y se vienen chaparrones fuertes para la tarde.",
 	}
-	outro_modes = ["continue", "dj", "pause", "break"]
+	outro_modes = ["continue", "continue", "dj", "pause", "break"]
 
 	sim_hours = [2, 8, 12, 16, 21]
 	sim_months = [1, 4, 7, 10]
@@ -189,7 +189,7 @@ def run_mock_radio_simulation(
 		w_text = weather_samples[cond] if random.random() < 0.85 else None
 
 		sim_next_artist: str | None = None
-		if o_mode == "continue" and artist_keys and random.random() < 0.65:
+		if o_mode == "continue" and artist_keys and random.random() < 0.80:
 			sim_next_artist = artist_keys[artist_cursor % len(artist_keys)]
 			artist_cursor += 1
 
