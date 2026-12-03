@@ -5,12 +5,6 @@ on:
         tags:
             - 'v*'
     workflow_dispatch:
-        inputs:
-            prerelease:
-                description: 'Marcar el release como prerelease'
-                required: false
-                type: boolean
-                default: false
 
 permissions:
     contents: write
@@ -55,7 +49,7 @@ jobs:
               run: echo "date=$(Get-Date -Format 'yyyy-MM-dd')" >> $env:GITHUB_OUTPUT
 
             - name: Upload Windows Release Artifact
-              uses: actions/upload-artifact@v4
+              uses: actions/upload-artifact@v7
               with:
                   name: larockola-windows-x86_64-${{ steps.artifact-date.outputs.date }}
                   path: release/larockola-windows-x86_64.zip
@@ -98,7 +92,7 @@ jobs:
               run: echo "date=$(date +'%Y-%m-%d')" >> $GITHUB_OUTPUT
 
             - name: Upload Linux AppImage Artifact
-              uses: actions/upload-artifact@v4
+              uses: actions/upload-artifact@v7
               with:
                   name: larockola-linux-x86_64-${{ steps.artifact-date.outputs.date }}
                   path: release/LaRockola-x86_64.AppImage
@@ -195,7 +189,7 @@ jobs:
                   echo "✅ Fingerprint SHA-256 de firma verificado: $ACTUAL_SHA256"
 
             - name: Upload Android Release Artifact & R8 Mapping
-              uses: actions/upload-artifact@v4
+              uses: actions/upload-artifact@v7
               with:
                   name: larockola-android-arm64-release
                   path: |
@@ -214,7 +208,7 @@ jobs:
         runs-on: ubuntu-slim
         steps:
             - name: Download desktop release artifacts
-              uses: actions/download-artifact@v4
+              uses: actions/download-artifact@v8
               with:
                   path: release-artifacts
 
@@ -225,7 +219,7 @@ jobs:
                       release-artifacts/**/*.zip
                       release-artifacts/**/*.AppImage
                   draft: false
-                  prerelease: ${{ inputs.prerelease == true || contains(github.ref_name, '-') }}
+                  prerelease: true
                   fail_on_unmatched_files: true
                   generate_release_notes: true
 
@@ -236,7 +230,7 @@ jobs:
         runs-on: ubuntu-slim
         steps:
             - name: Download Android release artifact
-              uses: actions/download-artifact@v4
+              uses: actions/download-artifact@v8
               with:
                   name: larockola-android-arm64-release
                   path: release-artifacts/android
@@ -258,5 +252,5 @@ jobs:
                       release-artifacts/android/*.apk
                       release-artifacts/android/*.apk.sha256
                   draft: false
-                  prerelease: ${{ inputs.prerelease == true || contains(github.ref_name, '-') }}
+                  prerelease: true
                   fail_on_unmatched_files: true
