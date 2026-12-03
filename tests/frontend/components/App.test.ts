@@ -532,8 +532,12 @@ Dialogue: 0,0:00:20.00,0:00:24.00,Default,,0,0,0,,{\\kf100}Verso {\\kf100}tres
 		const prevRemoteUrl = androidHost.activeRemoteServerUrl.value;
 		const prevNeedsFolder = androidHost.androidServerStatus.value.needsFolder;
 
+		const { hasHostAudio } = await import('@/stores/usePlaybackStore');
+		const prevHasHostAudio = hasHostAudio.value;
+
 		try {
 			hasMpv.value = false;
+			hasHostAudio.value = true;
 			listenLocally.value = false;
 			hasLocalPlayer.value = false;
 			androidHost.androidServerStatus.value.needsFolder = false;
@@ -544,12 +548,18 @@ Dialogue: 0,0:00:20.00,0:00:24.00,Default,,0,0,0,,{\\kf100}Verso {\\kf100}tres
 
 			expect(wrapper.text()).not.toContain('El servidor corre sin MPV');
 
+			// En modo remoto hacia un host Android (hasMpv=false, hasHostAudio=true), tampoco debe mostrar el banner
 			androidHost.activeRemoteServerUrl.value = 'http://192.168.1.50:17290';
 			await wrapper.vm.$nextTick();
+			expect(wrapper.text()).not.toContain('El servidor corre sin MPV');
 
+			// Solo cuando el host remoto realmente no tiene audio propio (hasHostAudio=false)
+			hasHostAudio.value = false;
+			await wrapper.vm.$nextTick();
 			expect(wrapper.text()).toContain('El servidor corre sin MPV');
 			wrapper.unmount();
 		} finally {
+			hasHostAudio.value = prevHasHostAudio;
 			hasMpv.value = prevHasMpv;
 			listenLocally.value = prevListenLocally;
 			hasLocalPlayer.value = prevHasLocalPlayer;

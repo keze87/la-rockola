@@ -14,6 +14,7 @@ import {
 	favorites,
 	hasEdgeTts,
 	hasFfmpeg,
+	hasHostAudio,
 	hasLocalPlayer,
 	hasMpv,
 	hasUserSelectedSort,
@@ -75,6 +76,11 @@ export function applyServerState(state: PlayerState): void {
 		pendingSeekTime.value = null;
 	}
 	if (state.has_local_player !== undefined) hasLocalPlayer.value = Boolean(state.has_local_player);
+	if (state.has_host_audio !== undefined) {
+		hasHostAudio.value = Boolean(state.has_host_audio);
+	} else if (state.has_mpv !== undefined) {
+		hasHostAudio.value = Boolean(state.has_mpv);
+	}
 	if (state.has_mpv !== undefined) hasMpv.value = Boolean(state.has_mpv);
 	if (state.dj_carpincho_enabled !== undefined) djBaraEnabled.value = state.dj_carpincho_enabled;
 	if (state.dj_mode !== undefined) djMode.value = state.dj_mode;

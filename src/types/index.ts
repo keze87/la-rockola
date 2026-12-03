@@ -36,6 +36,7 @@ export interface PlayerState {
 	favorites?: string[];
 	has_edge_tts?: boolean;
 	has_ffmpeg?: boolean;
+	has_host_audio?: boolean;
 	has_local_player?: boolean;
 	has_mpv?: boolean;
 	history?: string[];
