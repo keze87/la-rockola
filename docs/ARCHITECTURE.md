@@ -192,7 +192,7 @@ Los adaptadores de infraestructura implementan los detalles técnicos y dialogan
 - **`Base de Datos y Repositorios`**: Base SQLite configurada en modo WAL con claves foráneas activadas. Los repositorios aíslan las consultas SQL del resto del sistema.
 - **`Mezclador de Audio`**: Ejecuta grafos de filtros multicanal en FFmpeg (ducking de música bajo la voz, filtros de normalización para radiodifusión y ruido de sala ambiental).
 - **`Caché TTS`**: Conecta con Edge-TTS y almacena los audios sintetizados en SQLite para minimizar la latencia de red y permitir reproducción offline recurrente.
-- **`Resolutores de Binarios y Auto-Descarga`**: Detecta y resuelve binarios empaquetados, portables o del sistema (`mpv`, `ffmpeg`, `fpcalc`, `yt-dlp`). Tanto en versiones portables como en ejecuciones desde código fuente, los binarios faltantes se descargan y verifican en el directorio de usuario (`~/.carpincho` / `%APPDATA%\Carpincho`), con degradación elegante si no hay conexión.
+- **`Resolutores de Binarios y Auto-Descarga`**: Detecta y resuelve binarios empaquetados, portables o del sistema (`mpv`, `ffmpeg`, `fpcalc`, `yt-dlp`). Tanto en versiones portables como en ejecuciones desde código fuente, los binarios faltantes se descargan y verifican en el directorio de datos de usuario (`~/.local/share/carpincho` / `%LOCALAPPDATA%\carpincho`), con degradación elegante si no hay conexión.
 
 ### Capa de API y Entrega (`app/api`)
 

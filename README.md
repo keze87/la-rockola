@@ -76,7 +76,7 @@ La Rockola del Carpincho/
 El servidor en Python coordina la biblioteca musical, la base de datos y el control de MPV, sirviendo al mismo tiempo la interfaz web en Vue.
 
 > **💡 Versiones Portátiles y Releases Autónomos (AppImage / ZIP Portable):**
-> Las versiones oficiales de lanzamiento vienen listas para usar, con las dependencias esenciales ya incluidas. Si falta algún binario opcional como `ffmpeg`, `yt-dlp` o `fpcalc`, La Rockola intenta descargarlo y configurarlo automáticamente en tu carpeta de usuario (`~/.carpincho` o `%APPDATA%\Carpincho`) sin romper la reproducción en caso de estar sin internet.
+> Las versiones oficiales de lanzamiento vienen listas para usar, con las dependencias esenciales ya incluidas. Si falta algún binario opcional como `ffmpeg`, `yt-dlp` o `fpcalc`, La Rockola intenta descargarlo y configurarlo automáticamente en tu carpeta de datos (`~/.local/share/carpincho` en Linux o `%LOCALAPPDATA%\carpincho` en Windows) sin romper la reproducción en caso de estar sin internet.
 
 ### 1. Dependencias del Sistema (Ejecución desde Código Fuente)
 
