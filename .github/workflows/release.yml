@@ -252,20 +252,20 @@ jobs:
 
             - name: Verify downloaded APK & SHA-256 checksum before publishing
               run: |
-                  APK_FILE="$(ls release-artifacts/android/*.apk | head -n 1)"
+                  APK_FILE="$(find release-artifacts/android -type f -name '*.apk' | head -n 1)"
                   SHA_FILE="${APK_FILE}.sha256"
                   if [ -z "$APK_FILE" ] || [ ! -s "$APK_FILE" ] || [ ! -s "$SHA_FILE" ]; then
                     echo "❌ Faltan artefactos APK o SHA-256 para publicar release Android" >&2
                     exit 1
                   fi
-                  (cd release-artifacts/android && sha256sum -c "$(basename "$SHA_FILE")")
+                  (cd "$(dirname "$APK_FILE")" && sha256sum -c "$(basename "$SHA_FILE")")
 
             - name: Attach signed Android APK to GitHub Release
               uses: softprops/action-gh-release@v3
               with:
                   files: |
-                      release-artifacts/android/*.apk
-                      release-artifacts/android/*.apk.sha256
+                      release-artifacts/android/**/*.apk
+                      release-artifacts/android/**/*.apk.sha256
                   draft: false
                   prerelease: true
                   fail_on_unmatched_files: true
