@@ -44,6 +44,7 @@ from app.domain.radio.segments import (
 	get_neutral_outros,
 	get_outros_for_category,
 	get_outros_for_mode,
+	is_artist_outro_text,
 	resolve_outro_artist_key,
 )
 from app.domain.radio.voices import (
@@ -821,7 +822,6 @@ async def create_radio_announcement(
 		margin = 10.0 if timeout >= 1.0 else max(0.05, timeout)
 		total_timeout = (timeout * max(1, max_retries) * turn_count) + margin
 
-		outro_cache_cat = get_outro_cache_category(outro_mode, is_artist_outro=resolved_artist_key is not None)
 		tasks = [
 			synthesize_segment(
 				text=apply_rioplatense_tts_phonetics(text),
@@ -832,7 +832,11 @@ async def create_radio_announcement(
 				max_retries=max_retries,
 				db_path=db_path,
 				return_cues=True,
-				cache_category=(outro_cache_cat if category == "salida" else None),
+				cache_category=(
+					get_outro_cache_category(outro_mode, is_artist_outro=is_artist_outro_text(text))
+					if category == "salida"
+					else None
+				),
 			)
 			for text, v, category, allow_cache in speech_turns
 		]
@@ -1070,7 +1074,10 @@ async def replace_announcement_outro(
 			max_retries=max_retries,
 			db_path=db_path,
 			return_cues=True,
-			cache_category=get_outro_cache_category(outro_mode, is_artist_outro=resolved_artist_key is not None),
+			cache_category=get_outro_cache_category(
+				outro_mode,
+				is_artist_outro=is_artist_outro_text(raw_outro),
+			),
 		)
 		if isinstance(res, tuple) and len(res) == 2:
 			outro_bytes, outro_cues = res

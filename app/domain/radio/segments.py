@@ -4,10 +4,12 @@ Estructura de segmentos radiales: intros, lead-ins, horas, cierres (outros), pas
 
 from __future__ import annotations
 
+import random
+
 from app.domain.radio.phrase_banks.artists import (
 	ARTIST_OUTRO_ALIASES,  # noqa: F401
 	OUTROS_BY_ARTIST,
-	RADIO_OUTROS_ARTIST,  # noqa: F401
+	RADIO_OUTROS_ARTIST,
 	normalize_artist_key,  # noqa: F401
 	resolve_outro_artist_key,
 )
@@ -1022,6 +1024,24 @@ def get_reactions_for_category(
 	return res
 
 
+ARTIST_OUTRO_PROBABILITY: float = 0.40
+
+_ARTIST_OUTRO_VARIANTS: frozenset[str] = frozenset(
+	variant
+	for item in RADIO_OUTROS_ARTIST
+	for variant in (item.all_variants() if isinstance(item, GenderVariant) else (item,))
+)
+
+
+def is_artist_outro_text(text: str | GenderVariant | None) -> bool:
+	"""Indica si una frase o GenderVariant pertenece al banco de cierres por artista."""
+	if text is None:
+		return False
+	if isinstance(text, GenderVariant):
+		return any(v in _ARTIST_OUTRO_VARIANTS for v in text.all_variants())
+	return text in _ARTIST_OUTRO_VARIANTS
+
+
 def get_outros_for_artist(
 	artist: str | None,
 	speaker_gender: str | None = None,
@@ -1045,15 +1065,22 @@ def get_outros_for_category(
 	ctx: object | None = None,
 	next_artist: str | None = None,
 	normal_mode: bool = True,
+	artist_outro_prob: float | None = None,
 ) -> tuple[str, ...] | tuple[str | GenderVariant, ...]:
 	"""Devuelve el banco de cierres pertinentes a la categoría, modo de salida, franja horaria y próximo artista."""
+	eff_prob = ARTIST_OUTRO_PROBABILITY if artist_outro_prob is None else float(artist_outro_prob)
 	if outro_mode == "pause":
 		res: tuple[str | GenderVariant, ...] = RADIO_OUTROS_PAUSE
 	elif outro_mode == "break":
 		res = RADIO_OUTROS_BREAK
 	elif outro_mode == "dj":
 		res = RADIO_OUTROS_DJ
-	elif normal_mode and next_artist and (artist_outros := get_outros_for_artist(next_artist)):
+	elif (
+		normal_mode
+		and next_artist
+		and (artist_outros := get_outros_for_artist(next_artist))
+		and (eff_prob >= 1.0 or (eff_prob > 0.0 and random.random() < eff_prob))
+	):
 		res = artist_outros
 	elif ctx is None:
 		res = OUTROS_BY_CATEGORY.get(category, RADIO_OUTROS)
@@ -1080,6 +1107,7 @@ def get_outros_for_mode(
 	ctx: object | None = None,
 	next_artist: str | None = None,
 	normal_mode: bool = True,
+	artist_outro_prob: float | None = None,
 ) -> tuple[str, ...] | tuple[str | GenderVariant, ...]:
 	"""Devuelve el banco de cierres radiales acorde al modo ('continue', 'pause', 'break' o 'dj')."""
 	return get_outros_for_category(
@@ -1090,6 +1118,7 @@ def get_outros_for_mode(
 		ctx=ctx,
 		next_artist=next_artist,
 		normal_mode=normal_mode,
+		artist_outro_prob=artist_outro_prob,
 	)
 
 

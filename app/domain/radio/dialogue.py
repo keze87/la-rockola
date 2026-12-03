@@ -439,6 +439,7 @@ def build_radio_dialogue_plan(
 	block_order: Sequence[str] | None = None,
 	next_artist: str | None = None,
 	normal_mode: bool = True,
+	artist_outro_prob: float | None = None,
 ) -> list[tuple[str, str, str, bool]]:
 	"""
 	Construye el plan estructurado de segmentos para la locución radial (texto, voz, categoría, allow_cache).
@@ -490,6 +491,7 @@ def build_radio_dialogue_plan(
 			ctx=ctx,
 			next_artist=next_artist,
 			normal_mode=normal_mode,
+			artist_outro_prob=artist_outro_prob,
 		)
 		neutral_outros = get_neutral_outros(effective_outro_mode, host_gender, outro_listener_gender)
 		outro_candidates = _filter_with_safe_fallback(outro_pool, ctx, "salida", fallback_pool=neutral_outros)
