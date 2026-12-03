@@ -303,7 +303,7 @@ def test_04_outro_mode_fallbacks_y_limpieza_de_horas(monkeypatch) -> None:
 	monkeypatch.setattr(
 		dialogue_mod,
 		"get_intros_for_first_block",
-		lambda first_block=None, gender=None: ("Tardecita dorada en la ribera.",),
+		lambda first_block=None, speaker_gender=None, listener_gender="a": ("Tardecita dorada en la ribera.",),
 	)
 	plan_fallback = build_radio_dialogue_plan(
 		fortuna=RadioPhrase("Una reflexión.", "fortuna"),
@@ -348,12 +348,12 @@ def test_05_cierres_nocturnos_y_matutinos_en_todas_las_categorias() -> None:
 
 	for cat in categories_to_test:
 		# De noche, todas las categorías deben tener acceso a cierres nocturnos y de previa
-		night_outros = get_outros_for_category(cat, "continue", gender="m", ctx=ctx_night)
+		night_outros = get_outros_for_category(cat, "continue", speaker_gender="m", ctx=ctx_night)
 		has_night = any("levante" in o.lower() or "perreo" in o.lower() or "previa" in o.lower() for o in night_outros)
 		assert has_night, f"Categoría '{cat}' no incluye cierres nocturnos/de previa en horario nocturno"
 
 		# De mañana, ninguna categoría debe recibir cierres de noche, previa o levante
-		morning_outros = get_outros_for_category(cat, "continue", gender="m", ctx=ctx_morning)
+		morning_outros = get_outros_for_category(cat, "continue", speaker_gender="m", ctx=ctx_morning)
 		has_inappropriate = any(
 			"esta noche" in o.lower() or "perreo" in o.lower() or "levante" in o.lower() or "previa" in o.lower()
 			for o in morning_outros

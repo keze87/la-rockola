@@ -10,17 +10,88 @@ from typing import Any
 
 @dataclass(frozen=True, slots=True)
 class GenderVariant:
-	"""Variante de frase según el género gramatical (masculino/femenino) del locutor o destinatario."""
+	"""
+	Variante de frase según el género gramatical de quien habla (primera letra)
+	y de quien escucha (segunda letra).
 
-	m: str
-	f: str
+	- `mm`, `mf`, `fm`, `ff`: combinaciones explícitas (m=masculino, f=femenino).
+	- `ma`, `fa`: varía quien habla; quien escucha es unisex (`a` = anygender).
+	- `am`, `af`: varía quien escucha; quien habla es unisex (`a` = anygender).
+	- `aa`: variante unisex opcional cuando quien escucha (o ambos) no tiene género definido.
+	"""
+
+	mm: str | None = None
+	mf: str | None = None
+	fm: str | None = None
+	ff: str | None = None
+	ma: str | None = None
+	fa: str | None = None
+	am: str | None = None
+	af: str | None = None
+	aa: str | None = None
 	key: str | None = None
 
-	def for_gender(self, gender: str) -> str:
-		return self.f if gender == "f" else self.m
+	def __post_init__(self) -> None:
+		for s in ("m", "f"):
+			for l in ("m", "f"):
+				val = self._resolve_pair(s, l)
+				if val is None or not val.strip():
+					raise ValueError(
+						f"GenderVariant incompleto: falta variante válida para hablante='{s}', oyente='{l}'."
+					)
+
+	@staticmethod
+	def _normalize_gender(gender: str | None, default: str = "m") -> str:
+		if gender == "f":
+			return "f"
+		if gender == "m":
+			return "m"
+		if gender == "a":
+			return "a"
+		return default
+
+	def _resolve_pair(self, s: str, l: str) -> str | None:
+		if s == "m" and l == "m":
+			return self.mm or self.ma or self.am or self.aa
+		if s == "m" and l == "f":
+			return self.mf or self.ma or self.af or self.aa
+		if s == "f" and l == "m":
+			return self.fm or self.fa or self.am or self.aa
+		if s == "f" and l == "f":
+			return self.ff or self.fa or self.af or self.aa
+		if s == "m" and l == "a":
+			return self.ma or self.aa or self.mm or self.mf or self.am
+		if s == "f" and l == "a":
+			return self.fa or self.aa or self.fm or self.ff or self.am
+		if s == "a" and l == "m":
+			return self.am or self.aa or self.mm or self.fm or self.ma
+		if s == "a" and l == "f":
+			return self.af or self.aa or self.ff or self.mf or self.fa
+		return self.aa or self.ma or self.am or self.mm or self.fa or self.af or self.ff
+
+	def for_gender(self, speaker_gender: str = "m", listener_gender: str = "a") -> str:
+		"""Resuelve la frase exacta según el género de quien habla y de quien escucha."""
+		s = self._normalize_gender(speaker_gender, default="m")
+		l = self._normalize_gender(listener_gender, default="a")
+		res = self._resolve_pair(s, l)
+		if res is None:
+			raise ValueError(f"No hay variante disponible para ({s}, {l}).")
+		return res
 
 	def all_variants(self) -> tuple[str, ...]:
-		return (self.m, self.f)
+		"""Devuelve todas las variantes distintas definidas en esta entrada."""
+		raw = (
+			self.mm,
+			self.mf,
+			self.fm,
+			self.ff,
+			self.ma,
+			self.fa,
+			self.am,
+			self.af,
+			self.aa,
+		)
+		return tuple(dict.fromkeys(v for v in raw if v is not None))
 
 
 VOICE_TOMAS = "es-AR-TomasNeural"

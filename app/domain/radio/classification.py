@@ -201,7 +201,7 @@ def resolve_segment_category(
 			return text.category
 		text = text.text
 	elif isinstance(text, GenderVariant):
-		text = text.m
+		text = text.all_variants()[0]
 	elif isinstance(text, (tuple, list)):
 		if len(text) >= 2 and text[1]:
 			return str(text[1])
@@ -409,7 +409,7 @@ def resolve_segment_subcategory(
 			return text.subcategory
 		raw_text = text.text
 	elif isinstance(text, GenderVariant):
-		raw_text = text.m
+		raw_text = text.all_variants()[0]
 	elif isinstance(text, (tuple, list)):
 		raw_text = str(text[0]) if len(text) >= 1 else ""
 	else:

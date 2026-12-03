@@ -121,7 +121,11 @@ class TestRadioChismesSuite:
 
 		# La reacción debe pertenecer a REACCIONES_CHISMES
 		idx_reaccion = categorias.index("reaccion")
-		assert any(textos[idx_reaccion].startswith(r.split("{")[0].strip()) for r in REACCIONES_CHISMES)
+		assert any(
+			textos[idx_reaccion].startswith(v.split("{")[0].strip())
+			for r in REACCIONES_CHISMES
+			for v in (r.all_variants() if hasattr(r, "all_variants") else (r,))
+		)
 
 		# El outro debe ser temático de OUTROS_CHISMES
 		idx_salida = categorias.index("salida")
@@ -319,7 +323,11 @@ class TestRadioChismesSuite:
 		assert any(textos[idx_leadin].startswith(li.split("{")[0].strip()) for li in LEAD_INS_NOVELA)
 
 		idx_reaccion = categorias.index("reaccion")
-		assert any(textos[idx_reaccion].startswith(r.split("{")[0].strip()) for r in REACCIONES_NOVELA)
+		assert any(
+			textos[idx_reaccion].startswith(v.split("{")[0].strip())
+			for r in REACCIONES_NOVELA
+			for v in (r.all_variants() if hasattr(r, "all_variants") else (r,))
+		)
 
 		idx_salida = categorias.index("salida")
 		assert any(textos[idx_salida].startswith(o.split("{")[0].strip()) for o in OUTROS_NOVELA)
