@@ -1,5 +1,5 @@
 <script setup lang="ts">
-	import { onMounted, ref } from 'vue';
+	import { nextTick, onMounted, ref, watch } from 'vue';
 	import { useVirtualList } from '@vueuse/core';
 	import { isNativeAndroidHost } from '../composables/useAndroidHost';
 	import { isRemoteMode } from '../stores/useServerConnectionStore';
@@ -115,12 +115,15 @@
 		},
 	});
 
+	const QUEUE_ITEM_HEIGHT = 72;
+
 	const {
 		list: virtualQueue,
+		scrollTo,
 		containerProps,
 		wrapperProps,
 	} = useVirtualList(unifiedQueue, {
-		itemHeight: 72,
+		itemHeight: QUEUE_ITEM_HEIGHT,
 		overscan: 10,
 	});
 
@@ -150,7 +153,34 @@
 		}
 	}
 
+	function scrollToCurrentTrack(smooth: boolean): boolean {
+		const currentIndex = unifiedQueue.value.findIndex((item) => item.status === 'current');
+		if (currentIndex < 0) return false;
+
+		const container = containerProps.ref.value;
+		const prefersReducedMotion =
+			typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+		if (smooth && !prefersReducedMotion && container && typeof container.scrollTo === 'function') {
+			container.scrollTo({
+				top: currentIndex * QUEUE_ITEM_HEIGHT,
+				behavior: 'smooth',
+			});
+			return true;
+		}
+
+		scrollTo(currentIndex);
+		return true;
+	}
+
+	watch(currentTrackPath, async (newPath, oldPath) => {
+		if (!newPath || newPath === oldPath) return;
+		await nextTick();
+		scrollToCurrentTrack(true);
+	});
+
 	onMounted(() => {
+		if (scrollToCurrentTrack(false)) return;
 		const savedTop = restoreTabScroll('queue');
 		const container = containerProps.ref.value;
 		if (savedTop > 0 && container) {
@@ -610,5 +640,9 @@
 		animation: delete-flash 0.45s ease forwards;
 		pointer-events: none;
 		overflow: hidden;
+	}
+
+	#current-queue-row {
+		scroll-initial-target: nearest;
 	}
 </style>
