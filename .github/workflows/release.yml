@@ -49,13 +49,13 @@ jobs:
               run: |
                   $d = (Get-Date).ToUniversalTime().ToString('yyMMdd')
                   echo "date=$d" >> $env:GITHUB_OUTPUT
-                  Move-Item release/larockola-windows-x86_64.zip "release/LaRockola-x86_64-$d.zip"
+                  Move-Item release/larockola-windows-x86_64.zip "release/LaRockola-Win11-x86_64-$d.zip"
 
             - name: Upload Windows Release Artifact
               uses: actions/upload-artifact@v7
               with:
                   name: larockola-windows-x86_64-${{ steps.artifact-date.outputs.date }}
-                  path: release/LaRockola-x86_64-*.zip
+                  path: release/LaRockola-Win11-x86_64-*.zip
 
     build-linux-appimage:
         name: Build Linux AppImage
@@ -265,7 +265,6 @@ jobs:
               with:
                   files: |
                       release-artifacts/android/**/*.apk
-                      release-artifacts/android/**/*.apk.sha256
                   draft: false
                   prerelease: true
                   fail_on_unmatched_files: true
