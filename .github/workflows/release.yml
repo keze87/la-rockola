@@ -43,16 +43,19 @@ jobs:
               run: |
                   python scripts/build_windows.py
 
-            - name: Set artifact date
+            - name: Set artifact date & rename Windows archive
               id: artifact-date
               shell: pwsh
-              run: echo "date=$(Get-Date -Format 'yyyy-MM-dd')" >> $env:GITHUB_OUTPUT
+              run: |
+                  $d = (Get-Date).ToUniversalTime().ToString('yyMMdd')
+                  echo "date=$d" >> $env:GITHUB_OUTPUT
+                  Move-Item release/larockola-windows-x86_64.zip "release/LaRockola-x86_64-$d.zip"
 
             - name: Upload Windows Release Artifact
               uses: actions/upload-artifact@v7
               with:
                   name: larockola-windows-x86_64-${{ steps.artifact-date.outputs.date }}
-                  path: release/larockola-windows-x86_64.zip
+                  path: release/LaRockola-x86_64-*.zip
 
     build-linux-appimage:
         name: Build Linux AppImage
@@ -87,15 +90,18 @@ jobs:
               run: |
                   python scripts/build_appimage.py
 
-            - name: Set artifact date
+            - name: Set artifact date & rename AppImage
               id: artifact-date
-              run: echo "date=$(date +'%Y-%m-%d')" >> $GITHUB_OUTPUT
+              run: |
+                  d="$(date -u +'%y%m%d')"
+                  echo "date=$d" >> "$GITHUB_OUTPUT"
+                  mv release/LaRockola-x86_64.AppImage "release/LaRockola-x86_64-${d}.AppImage"
 
             - name: Upload Linux AppImage Artifact
               uses: actions/upload-artifact@v7
               with:
                   name: larockola-linux-x86_64-${{ steps.artifact-date.outputs.date }}
-                  path: release/LaRockola-x86_64.AppImage
+                  path: release/LaRockola-x86_64-*.AppImage
 
     build-android:
         name: Build Signed Android APK (arm64)
@@ -187,6 +193,15 @@ jobs:
                     exit 1
                   fi
                   echo "✅ Fingerprint SHA-256 de firma verificado: $ACTUAL_SHA256"
+
+            - name: Rename Android APK & regenerate SHA-256 checksum
+              run: |
+                  APK_DIR="android/app/build/outputs/apk/arm64/release"
+                  ORIG_APK="$(ls "$APK_DIR"/*.apk | head -n 1)"
+                  TARGET_NAME="LaRockola-arm64-v8a-$(date -u +'%y%m%d').apk"
+                  mv "$ORIG_APK" "$APK_DIR/$TARGET_NAME"
+                  rm -f "$APK_DIR"/*.apk.sha256
+                  (cd "$APK_DIR" && sha256sum "$TARGET_NAME" > "${TARGET_NAME}.sha256")
 
             - name: Upload Android Release Artifact & R8 Mapping
               uses: actions/upload-artifact@v7
