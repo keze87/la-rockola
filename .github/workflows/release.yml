@@ -5,6 +5,12 @@ on:
         tags:
             - 'v*'
     workflow_dispatch:
+        inputs:
+            prerelease:
+                description: 'Marcar el release como prerelease'
+                required: false
+                type: boolean
+                default: false
 
 permissions:
     contents: write
@@ -219,7 +225,7 @@ jobs:
                       release-artifacts/**/*.zip
                       release-artifacts/**/*.AppImage
                   draft: false
-                  prerelease: false
+                  prerelease: ${{ inputs.prerelease == true || contains(github.ref_name, '-') }}
                   fail_on_unmatched_files: true
                   generate_release_notes: true
 
@@ -252,5 +258,5 @@ jobs:
                       release-artifacts/android/*.apk
                       release-artifacts/android/*.apk.sha256
                   draft: false
-                  prerelease: false
+                  prerelease: ${{ inputs.prerelease == true || contains(github.ref_name, '-') }}
                   fail_on_unmatched_files: true
