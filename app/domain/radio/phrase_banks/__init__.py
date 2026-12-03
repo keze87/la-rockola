@@ -8,6 +8,13 @@ from app.domain.radio.phrase_banks.advertisements import (
 	AVISOS_PARROQUIALES_Y_EXTRAVIOS,
 	CARPINCHO_ADS,
 )
+from app.domain.radio.phrase_banks.artists import (
+	ARTIST_OUTRO_ALIASES,
+	OUTROS_BY_ARTIST,
+	RADIO_OUTROS_ARTIST,
+	normalize_artist_key,
+	resolve_outro_artist_key,
+)
 from app.domain.radio.phrase_banks.fortunes import (
 	CARPINCHO_FORTUNES,
 	CARPINCHO_SABIDURIA,
@@ -40,6 +47,7 @@ from app.domain.radio.phrase_banks.weather import (
 
 __all__ = [
 	"ALERTAS_INCOMODIDAD_CRIOLLA",
+	"ARTIST_OUTRO_ALIASES",
 	"AVISOS_PARROQUIALES_Y_EXTRAVIOS",
 	"CARPINCHO_ADS",
 	"CARPINCHO_FORTUNES",
@@ -48,7 +56,9 @@ __all__ = [
 	"DEDICATORIAS_OYENTES",
 	"DEFAULT_WEATHER_LOCATION",
 	"NOVELA_VECINAL",
+	"OUTROS_BY_ARTIST",
 	"PRECIPITATING_CATEGORIES",
+	"RADIO_OUTROS_ARTIST",
 	"RAIN_BOTH_DAYS",
 	"RAIN_DESCRIPTIONS",
 	"RAIN_NO_RAIN",
@@ -60,4 +70,6 @@ __all__ = [
 	"WEATHER_DESC_PHRASES",
 	"WEATHER_DESC_TO_CATEGORY",
 	"WEATHER_RAIN_THRESHOLD",
+	"normalize_artist_key",
+	"resolve_outro_artist_key",
 ]

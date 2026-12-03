@@ -233,10 +233,19 @@ async def test_radio_generation(req: RadioTestRequest | None = None) -> dict[str
 			elif total_dur > 0:
 				bg_offset = total_dur * 0.4
 
+	normal_mode = not bool(getattr(state, "dj_carpincho_enabled", False))
+	next_artist = (
+		state._resolve_track_artist(next_track_path)
+		if (normal_mode and body.outro_mode == "continue" and hasattr(state, "_resolve_track_artist"))
+		else None
+	)
+
 	synth_res = await state.radio_service.get_or_synthesize(
 		next_track_path=next_track_path,
 		bg_offset=bg_offset,
 		outro_mode=body.outro_mode,
+		next_artist=next_artist,
+		normal_mode=normal_mode,
 	)
 
 	if hasattr(synth_res, "ok") and hasattr(synth_res, "display_title"):
