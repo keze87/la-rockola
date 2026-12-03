@@ -206,6 +206,7 @@ def run_mock_radio_simulation(
 			dt=dt,
 			next_artist=sim_next_artist,
 			normal_mode=True,
+			artist_outro_prob=1.0,
 		)
 
 		speech_turns = group_plan_into_speech_turns(plan)

@@ -59,7 +59,7 @@ def test_artist_outros_only_active_in_normal_continue_mode() -> None:
 	soda_outros = set(get_outros_for_artist("Soda Stereo", speaker_gender="m", listener_gender="a"))
 	assert soda_outros
 
-	# Modo normal + continue + artista conocido -> devuelve outros del artista
+	# Modo normal + continue + artista conocido -> devuelve outros del artista cuando aplica la probabilidad (40%)
 	res_normal = get_outros_for_category(
 		"fortuna",
 		outro_mode="continue",
@@ -68,8 +68,22 @@ def test_artist_outros_only_active_in_normal_continue_mode() -> None:
 		ctx=ctx,
 		next_artist="Soda Stereo",
 		normal_mode=True,
+		artist_outro_prob=1.0,
 	)
 	assert set(res_normal) == soda_outros
+
+	# Con probabilidad 0.0 (cuando no sale sorteado el 40%), devuelve outros normales de continue
+	res_skipped_by_prob = get_outros_for_category(
+		"fortuna",
+		outro_mode="continue",
+		speaker_gender="m",
+		listener_gender="a",
+		ctx=ctx,
+		next_artist="Soda Stereo",
+		normal_mode=True,
+		artist_outro_prob=0.0,
+	)
+	assert set(res_skipped_by_prob).isdisjoint(set(RADIO_OUTROS_ARTIST))
 
 	# Si NO está en modo normal (ej. DJ Bara activo con cola), NO debe usar outros de artista
 	res_not_normal = get_outros_for_category(
@@ -112,6 +126,39 @@ def test_artist_outros_only_active_in_normal_continue_mode() -> None:
 	).issubset({v for o in RADIO_OUTROS_BREAK for v in (o.all_variants() if hasattr(o, "all_variants") else (o,))})
 
 
+def test_artist_outro_default_probability_is_40_percent(monkeypatch: pytest.MonkeyPatch) -> None:
+	"""Por defecto, cuando existe el artista en modo normal + continue, solo se anuncia con 40% de probabilidad."""
+	from app.domain.radio import segments as segments_mod
+	from app.domain.radio.segments import ARTIST_OUTRO_PROBABILITY, RADIO_OUTROS_ARTIST, get_outros_for_category
+
+	assert ARTIST_OUTRO_PROBABILITY == pytest.approx(0.40)
+	ctx = build_radio_context(datetime(2026, 11, 8, 15, 0))
+
+	monkeypatch.setattr(segments_mod.random, "random", lambda: 0.39)
+	res_hit = get_outros_for_category(
+		"fortuna",
+		outro_mode="continue",
+		speaker_gender="m",
+		ctx=ctx,
+		next_artist="Soda Stereo",
+		normal_mode=True,
+	)
+	assert set(res_hit).issubset(
+		{v for o in RADIO_OUTROS_ARTIST for v in (o.all_variants() if hasattr(o, "all_variants") else (o,))}
+	)
+
+	monkeypatch.setattr(segments_mod.random, "random", lambda: 0.40)
+	res_miss = get_outros_for_category(
+		"fortuna",
+		outro_mode="continue",
+		speaker_gender="m",
+		ctx=ctx,
+		next_artist="Soda Stereo",
+		normal_mode=True,
+	)
+	assert set(res_miss).isdisjoint(set(RADIO_OUTROS_ARTIST))
+
+
 def test_dialogue_plan_announces_next_artist_only_in_normal_continue(tmp_path: Path) -> None:
 	"""build_radio_dialogue_plan anuncia el próximo artista solo cuando normal_mode=True y outro_mode='continue'."""
 	from app.domain.radio.segments import get_outros_for_artist
@@ -131,6 +178,7 @@ def test_dialogue_plan_announces_next_artist_only_in_normal_continue(tmp_path: P
 		outro_mode="continue",
 		next_artist="Charly García",
 		normal_mode=True,
+		artist_outro_prob=1.0,
 	)
 	assert plan_normal[-1][2] == "salida"
 	assert plan_normal[-1][0] in charly_variants
@@ -144,6 +192,7 @@ def test_dialogue_plan_announces_next_artist_only_in_normal_continue(tmp_path: P
 		outro_mode="continue",
 		next_artist="Charly García",
 		normal_mode=False,
+		artist_outro_prob=1.0,
 	)
 	assert plan_dj_mode[-1][0] not in charly_variants
 
