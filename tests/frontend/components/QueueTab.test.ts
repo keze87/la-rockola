@@ -3,6 +3,8 @@ import { computed, ref, type Ref } from 'vue';
 import { mount } from '@vue/test-utils';
 import QueueTab from '@/components/QueueTab.vue';
 
+const virtualScrollToSpy = vi.fn();
+
 vi.mock('@vueuse/core', async (importOriginal) => {
 	const actual = await importOriginal<typeof import('@vueuse/core')>();
 	return {
@@ -11,7 +13,7 @@ vi.mock('@vueuse/core', async (importOriginal) => {
 			const currentList = computed(() => list.value.map((data, index) => ({ data, index })));
 			return {
 				list: currentList,
-				scrollTo: vi.fn(),
+				scrollTo: virtualScrollToSpy,
 				containerProps: {
 					ref: ref(null),
 					onScroll: vi.fn(),
@@ -56,6 +58,7 @@ describe('QueueTab.vue', () => {
 		isPaused.value = false;
 		pauseAfterPath.value = null;
 		queueState.value = [];
+		virtualScrollToSpy.mockClear();
 		trackMap.value = {
 			'/music/current.mp3': {
 				path: '/music/current.mp3',
@@ -389,6 +392,7 @@ describe('QueueTab.vue', () => {
 		historyState.value = ['/music/h1.mp3', '/music/h2.mp3'];
 		currentTrackPath.value = '/music/current.mp3';
 		queueState.value = [];
+		virtualScrollToSpy.mockClear();
 
 		// unifiedQueue: h1 (0), h2 (1), current (2) (last track!)
 		const wrapper = mount(QueueTab);
@@ -758,5 +762,55 @@ describe('QueueTab.vue', () => {
 				body: JSON.stringify({ cmd: 'remove_history_item', index: 0 }),
 			})
 		);
+	});
+
+	it('scrolls to current track on mount when history precedes it', () => {
+		historyState.value = ['/music/h1.mp3', '/music/h2.mp3'];
+		currentTrackPath.value = '/music/current.mp3';
+		queueState.value = ['/music/q1.mp3'];
+
+		mount(QueueTab);
+
+		// Índice 2 en unifiedQueue: h1 (0), h2 (1), current (2)
+		expect(virtualScrollToSpy).toHaveBeenCalledWith(2);
+	});
+
+	it('scrolls smoothly to new current track when currentTrackPath changes', async () => {
+		historyState.value = ['/music/h1.mp3'];
+		currentTrackPath.value = '/music/current.mp3';
+		queueState.value = ['/music/q1.mp3', '/music/q2.mp3'];
+
+		const wrapper = mount(QueueTab);
+		const sectionEl = wrapper.find('section[data-tab-panel="queue"]').element as HTMLElement;
+		const domScrollToSpy = vi.fn();
+		Object.defineProperty(sectionEl, 'scrollTo', {
+			configurable: true,
+			writable: true,
+			value: domScrollToSpy,
+		});
+
+		virtualScrollToSpy.mockClear();
+
+		// Avanza al siguiente tema: historial pasa a tener 2 items y q1 pasa a current (índice 2)
+		historyState.value = ['/music/h1.mp3', '/music/current.mp3'];
+		currentTrackPath.value = '/music/q1.mp3';
+		queueState.value = ['/music/q2.mp3'];
+
+		await wrapper.vm.$nextTick();
+		await wrapper.vm.$nextTick();
+
+		expect(domScrollToSpy).toHaveBeenCalledWith({
+			top: 2 * 72,
+			behavior: 'smooth',
+		});
+	});
+
+	it('does not auto-scroll on mount when no track is playing', () => {
+		historyState.value = ['/music/h1.mp3'];
+		currentTrackPath.value = null;
+		queueState.value = ['/music/q1.mp3'];
+
+		mount(QueueTab);
+		expect(virtualScrollToSpy).not.toHaveBeenCalled();
 	});
 });
