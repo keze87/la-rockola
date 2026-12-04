@@ -152,15 +152,15 @@ def test_artist_outros_only_active_in_normal_continue_mode() -> None:
 	).issubset({v for o in RADIO_OUTROS_BREAK for v in (o.all_variants() if hasattr(o, "all_variants") else (o,))})
 
 
-def test_artist_outro_default_probability_is_40_percent(monkeypatch: pytest.MonkeyPatch) -> None:
-	"""Por defecto, cuando existe el artista en modo normal + continue, solo se anuncia con 40% de probabilidad."""
+def test_artist_outro_default_probability_is_66_percent(monkeypatch: pytest.MonkeyPatch) -> None:
+	"""Por defecto, cuando existe el artista en modo normal + continue, se anuncia con 66% de probabilidad."""
 	from app.domain.radio import segments as segments_mod
 	from app.domain.radio.segments import ARTIST_OUTRO_PROBABILITY, RADIO_OUTROS_ARTIST, get_outros_for_category
 
-	assert ARTIST_OUTRO_PROBABILITY == pytest.approx(0.40)
+	assert ARTIST_OUTRO_PROBABILITY == pytest.approx(0.66)
 	ctx = build_radio_context(datetime(2026, 11, 8, 15, 0))
 
-	monkeypatch.setattr(segments_mod.random, "random", lambda: 0.39)
+	monkeypatch.setattr(segments_mod.random, "random", lambda: 0.65)
 	res_hit = get_outros_for_category(
 		"fortuna",
 		outro_mode="continue",
@@ -173,7 +173,7 @@ def test_artist_outro_default_probability_is_40_percent(monkeypatch: pytest.Monk
 		{v for o in RADIO_OUTROS_ARTIST for v in (o.all_variants() if hasattr(o, "all_variants") else (o,))}
 	)
 
-	monkeypatch.setattr(segments_mod.random, "random", lambda: 0.40)
+	monkeypatch.setattr(segments_mod.random, "random", lambda: 0.66)
 	res_miss = get_outros_for_category(
 		"fortuna",
 		outro_mode="continue",

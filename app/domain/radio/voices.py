@@ -184,7 +184,7 @@ VOICE_PROSODY: dict[str, dict[str, str]] = {
 
 DEFAULT_TTS_TIMEOUT: float = 12.0
 DEFAULT_TTS_RETRIES: int = 3
-DEFAULT_BG_VOLUME: float = 0.1
+DEFAULT_BG_VOLUME: float = 0.25
 
 DEFAULT_RADIO_ARTIST: str = "Transmisión de Cabina 🎙️"
 DEFAULT_RADIO_ALBUM: str = "La Rockola del Carpincho"
