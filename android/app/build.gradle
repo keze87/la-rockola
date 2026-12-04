@@ -130,6 +130,11 @@ android {
         }
     }
     testBuildType(project.findProperty('ROCKOLA_TEST_BUILD_TYPE')?.toString() ?: 'debug')
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
 }
 
 kotlin {
@@ -177,6 +182,8 @@ chaquopy {
             install "frozenlist==1.8.0"
             install "multidict==7.2.1"
             install "yarl==1.25.1"
+            install "yt-dlp"
+            install "yt-dlp-ejs"
         }
     }
 }

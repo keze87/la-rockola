@@ -285,8 +285,13 @@ class EmbeddedPythonHost(
 
             currentBootStage = "starting_server"
             val py = Python.getInstance()
+            val environ = py.getModule("os").get("environ")
             if (BuildConfig.DEBUG) {
-                py.getModule("os").get("environ")?.callAttr("__setitem__", "ROCKOLA_DISABLE_TTS_PRELOAD", "1")
+                environ?.callAttr("__setitem__", "ROCKOLA_DISABLE_TTS_PRELOAD", "1")
+            }
+            val qjsLib = File(context.applicationInfo.nativeLibraryDir, "libqjs.so")
+            if (qjsLib.isFile) {
+                environ?.callAttr("__setitem__", "ROCKOLA_QJS_BIN", qjsLib.absolutePath)
             }
             val entry = py.getModule("app.android_entry")
 
