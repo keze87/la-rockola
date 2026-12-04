@@ -300,9 +300,16 @@ class AndroidPlayerController:
 			await self.set_mute(bool(value))
 
 	async def load_file(self, path: str | Path) -> None:
+		str_path = str(path)
+		if str_path.startswith(("http://", "https://")) and self.state_ref is not None:
+			ytdlp_srv = getattr(self.state_ref, "ytdlp_service", None)
+			if ytdlp_srv and hasattr(ytdlp_srv, "get_stream_url"):
+				resolved = await ytdlp_srv.get_stream_url(str_path)
+				if resolved:
+					str_path = resolved
 		native = self._ensure_native()
 		if native is not None:
-			native.loadFile(str(path))
+			native.loadFile(str_path)
 
 	async def set_pause(self, paused: bool) -> None:
 		native = self._ensure_native()

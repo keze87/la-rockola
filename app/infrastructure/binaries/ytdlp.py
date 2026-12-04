@@ -5,6 +5,7 @@ Instalador y actualizador portátil de yt-dlp para La Rockola del Carpincho.
 from __future__ import annotations
 
 import asyncio
+import importlib.util
 import os
 import shutil
 import subprocess
@@ -13,6 +14,7 @@ import tempfile
 import time
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 from app.core.logging import get_logger
 from app.infrastructure.binaries import manager
@@ -108,8 +110,25 @@ def install_ytdlp(
 		return None
 
 
+def _has_ytdlp_module() -> bool:
+	"""Indica si el paquete Python yt_dlp está disponible en el entorno actual (p. ej. Chaquopy)."""
+	if "yt_dlp" in sys.modules:
+		return True
+	return importlib.util.find_spec("yt_dlp") is not None
+
+
+def _resolve_qjs_bin() -> str | None:
+	"""Resuelve la ruta al ejecutable QuickJS empaquetado (libqjs.so en Android o variable de entorno)."""
+	env_qjs = os.environ.get("ROCKOLA_QJS_BIN", "").strip()
+	if env_qjs:
+		return env_qjs
+	return None
+
+
 def ensure_ytdlp(log_fn: Callable[[str], None] = default_logger) -> str | None:
 	"""Garantiza que yt-dlp esté disponible, instalándolo si falta."""
+	if manager.is_android():
+		return None
 	existing = manager.find_binary("yt-dlp")
 	if existing:
 		return existing
@@ -119,6 +138,8 @@ def ensure_ytdlp(log_fn: Callable[[str], None] = default_logger) -> str | None:
 
 def update_ytdlp(bin_path: str | None = None, log_fn: Callable[[str], None] = default_logger) -> bool:
 	"""Actualiza yt-dlp en caliente usando -U solo si es gestionado por La Rockola."""
+	if manager.is_android():
+		return False
 	resolved_bin = bin_path or manager.find_binary("yt-dlp")
 	if not resolved_bin or not Path(resolved_bin).is_file():
 		log_fn("No se encontró yt-dlp para actualizar.")
@@ -162,7 +183,67 @@ class YtDlpAdapter:
 
 	@property
 	def is_available(self) -> bool:
-		return manager.find_binary("yt-dlp") is not None
+		return manager.find_binary("yt-dlp") is not None or _has_ytdlp_module()
+
+	def _build_python_ydl_opts(self, *, format_spec: str | None = None) -> dict[str, Any]:
+		opts: dict[str, Any] = {
+			"quiet": True,
+			"no_warnings": True,
+			"noplaylist": True,
+		}
+		if format_spec:
+			opts["format"] = format_spec
+		qjs_bin = _resolve_qjs_bin()
+		if qjs_bin:
+			opts["js_runtimes"] = {"quickjs": {"path": qjs_bin}}
+		return opts
+
+	def _extract_stream_url_python(self, url: str) -> str | None:
+		import yt_dlp
+
+		opts = self._build_python_ydl_opts(format_spec="ba/b")
+		with yt_dlp.YoutubeDL(opts) as ydl:
+			info = ydl.extract_info(url, download=False)
+		if not isinstance(info, dict):
+			return None
+		direct = info.get("url")
+		if isinstance(direct, str) and direct.startswith(("http://", "https://")):
+			return direct
+		for fmt in info.get("requested_formats") or []:
+			if isinstance(fmt, dict):
+				u = fmt.get("url")
+				if isinstance(u, str) and u.startswith(("http://", "https://")):
+					return u
+		return None
+
+	def _extract_metadata_python(self, url: str) -> dict[str, object] | None:
+		import yt_dlp
+
+		opts = self._build_python_ydl_opts()
+		with yt_dlp.YoutubeDL(opts) as ydl:
+			data = ydl.extract_info(url, download=False)
+		if not isinstance(data, dict):
+			return None
+		return self._format_metadata(url, data)
+
+	@staticmethod
+	def _format_metadata(url: str, data: dict[str, Any]) -> dict[str, object]:
+		title = data.get("title", "Título Misterioso")
+		artist = data.get("uploader", "Artista NN")
+		duration = data.get("duration", 0) or 0
+		mins = int(duration // 60) if duration else 0
+		secs = int(duration % 60) if duration else 0
+		return {
+			"path": url,
+			"display_title": title,
+			"display_artist": artist,
+			"album": "Internet",
+			"duration_str": f"{mins}:{secs:02d}",
+			"duration": duration,
+			"search_string": f"{artist} {title}".lower(),
+			"title": title,
+			"artist": artist,
+		}
 
 	async def _resolve_binary(self) -> str:
 		bin_path = manager.find_binary("yt-dlp")
@@ -184,6 +265,17 @@ class YtDlpAdapter:
 			cached_url, ts = self._stream_url_cache[url]
 			if now - ts < 7200:
 				return cached_url
+
+		if not manager.find_binary("yt-dlp") and _has_ytdlp_module():
+			try:
+				logger.info(f"Pidiéndole a yt_dlp (Python) el enlace directo para la radio/cliente: {url}")
+				direct = await asyncio.to_thread(self._extract_stream_url_python, url)
+				if direct:
+					self._stream_url_cache[url] = (direct, now)
+					return direct
+			except Exception as e:
+				logger.error(f"Se empacó yt_dlp (Python) sacando el stream directo de {url}: {e}")
+			return None
 
 		bin_path = await self._resolve_binary()
 
@@ -218,6 +310,14 @@ class YtDlpAdapter:
 		import asyncio
 		import json
 
+		if not manager.find_binary("yt-dlp") and _has_ytdlp_module():
+			try:
+				logger.info(f"Che yt_dlp (Python), averiguate la data de este link: {url}")
+				return await asyncio.to_thread(self._extract_metadata_python, url)
+			except Exception as e:
+				logger.error(f"Pifió yt_dlp (Python) sacando la info de {url}, se empacó: {e}")
+			return None
+
 		bin_path = await self._resolve_binary()
 
 		try:
@@ -235,21 +335,7 @@ class YtDlpAdapter:
 			stdout, _ = await proc.communicate()
 			if stdout:
 				data = json.loads(stdout.decode("utf-8"))
-				title = data.get("title", "Título Misterioso")
-				artist = data.get("uploader", "Artista NN")
-				duration = data.get("duration", 0)
-				mins = int(duration // 60) if duration else 0
-				secs = int(duration % 60) if duration else 0
-				return {
-					"path": url,
-					"display_title": title,
-					"display_artist": artist,
-					"album": "Internet",
-					"duration_str": f"{mins}:{secs:02d}",
-					"search_string": f"{artist} {title}".lower(),
-					"title": title,
-					"artist": artist,
-				}
+				return self._format_metadata(url, data)
 		except Exception as e:
 			logger.error(f"Pifió yt-dlp sacando la info de {url}, se empacó: {e}")
 		return None
