@@ -308,12 +308,12 @@ def mix_announcement_with_bg_track(
 		filter_complex = (
 			f"[0:a]volume=1.0[v];"
 			f"[1:a]volume={bg_volume},afade=t=in:ss=0:d={fade_in},afade=t=out:st={fade_out_start:.2f}:d={fade_out}[bg];"
-			f"[v][bg]amix=inputs=2:duration=first:dropout_transition=2:normalize=0"
+			f"[v][bg]amix=inputs=2:duration=first:dropout_transition=2:normalize=0,alimiter=limit=0.95:attack=5:release=50"
 		)
 	else:
 		filter_complex = (
 			f"[0:a]volume=1.0[v];[1:a]volume={bg_volume}[bg];"
-			f"[v][bg]amix=inputs=2:duration=first:dropout_transition=2:normalize=0"
+			f"[v][bg]amix=inputs=2:duration=first:dropout_transition=2:normalize=0,alimiter=limit=0.95:attack=5:release=50"
 		)
 
 	tmp_out = Path(tempfile.gettempdir()) / f"rockola_mix_{uuid.uuid4().hex[:8]}.mp3"

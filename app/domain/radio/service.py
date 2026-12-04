@@ -578,7 +578,7 @@ def assemble_announcement_audio(
 							f"ffmpeg concat demuxer falló con código {proc_demux.returncode}: {proc_demux.stderr.decode('utf-8', errors='ignore')[:150]}"
 						)
 
-			# Mastering final de voz: filtro paso-alto ~80 Hz, compresión y normalización broadcast (-14 LUFS)
+			# Mastering final de voz: filtro paso-alto ~80 Hz, compresión y normalización al nivel de la música (-10 LUFS)
 			if concat_ok:
 				tmp_voice_mastered = work_dir / "voice_mastered.mp3"
 				master_cmd = [
@@ -587,7 +587,7 @@ def assemble_announcement_audio(
 					"-i",
 					str(tmp_voice_combined),
 					"-af",
-					"highpass=f=80,acompressor=threshold=-18dB:ratio=2.5:attack=20:release=250:makeup=2,loudnorm=I=-14:TP=-1.5:LRA=7",
+					"highpass=f=80,acompressor=threshold=-20dB:ratio=3:attack=15:release=200:makeup=4,loudnorm=I=-10:TP=-1.0:LRA=6",
 					"-c:a",
 					"libmp3lame",
 					"-b:a",
@@ -1259,7 +1259,7 @@ class RadioService:
 					out_file,
 					next_track_path,
 					bg_offset,
-					0.1,
+					DEFAULT_BG_VOLUME,
 					10.0,
 				)
 				if mixed:
@@ -1341,7 +1341,7 @@ class RadioService:
 				output_path=target_ann_path,
 				bg_track_path=next_track_path,
 				bg_offset=bg_offset,
-				bg_volume=0.1,
+				bg_volume=DEFAULT_BG_VOLUME,
 				db_path=self.db_path,
 				seg_cat=pre.get("seg_cat") or "fortuna",
 				next_artist=next_artist,
@@ -1453,7 +1453,7 @@ class RadioService:
 					str(target_ann_path),
 					bg_track_path=next_track_path,
 					bg_offset=bg_offset,
-					bg_volume=0.1,
+					bg_volume=DEFAULT_BG_VOLUME,
 					weather_location=target_loc,
 					db_path=self.db_path,
 					outro_mode=outro_mode,

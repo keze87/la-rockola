@@ -102,7 +102,47 @@ def test_assemble_announcement_audio_full_studio_pipeline(tmp_path: Path, monkey
 	assert "adelay=" in all_cmds_str and "amix=inputs=2:duration=longest" in all_cmds_str
 	assert "anoisesrc=c=pink:a=0.002:r=44100" in all_cmds_str
 	assert "concat=n=" in all_cmds_str
-	assert "highpass=f=80,acompressor=" in all_cmds_str and "loudnorm=I=-14" in all_cmds_str
+	assert "highpass=f=80,acompressor=" in all_cmds_str and "loudnorm=I=-10" in all_cmds_str
+
+
+def test_radio_cortina_volume_and_limiter(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+	"""Verifica que la cortina use DEFAULT_BG_VOLUME=0.25 y aplique alimiter para evitar clipping."""
+	from app.domain.radio.voices import DEFAULT_BG_VOLUME
+	from app.infrastructure.media import mixer as mixer_mod
+
+	assert DEFAULT_BG_VOLUME == pytest.approx(0.25)
+
+	voice_file = tmp_path / "voice.mp3"
+	bg_file = tmp_path / "bg.mp3"
+	out_file = tmp_path / "mixed.mp3"
+	voice_file.write_bytes(b"ID3" + b"\x00" * 64)
+	bg_file.write_bytes(b"ID3" + b"\x00" * 64)
+
+	captured_cmds: list[list[str]] = []
+
+	def fake_run(cmd, *args, **kwargs):
+		cmd_list = [str(c) for c in cmd]
+		captured_cmds.append(cmd_list)
+		out_arg = Path(cmd_list[-1])
+		out_arg.parent.mkdir(parents=True, exist_ok=True)
+		out_arg.write_bytes(b"ID3" + b"\x00" * 64)
+		res = MagicMock()
+		res.returncode = 0
+		res.stdout = b""
+		res.stderr = b""
+		return res
+
+	monkeypatch.setattr(mixer_mod, "find_binary", lambda name: f"/usr/bin/{name}")
+	monkeypatch.setattr(mixer_mod, "get_audio_duration", lambda *_a, **_kw: 8.0)
+	monkeypatch.setattr(mixer_mod.subprocess, "run", fake_run)
+
+	ok = mixer_mod.mix_announcement_with_bg_track(voice_file, out_file, bg_file)
+	assert ok is True
+	assert len(captured_cmds) == 1
+	fc_idx = captured_cmds[0].index("-filter_complex") + 1
+	fc = captured_cmds[0][fc_idx]
+	assert "volume=0.25" in fc
+	assert "alimiter=limit=0.95" in fc
 
 
 @pytest.mark.asyncio

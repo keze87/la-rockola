@@ -1024,7 +1024,7 @@ def get_reactions_for_category(
 	return res
 
 
-ARTIST_OUTRO_PROBABILITY: float = 0.40
+ARTIST_OUTRO_PROBABILITY: float = 0.66
 
 _ARTIST_OUTRO_VARIANTS: frozenset[str] = frozenset(
 	variant
