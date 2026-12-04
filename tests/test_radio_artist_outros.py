@@ -70,8 +70,8 @@ def test_normalize_artist_key_and_lookup() -> None:
 		assert get_outros_for_artist(skipped) == ()
 
 
-def test_artist_outros_only_active_in_normal_continue_mode() -> None:
-	"""Verifica que la categoría de outros de artista aplique SOLO en modo normal + continue."""
+def test_artist_outros_active_in_continue_and_dj_mode() -> None:
+	"""Verifica que las outros de artista apliquen tanto en modo normal como en modo DJ Bara (continue y dj)."""
 	from app.domain.radio.segments import (
 		RADIO_OUTROS_ARTIST,
 		RADIO_OUTROS_BREAK,
@@ -85,7 +85,7 @@ def test_artist_outros_only_active_in_normal_continue_mode() -> None:
 	soda_outros = set(get_outros_for_artist("Soda Stereo", speaker_gender="m", listener_gender="a"))
 	assert soda_outros
 
-	# Modo normal + continue + artista conocido -> devuelve outros del artista cuando aplica la probabilidad (40%)
+	# Modo normal + continue + artista conocido -> devuelve outros del artista cuando aplica la probabilidad
 	res_normal = get_outros_for_category(
 		"fortuna",
 		outro_mode="continue",
@@ -98,7 +98,7 @@ def test_artist_outros_only_active_in_normal_continue_mode() -> None:
 	)
 	assert set(res_normal) == soda_outros
 
-	# Con probabilidad 0.0 (cuando no sale sorteado el 40%), devuelve outros normales de continue
+	# Con probabilidad 0.0, devuelve outros normales de continue
 	res_skipped_by_prob = get_outros_for_category(
 		"fortuna",
 		outro_mode="continue",
@@ -111,8 +111,20 @@ def test_artist_outros_only_active_in_normal_continue_mode() -> None:
 	)
 	assert set(res_skipped_by_prob).isdisjoint(set(RADIO_OUTROS_ARTIST))
 
-	# Si NO está en modo normal (ej. DJ Bara activo con cola), NO debe usar outros de artista
-	res_not_normal = get_outros_for_category(
+	# En modo DJ Bara (normal_mode=False) con outro_mode='dj' o 'continue' también debe usar outros de artista
+	res_dj_hit = get_outros_for_category(
+		"fortuna",
+		outro_mode="dj",
+		speaker_gender="m",
+		listener_gender="a",
+		ctx=ctx,
+		next_artist="Soda Stereo",
+		normal_mode=False,
+		artist_outro_prob=1.0,
+	)
+	assert set(res_dj_hit) == soda_outros
+
+	res_dj_continue_hit = get_outros_for_category(
 		"fortuna",
 		outro_mode="continue",
 		speaker_gender="m",
@@ -120,18 +132,30 @@ def test_artist_outros_only_active_in_normal_continue_mode() -> None:
 		ctx=ctx,
 		next_artist="Soda Stereo",
 		normal_mode=False,
+		artist_outro_prob=1.0,
 	)
-	assert set(res_not_normal).isdisjoint(set(RADIO_OUTROS_ARTIST))
+	assert set(res_dj_continue_hit) == soda_outros
 
-	# En dj / pause / break tampoco debe usar outros de artista aunque se pase next_artist
+	# En modo DJ Bara cuando no sale sorteado (prob=0.0) o no hay artista conocido, cae a RADIO_OUTROS_DJ
 	assert get_outros_for_category(
 		"fortuna",
 		outro_mode="dj",
 		speaker_gender="m",
 		ctx=ctx,
 		next_artist="Soda Stereo",
-		normal_mode=True,
+		normal_mode=False,
+		artist_outro_prob=0.0,
 	) == tuple(RADIO_OUTROS_DJ)
+	assert get_outros_for_category(
+		"fortuna",
+		outro_mode="dj",
+		speaker_gender="m",
+		ctx=ctx,
+		next_artist=None,
+		normal_mode=False,
+	) == tuple(RADIO_OUTROS_DJ)
+
+	# En pause / break tampoco debe usar outros de artista aunque se pase next_artist
 	assert get_outros_for_category(
 		"fortuna",
 		outro_mode="pause",
@@ -185,8 +209,8 @@ def test_artist_outro_default_probability_is_66_percent(monkeypatch: pytest.Monk
 	assert set(res_miss).isdisjoint(set(RADIO_OUTROS_ARTIST))
 
 
-def test_dialogue_plan_announces_next_artist_only_in_normal_continue(tmp_path: Path) -> None:
-	"""build_radio_dialogue_plan anuncia el próximo artista solo cuando normal_mode=True y outro_mode='continue'."""
+def test_dialogue_plan_announces_next_artist_in_continue_and_dj_mode(tmp_path: Path) -> None:
+	"""build_radio_dialogue_plan anuncia el próximo artista en modo normal ('continue') y en modo DJ Bara ('dj' / 'continue')."""
 	from app.domain.radio.segments import get_outros_for_artist
 
 	db_file = tmp_path / "artist_dialogue.db"
@@ -215,12 +239,26 @@ def test_dialogue_plan_announces_next_artist_only_in_normal_continue(tmp_path: P
 		fortuna=RadioPhrase("Una reflexión.", "fortuna"),
 		ctx=ctx,
 		db_path=db_file,
-		outro_mode="continue",
+		outro_mode="dj",
 		next_artist="Charly García",
 		normal_mode=False,
 		artist_outro_prob=1.0,
 	)
-	assert plan_dj_mode[-1][0] not in charly_variants
+	assert plan_dj_mode[-1][2] == "salida"
+	assert plan_dj_mode[-1][0] in charly_variants
+
+	plan_pause = build_radio_dialogue_plan(
+		host_voice=VOICE_TOMAS,
+		cohost_voice=VOICE_ELENA,
+		fortuna=RadioPhrase("Una reflexión.", "fortuna"),
+		ctx=ctx,
+		db_path=db_file,
+		outro_mode="pause",
+		next_artist="Charly García",
+		normal_mode=True,
+		artist_outro_prob=1.0,
+	)
+	assert plan_pause[-1][0] not in charly_variants
 
 
 def test_preload_and_validation_include_artist_outros() -> None:

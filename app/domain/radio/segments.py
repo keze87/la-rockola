@@ -1073,15 +1073,15 @@ def get_outros_for_category(
 		res: tuple[str | GenderVariant, ...] = RADIO_OUTROS_PAUSE
 	elif outro_mode == "break":
 		res = RADIO_OUTROS_BREAK
-	elif outro_mode == "dj":
-		res = RADIO_OUTROS_DJ
 	elif (
-		normal_mode
+		outro_mode in ("continue", "dj")
 		and next_artist
 		and (artist_outros := get_outros_for_artist(next_artist))
 		and (eff_prob >= 1.0 or (eff_prob > 0.0 and random.random() < eff_prob))
 	):
 		res = artist_outros
+	elif outro_mode == "dj":
+		res = RADIO_OUTROS_DJ
 	elif ctx is None:
 		res = OUTROS_BY_CATEGORY.get(category, RADIO_OUTROS)
 	else:

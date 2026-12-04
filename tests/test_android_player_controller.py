@@ -326,8 +326,8 @@ async def test_android_player_controller_delegates_radio_bed(monkeypatch: pytest
 	monkeypatch.setattr(android_controller, "resolve_native_android_player", lambda: kotlin_player)
 
 	ctrl = android_controller.AndroidPlayerController(native_player=kotlin_player)
-	await ctrl.start_radio_bed("content://music/next.mp3", offset_sec=42.5, volume=0.1)
-	kotlin_player.startRadioBed.assert_called_once_with("content://music/next.mp3", 42.5, 0.1)
+	await ctrl.start_radio_bed("content://music/next.mp3", offset_sec=42.5, volume=0.25)
+	kotlin_player.startRadioBed.assert_called_once_with("content://music/next.mp3", 42.5, 0.25)
 
 	await ctrl.stop_radio_bed()
 	kotlin_player.stopRadioBed.assert_called_once_with()
@@ -368,7 +368,7 @@ async def test_orchestrator_starts_radio_bed_when_playing_radio_announcement(
 	await orch.play_next()
 
 	orch.play_track.assert_awaited_once_with(orch.radio_announcement_path)
-	orch.mpv.start_radio_bed.assert_awaited_once_with(next_uri, offset_sec=60.0, volume=0.1)
+	orch.mpv.start_radio_bed.assert_awaited_once_with(next_uri, offset_sec=60.0, volume=0.25)
 
 
 @pytest.mark.asyncio
@@ -414,7 +414,7 @@ async def test_radio_test_endpoint_synthesizes_plays_and_starts_bed(
 	assert data["next_track_path"] == "content://music/song.mp3"
 	assert data["bg_offset"] == 60.0
 	orch.play_track.assert_awaited_once_with(orch.radio_announcement_path)
-	orch.mpv.start_radio_bed.assert_awaited_once_with("content://music/song.mp3", offset_sec=60.0, volume=0.1)
+	orch.mpv.start_radio_bed.assert_awaited_once_with("content://music/song.mp3", offset_sec=60.0, volume=0.25)
 
 
 @pytest.mark.asyncio
