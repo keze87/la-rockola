@@ -27,6 +27,7 @@ from app.domain.queue.manager import QueueManager
 from app.domain.radio import service as radio_service_mod
 from app.domain.radio.phrase_banks.weather import DEFAULT_WEATHER_LOCATION
 from app.domain.radio.service import RadioService
+from app.domain.radio.voices import DEFAULT_BG_VOLUME
 from app.infrastructure.binaries.manager import check_internet_async
 from app.infrastructure.binaries.ytdlp import YtDlpAdapter
 from app.infrastructure.db.connection import get_default_db_path
@@ -952,7 +953,12 @@ class PlaybackOrchestrator:
 			return
 		outro_mode = self._get_expected_radio_outro_mode(current_track_path=current_track_path)
 		normal_mode = not self.dj_carpincho_enabled
-		next_track_path = self.queue[0] if (normal_mode and outro_mode == "continue" and self.queue) else None
+		next_track_path = None
+		if outro_mode in ("continue", "dj"):
+			if self.queue:
+				next_track_path = self.queue[0]
+			elif self.dj_carpincho_enabled and self.dj_next_track:
+				next_track_path = self.dj_next_track.get("path")
 		next_artist = self._resolve_track_artist(next_track_path)
 		self.radio_service.start_pregeneration(
 			track_duration=track_duration,
@@ -1057,7 +1063,7 @@ class PlaybackOrchestrator:
 
 							next_artist = (
 								self._resolve_track_artist(next_track_path)
-								if (normal_mode and outro_mode == "continue")
+								if outro_mode in ("continue", "dj")
 								else None
 							)
 							bg_offset = 0.0
@@ -1114,7 +1120,9 @@ class PlaybackOrchestrator:
 								self.is_synthesizing_radio = False
 								await self.play_track(self.radio_announcement_path)
 								if next_track_path and hasattr(self.mpv, "start_radio_bed"):
-									await self.mpv.start_radio_bed(next_track_path, offset_sec=bg_offset, volume=0.1)
+									await self.mpv.start_radio_bed(
+										next_track_path, offset_sec=bg_offset, volume=DEFAULT_BG_VOLUME
+									)
 								await broadcast_state()
 								return
 							logger.warning(

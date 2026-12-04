@@ -274,7 +274,9 @@ async def test_radio_generation(req: RadioTestRequest | None = None) -> dict[str
 		}
 		await state.play_track(state.radio_announcement_path)
 		if next_track_path and hasattr(state.mpv, "start_radio_bed"):
-			await state.mpv.start_radio_bed(next_track_path, offset_sec=bg_offset, volume=0.1)
+			from app.domain.radio.voices import DEFAULT_BG_VOLUME
+
+			await state.mpv.start_radio_bed(next_track_path, offset_sec=bg_offset, volume=DEFAULT_BG_VOLUME)
 		await broadcast_state()
 		played = True
 

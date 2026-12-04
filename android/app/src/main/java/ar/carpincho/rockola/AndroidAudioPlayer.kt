@@ -4,6 +4,7 @@ import android.content.Context
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
+import android.media.audiofx.LoudnessEnhancer
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
@@ -73,6 +74,17 @@ class AndroidAudioPlayer(
 
         @JvmStatic
         fun getActiveInstance(): AndroidAudioPlayer? = activeInstance
+
+        private const val RADIO_ANNOUNCEMENT_BOOST_MB = 1000
+
+        fun isRadioAnnouncementMedia(pathOrUrl: String): Boolean {
+            val lower = pathOrUrl.lowercase()
+            return lower.contains("radio_announcement") || lower.contains("pregen_radio")
+        }
+
+        fun computeRadioBoostMb(pathOrUrl: String): Int {
+            return if (isRadioAnnouncementMedia(pathOrUrl)) RADIO_ANNOUNCEMENT_BOOST_MB else 0
+        }
 
         fun clampSeekPositionMs(positionSec: Double, durationMs: Long): Long {
             val rawMs = if (positionSec.isFinite()) (positionSec * 1000.0).toLong() else 0L
@@ -202,11 +214,12 @@ class AndroidAudioPlayer(
     }
     private var player: ExoPlayer? = null
     private var bedPlayer: ExoPlayer? = null
+    private var radioLoudnessEnhancer: LoudnessEnhancer? = null
     @Volatile
     private var currentVolumePercent: Double = 100.0
     @Volatile
     private var isMuted: Boolean = false
-    private var bedTargetVolumeRatio: Float = 0.1f
+    private var bedTargetVolumeRatio: Float = 0.25f
     private var bedFadeEnvelope: Float = 0f
     private var consecutiveErrors: Int = 0
     private var lastReportedPaused: Boolean? = null
@@ -475,6 +488,7 @@ class AndroidAudioPlayer(
                 val shouldStartPaused = startPausedOverride ?: (pendingPauseState == true)
                 pendingPauseState = null
                 isLoadingMedia = true
+                applyRadioLoudnessBoost(p, pathOrUrl)
                 p.setMediaItem(MediaItem.fromUri(uri))
                 p.prepare()
                 p.playWhenReady = !shouldStartPaused
@@ -486,7 +500,20 @@ class AndroidAudioPlayer(
         }
     }
 
-    fun startRadioBed(pathOrUrl: String, offsetSec: Double = 0.0, volumeRatio: Double = 0.1) {
+    private fun applyRadioLoudnessBoost(exoPlayer: ExoPlayer, pathOrUrl: String) {
+        val gainMb = computeRadioBoostMb(pathOrUrl)
+        try {
+            val enhancer = radioLoudnessEnhancer ?: LoudnessEnhancer(exoPlayer.audioSessionId).also {
+                radioLoudnessEnhancer = it
+            }
+            enhancer.setTargetGain(gainMb)
+            enhancer.enabled = gainMb > 0
+        } catch (e: Exception) {
+            Log.w(TAG, "No se pudo aplicar LoudnessEnhancer para locución radial: ${e.message}")
+        }
+    }
+
+    fun startRadioBed(pathOrUrl: String, offsetSec: Double = 0.0, volumeRatio: Double = 0.25) {
         mainHandler.post {
             try {
                 val bp = bedPlayer ?: ExoPlayer.Builder(context.applicationContext)
@@ -676,6 +703,11 @@ class AndroidAudioPlayer(
             mainHandler.removeCallbacks(bedFadeTicker)
             bedPlayer?.release()
             bedPlayer = null
+            try {
+                radioLoudnessEnhancer?.release()
+            } catch (_: Exception) {
+            }
+            radioLoudnessEnhancer = null
             player?.release()
             player = null
         }

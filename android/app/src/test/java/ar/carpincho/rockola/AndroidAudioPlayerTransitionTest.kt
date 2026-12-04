@@ -129,6 +129,15 @@ class AndroidAudioPlayerTransitionTest {
     }
 
     @Test
+    fun `detecta locucion radial y aplica ganancia de refuerzo para igualar musica`() {
+        assertTrue(AndroidAudioPlayer.isRadioAnnouncementMedia("/data/user/0/ar.carpincho.rockola/files/radio_announcement.mp3"))
+        assertTrue(AndroidAudioPlayer.isRadioAnnouncementMedia("file:///tmp/pregen_radio_voice.mp3"))
+        assertFalse(AndroidAudioPlayer.isRadioAnnouncementMedia("content://com.android.externalstorage/music/tema.mp3"))
+        assertEquals(1000, AndroidAudioPlayer.computeRadioBoostMb("/data/files/radio_announcement.mp3"))
+        assertEquals(0, AndroidAudioPlayer.computeRadioBoostMb("content://music/tema.mp3"))
+    }
+
+    @Test
     fun `mantiene servicio activo durante supresion transitoria de llamada`() {
         assertTrue(
             AndroidAudioPlayer.shouldKeepPlaybackActive(

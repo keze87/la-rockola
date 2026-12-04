@@ -343,7 +343,7 @@ class AndroidPlayerController:
 		if native is not None:
 			native.stopPlayback()
 
-	async def start_radio_bed(self, path: str | Path, offset_sec: float = 0.0, volume: float = 0.1) -> None:
+	async def start_radio_bed(self, path: str | Path, offset_sec: float = 0.0, volume: float = 0.25) -> None:
 		"""Inicia una cortina musical en vivo con un segundo ExoPlayer sobre la locución radial."""
 		native = self._ensure_native()
 		if native is not None:

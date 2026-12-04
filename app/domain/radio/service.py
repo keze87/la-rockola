@@ -787,7 +787,7 @@ async def create_radio_announcement(
 
 	is_dialogue = dialogue_mode if dialogue_mode is not None else (random.random() < 0.85)
 	last_reaction = get_radio_state("last_reaction", db_path=db_path)
-	resolved_artist_key = resolve_outro_artist_key(next_artist) if (normal_mode and outro_mode == "continue") else None
+	resolved_artist_key = resolve_outro_artist_key(next_artist) if outro_mode in ("continue", "dj") else None
 
 	plan = build_radio_dialogue_plan(
 		intro=None,
@@ -1034,7 +1034,7 @@ async def replace_announcement_outro(
 	other_voices = [s[2] for s in stem_segments if len(s) >= 3 and s[2] in VOICE_NAMES and s[2] != effective_voice]
 	listener_gender = resolve_voice_gender(other_voices[0]) if other_voices else "a"
 	locutor_nombre = VOICE_NAMES.get(effective_voice, DEFAULT_HOST_NAME)
-	resolved_artist_key = resolve_outro_artist_key(next_artist) if (normal_mode and outro_mode == "continue") else None
+	resolved_artist_key = resolve_outro_artist_key(next_artist) if outro_mode in ("continue", "dj") else None
 
 	outro_pool = (
 		get_outros_for_category(
@@ -1322,9 +1322,7 @@ class RadioService:
 
 		pre_mode = pre.get("outro_mode")
 		pre_artist_key = pre.get("next_artist_key")
-		expected_artist_key = (
-			resolve_outro_artist_key(next_artist) if (normal_mode and outro_mode == "continue") else None
-		)
+		expected_artist_key = resolve_outro_artist_key(next_artist) if outro_mode in ("continue", "dj") else None
 		stem_segments = pre.get("stem_segments")
 		pre_artist = pre.get("display_artist", DEFAULT_RADIO_ARTIST)
 		needs_outro_swap = (pre_mode is not None and pre_mode != outro_mode) or (pre_artist_key != expected_artist_key)
