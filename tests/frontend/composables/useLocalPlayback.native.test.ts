@@ -119,4 +119,20 @@ describe('useLocalPlayback en Android nativo (ExoPlayer remoto)', () => {
 			})
 		);
 	});
+
+	it('no reproduce el audio keepalive Morse cuando Android actúa como host', async () => {
+		const { setHostMode } = await import('@/stores/useServerConnectionStore');
+		setHostMode();
+		listenLocally.value = false;
+		isPaused.value = false;
+		currentTrackPath.value = null;
+		(mockAudioEl.play as ReturnType<typeof vi.fn>).mockClear();
+
+		useLocalPlayback();
+		currentTrackPath.value = '/music/chacarera.mp3';
+		await nextTick();
+
+		expect(mockAudioEl.src).toBe('');
+		expect(mockAudioEl.play).not.toHaveBeenCalled();
+	});
 });

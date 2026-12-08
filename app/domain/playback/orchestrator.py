@@ -118,6 +118,7 @@ class PlaybackOrchestrator:
 		self.has_mpv: bool = bool(use_mpv)
 		self.boot_id: str = uuid.uuid4().hex[:12]
 		self._needs_initial_load: bool = False
+		self.expired_session_available: bool = False
 
 		# Componentes de dominio delegados
 		self.queue_manager = QueueManager()
@@ -449,6 +450,7 @@ class PlaybackOrchestrator:
 			"duration": self.duration,
 			"favorites": active_favs,
 			"has_edge_tts": bool(self.radio_service.is_available if hasattr(self, "radio_service") else HAS_EDGE_TTS),
+			"has_expired_session": bool(getattr(self, "expired_session_available", False)),
 			"has_ffmpeg": bool(is_mood_available()),
 			"has_host_audio": bool(self.has_host_audio),
 			"has_mpv": bool(getattr(self, "has_mpv", True)),
@@ -516,6 +518,9 @@ class PlaybackOrchestrator:
 
 		return get_carpincho_data_dir() / "playback_session.json"
 
+	def _get_expired_session_path(self) -> Path:
+		return self._get_playback_session_path().with_name("playback_session.expired.json")
+
 	def _build_session_signature(self) -> tuple[Any, ...]:
 		return (
 			self.current_track,
@@ -569,20 +574,30 @@ class PlaybackOrchestrator:
 		except Exception as exc:
 			logger.debug(f"No se pudo persistir playback_session.json: {exc}")
 
-	def restore_playback_session(self, max_age_sec: float | None = None) -> bool:
-		"""Restaura cola, orden, historial y configuraciones si la sesión está dentro del TTL."""
+	def restore_playback_session(self, max_age_sec: float | None = None, ignore_ttl: bool = False) -> bool:
+		"""Restaura cola, orden, historial y configuraciones si la sesión está dentro del TTL o ignore_ttl=True."""
 		session_path = self._get_playback_session_path()
-		if not session_path.is_file():
+		expired_path = self._get_expired_session_path()
+		source_path = expired_path if (ignore_ttl and expired_path.is_file()) else session_path
+		if not source_path.is_file():
+			self.expired_session_available = expired_path.is_file()
 			return False
 		ttl = _resolve_session_max_age_sec(max_age_sec)
 		try:
-			data = json.loads(session_path.read_text(encoding="utf-8"))
+			data = json.loads(source_path.read_text(encoding="utf-8"))
 			if not isinstance(data, dict):
+				self.expired_session_available = expired_path.is_file()
 				return False
 			saved_at = float(data.get("saved_at", 0.0))
 			age = time.time() - saved_at
-			if age < 0 or age > ttl:
-				session_path.unlink(missing_ok=True)
+			if not ignore_ttl and (age < 0 or age > ttl):
+				has_content = bool(data.get("current_track") or data.get("queue") or data.get("history"))
+				if has_content:
+					session_path.replace(expired_path)
+					self.expired_session_available = True
+				else:
+					session_path.unlink(missing_ok=True)
+					self.expired_session_available = expired_path.is_file()
 				return False
 
 			if isinstance(data.get("queue"), list):
@@ -639,6 +654,12 @@ class PlaybackOrchestrator:
 
 			self._last_session_sig = self._build_session_signature()
 			self._last_session_save_at = time.time()
+			if ignore_ttl:
+				expired_path.unlink(missing_ok=True)
+				self.expired_session_available = False
+				self.save_playback_session(force=True)
+			else:
+				self.expired_session_available = expired_path.is_file()
 			return True
 		except Exception as exc:
 			logger.debug(f"No se pudo restaurar playback_session.json: {exc}")

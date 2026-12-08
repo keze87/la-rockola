@@ -5,6 +5,7 @@
 export {
 	currentTrackPath,
 	duration,
+	hasExpiredSession,
 	hasHostAudio,
 	hasLocalPlayer,
 	hasMpv,

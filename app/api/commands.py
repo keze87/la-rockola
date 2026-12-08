@@ -95,6 +95,23 @@ async def _cmd_clear_round(state: PlaybackOrchestrator, _req: CommandRequest, _m
 	await state.stop_playback(reset_ui_state=True)
 
 
+async def _cmd_restore_expired_session(state: PlaybackOrchestrator, _req: CommandRequest, _mgr: Any) -> None:
+	if not state.restore_playback_session(ignore_ttl=True):
+		return
+	if state.current_track and getattr(state, "_needs_initial_load", False):
+		state._needs_initial_load = False
+		if getattr(state.mpv, "is_running", False):
+			await state.mpv.set_pause(True)
+			await state.mpv.load_file(str(state.current_track))
+			await state.mpv.set_pause(True)
+			if state.time_pos > 0:
+				await state.mpv.seek_absolute(state.time_pos)
+	state.notify_mpris()
+	sync_notif = getattr(state.mpv, "sync_notification_from_state", None)
+	if callable(sync_notif):
+		sync_notif(state)
+
+
 async def _cmd_vol_up(state: PlaybackOrchestrator, _req: CommandRequest, _mgr: Any) -> None:
 	await state.set_volume(state.volume + 5)
 	_schedule_volume_persist(state.volume)
@@ -395,6 +412,7 @@ COMMAND_HANDLERS: dict[str, CommandHandlerFn] = {
 	"stop": _cmd_stop,
 	"clear_queue": _cmd_clear_queue,
 	"clear_round": _cmd_clear_round,
+	"restore_expired_session": _cmd_restore_expired_session,
 	"vol_up": _cmd_vol_up,
 	"vol_down": _cmd_vol_down,
 	"set_volume": _cmd_set_volume,

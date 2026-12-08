@@ -24,6 +24,7 @@
 		getTrackInfo,
 		handleScroll,
 		haptic,
+		hasExpiredSession,
 		historyState,
 		isPaused,
 		pauseAfterPath,
@@ -44,6 +45,7 @@
 		pause,
 		removeHistoryItem: removeHistoryItemCmd,
 		removeQueueItem: removeQueueItemCmd,
+		restoreExpiredSession,
 	} = usePlaybackControls();
 
 	const newUrl = ref('');
@@ -233,6 +235,25 @@
 						<i class="material-icons !text-[18px]">add</i>
 					</button>
 				</div>
+			</div>
+
+			<!-- Restauración de ronda vencida (cuando expiró el TTL) -->
+			<div
+				v-if="hasExpiredSession"
+				class="flex items-center justify-between gap-2 border-b border-[var(--hairline)] bg-[var(--bg-elevated)] px-4 py-2"
+			>
+				<span class="text-[12px] text-[var(--text-secondary)]">Tenés una ronda anterior vencida</span>
+				<button
+					type="button"
+					class="tap-feedback inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--accent-primary)]/40 bg-[var(--accent-primary)]/15 px-3 py-1 text-[12px] font-semibold text-[var(--accent-primary)] transition-colors hover:bg-[var(--accent-primary)]/25"
+					@click="
+						restoreExpiredSession();
+						haptic();
+					"
+				>
+					<i class="material-icons !text-[15px]" aria-hidden="true">history</i>
+					<span>Restaurar ronda anterior</span>
+				</button>
 			</div>
 
 			<!-- Barra de acciones rápidas de la ronda -->

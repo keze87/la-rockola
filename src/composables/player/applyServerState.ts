@@ -13,6 +13,7 @@ import {
 	duration,
 	favorites,
 	hasEdgeTts,
+	hasExpiredSession,
 	hasFfmpeg,
 	hasHostAudio,
 	hasLocalPlayer,
@@ -89,6 +90,7 @@ export function applyServerState(state: PlayerState): void {
 	if (state.duration !== undefined) duration.value = state.duration;
 	if (state.favorites !== undefined) favorites.value = state.favorites;
 	if (state.has_edge_tts !== undefined) hasEdgeTts.value = state.has_edge_tts;
+	if (state.has_expired_session !== undefined) hasExpiredSession.value = Boolean(state.has_expired_session);
 	if (state.has_ffmpeg !== undefined) hasFfmpeg.value = state.has_ffmpeg;
 	if (state.history) historyState.value = state.history;
 	if (state.scan_status !== undefined) scanStatus.value = state.scan_status;

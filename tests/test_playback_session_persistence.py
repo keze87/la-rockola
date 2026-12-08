@@ -119,6 +119,7 @@ def test_lifespan_restores_session_on_startup(tmp_path: Path, monkeypatch: pytes
 	music_dir = tmp_path / "music"
 	music_dir.mkdir()
 	monkeypatch.setenv("ROCKOLA_DATA_DIR", str(tmp_path))
+	monkeypatch.setenv("ROCKOLA_SESSION_RESTORE_MAX_AGE_SEC", "60")
 	new_settings = config_mod.Settings(music_dir=str(music_dir), music_dir_configured=True, no_mpv=True)
 	config_mod.set_settings(new_settings)
 	set_container(AppContainer(settings=new_settings, db_path=tmp_path / "rockola.db"))
@@ -264,3 +265,57 @@ async def test_broadcast_state_and_audio_error_do_not_leak_async_mock_coroutines
 	await broadcast_state()
 	state_dict = orch.get_full_state_dict()
 	assert "audio_error" in state_dict
+
+
+@pytest.mark.asyncio
+async def test_expired_session_preserved_and_restored_via_command(
+	tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+	"""Si una sesión expiró su TTL, se preserva para restauración manual desde el comando restore_expired_session."""
+	from fastapi.testclient import TestClient
+
+	from app.core import config as config_mod
+	from app.core.container import AppContainer, set_container
+	from app.main import create_app
+
+	music_dir = tmp_path / "music"
+	music_dir.mkdir()
+	monkeypatch.setenv("ROCKOLA_DATA_DIR", str(tmp_path))
+	monkeypatch.setenv("ROCKOLA_SESSION_RESTORE_MAX_AGE_SEC", "60")
+
+	session_file = tmp_path / "playback_session.json"
+	session_file.write_text(
+		json.dumps(
+			{
+				"saved_at": time.time() - 7200,
+				"current_track": "/music/viejo_tema.mp3",
+				"time_pos": 42.0,
+				"duration": 180.0,
+				"queue": ["/music/q1.mp3", "/music/q2.mp3"],
+				"history": ["/music/h1.mp3"],
+				"dj_carpincho_enabled": True,
+			}
+		),
+		encoding="utf-8",
+	)
+
+	new_settings = config_mod.Settings(music_dir=str(music_dir), music_dir_configured=True, no_mpv=True)
+	config_mod.set_settings(new_settings)
+	set_container(AppContainer(settings=new_settings, db_path=tmp_path / "rockola.db"))
+
+	app = create_app()
+	with TestClient(app) as client:
+		state_res = client.get("/state").json()["state"]
+		assert state_res["current_track"] is None
+		assert state_res["queue"] == []
+		assert state_res["has_expired_session"] is True
+
+		cmd_res = client.post("/command", json={"cmd": "restore_expired_session"})
+		assert cmd_res.status_code == 200
+
+		restored_state = client.get("/state").json()["state"]
+		assert restored_state["current_track"] == "/music/viejo_tema.mp3"
+		assert restored_state["queue"] == ["/music/q1.mp3", "/music/q2.mp3"]
+		assert restored_state["history"] == ["/music/h1.mp3"]
+		assert restored_state["dj_carpincho_enabled"] is True
+		assert restored_state["has_expired_session"] is False

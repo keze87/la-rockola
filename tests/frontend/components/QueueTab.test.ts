@@ -813,4 +813,30 @@ describe('QueueTab.vue', () => {
 		mount(QueueTab);
 		expect(virtualScrollToSpy).not.toHaveBeenCalled();
 	});
+
+	it('muestra el botón para restaurar sesión expirada cuando hasExpiredSession es true y envía el comando', async () => {
+		const store = await import('@/stores/usePlaybackStore');
+		const origExpired = store.hasExpiredSession.value;
+		store.hasExpiredSession.value = true;
+		historyState.value = [];
+		currentTrackPath.value = null;
+		queueState.value = [];
+
+		try {
+			const wrapper = mount(QueueTab);
+			const restoreBtn = wrapper.findAll('button').find((b) => b.text().includes('Restaurar ronda anterior'));
+			expect(restoreBtn).toBeDefined();
+
+			await restoreBtn!.trigger('click');
+			expect(fetchMock).toHaveBeenCalledWith(
+				'/command',
+				expect.objectContaining({
+					method: 'POST',
+					body: JSON.stringify({ cmd: 'restore_expired_session' }),
+				})
+			);
+		} finally {
+			store.hasExpiredSession.value = origExpired;
+		}
+	});
 });
