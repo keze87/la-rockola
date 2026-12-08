@@ -662,7 +662,7 @@ describe('QueueTab.vue', () => {
 		}
 	});
 
-	it('hides URL adder input on local Android host unless connected to remote server', async () => {
+	it('shows URL adder input on local Android host as well as remote server mode', async () => {
 		const androidHost = await import('@/composables/useAndroidHost');
 		const isNativeSpy = vi.spyOn(androidHost, 'isNativeAndroidHost').mockReturnValue(true);
 		const prevRemoteUrl = androidHost.activeRemoteServerUrl.value;
@@ -671,7 +671,7 @@ describe('QueueTab.vue', () => {
 			androidHost.activeRemoteServerUrl.value = null;
 			const wrapper = mount(QueueTab);
 
-			expect(wrapper.find('input[placeholder*="YouTube"]').exists()).toBe(false);
+			expect(wrapper.find('input[placeholder*="YouTube"]').exists()).toBe(true);
 
 			androidHost.activeRemoteServerUrl.value = 'http://192.168.1.50:17290';
 			await wrapper.vm.$nextTick();
