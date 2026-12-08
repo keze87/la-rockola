@@ -1,8 +1,6 @@
 <script setup lang="ts">
 	import { nextTick, onMounted, ref, watch } from 'vue';
 	import { useVirtualList } from '@vueuse/core';
-	import { isNativeAndroidHost } from '../composables/useAndroidHost';
-	import { isRemoteMode } from '../stores/useServerConnectionStore';
 	import { useQueueDragDrop, type UnifiedTrackItem } from '../composables/player/useQueueDragDrop';
 	import { useContextMenu } from '../composables/useContextMenu';
 	import { usePlaybackControls } from '../composables/usePlaybackControls';
@@ -207,7 +205,6 @@
 		>
 			<!-- Agregador de URLs -->
 			<div
-				v-if="!isNativeAndroidHost() || isRemoteMode"
 				class="sticky top-0 z-10 border-b border-[var(--hairline)] bg-[var(--glass-bg)] px-3 py-2.5 [backdrop-filter:var(--glass-blur)] [-webkit-backdrop-filter:var(--glass-blur)]"
 			>
 				<div
