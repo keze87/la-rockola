@@ -34,6 +34,7 @@ export function usePlaybackControls() {
 		addUrl: (path: string) => execute('add_url', { path }, 'Procesando link...'),
 		clearQueue: () => execute('clear_queue', undefined, 'La fila quedó limpita.'),
 		clearRound: () => execute('clear_round', undefined, '¡Ronda limpia! Arrancamos de cero.'),
+		restoreExpiredSession: () => execute('restore_expired_session', undefined, '¡Ronda anterior restaurada!'),
 		fullscreen: () => execute('fullscreen'),
 		jumpToHistory: (index: number) => execute('jump', { type: 'history', index }),
 		jumpToQueue: (index: number) => execute('jump', { type: 'queue', index }),

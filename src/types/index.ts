@@ -35,6 +35,7 @@ export interface PlayerState {
 	duration?: number;
 	favorites?: string[];
 	has_edge_tts?: boolean;
+	has_expired_session?: boolean;
 	has_ffmpeg?: boolean;
 	has_host_audio?: boolean;
 	has_local_player?: boolean;
@@ -84,6 +85,7 @@ export interface CommandPayloads {
 	toggle_queue: { path: string };
 	clear_queue: undefined;
 	clear_round: undefined;
+	restore_expired_session: undefined;
 	seek: { amount: number };
 	seek_absolute: { amount: number };
 	set_volume: { vollevel: number };

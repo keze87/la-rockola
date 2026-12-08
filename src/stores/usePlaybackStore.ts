@@ -14,6 +14,7 @@ export const pendingSeekTime = ref<number | null>(null);
 export const isDraggingSeek = ref<boolean>(false);
 export const listenLocally = ref<boolean>(false);
 export const hasLocalPlayer = ref<boolean>(false);
+export const hasExpiredSession = ref<boolean>(false);
 export const hasHostAudio = ref<boolean>(true);
 export const hasMpv = ref<boolean>(true);
 export const localPlayerRef = ref<HTMLAudioElement | null>(null);
@@ -43,6 +44,7 @@ export function usePlaybackStore() {
 		isDraggingSeek,
 		listenLocally,
 		hasLocalPlayer,
+		hasExpiredSession,
 		hasHostAudio,
 		hasMpv,
 		localPlayerRef,

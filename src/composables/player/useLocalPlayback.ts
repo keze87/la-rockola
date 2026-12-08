@@ -57,6 +57,10 @@ export { clearTrackChanging, getBufferedAhead, isChangingTrack, markTrackChangin
 let silentBlobUrl = '';
 let mediaControls: ReturnType<typeof useMediaControls> | undefined;
 
+function shouldUseMorseKeepalive(): boolean {
+	return !(isNativeAndroidHost() && isHostMode.value);
+}
+
 export function _sendLocalPlayerUpdate(payload: Record<string, unknown>) {
 	sendRaw({ type: 'local_player_update', ...payload });
 }
@@ -348,7 +352,7 @@ export function useLocalPlayback() {
 				if (newPath) _startLocalPlayer(newPath);
 				else _stopLocalPlayer();
 			} else {
-				if (newPath) {
+				if (newPath && shouldUseMorseKeepalive()) {
 					if (!lp.src.startsWith('blob:')) lp.src = silentBlobUrl;
 					lp.loop = true;
 					if (!isPaused.value) lp.play().catch(() => {});
@@ -365,7 +369,7 @@ export function useLocalPlayback() {
 				return;
 			}
 			const lp = localPlayerRef.value;
-			if (lp && lp.src) {
+			if (lp && lp.src && (listenLocally.value || shouldUseMorseKeepalive())) {
 				if (val) lp.pause();
 				else lp.play().catch(() => {});
 
@@ -386,7 +390,7 @@ export function useLocalPlayback() {
 				}
 			} else {
 				sendRaw({ type: 'local_player_release' });
-				if (currentTrackPath.value) {
+				if (currentTrackPath.value && shouldUseMorseKeepalive()) {
 					lp.src = silentBlobUrl;
 					lp.loop = true;
 					if (!isPaused.value) lp.play().catch(() => {});
@@ -398,7 +402,7 @@ export function useLocalPlayback() {
 
 		let audioUnlocked = false;
 		const unlockAudio = () => {
-			if (listenLocally.value) return;
+			if (listenLocally.value || !shouldUseMorseKeepalive()) return;
 
 			const lp = localPlayerRef.value;
 			if (!lp) return;
