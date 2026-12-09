@@ -761,22 +761,6 @@ async def create_radio_announcement(
 
 	ctx = build_radio_context(effective_dt, temp_c=_recent_temp_c(now_ts, db_path=db_path))
 
-	if weather_data:
-		try:
-			weather_info = get_weather_info(
-				weather_data,
-				current_hour=effective_dt.hour,
-				location=loc_to_query,
-				ctx=ctx,
-			)
-			if weather_info:
-				weather_text, weather_condition = weather_info
-				pending_weather_slot = current_weather_slot
-				pending_weather_ts = now_ts
-				logger.debug(f"🌤️ Reporte del clima incorporado a la locución: '{weather_text}'")
-		except Exception as e:
-			logger.debug(f"Fallo no crítico procesando reporte del clima: {e}")
-
 	fortuna, is_sys = select_radio_phrase(force_system_fortune, db_path=db_path, ctx=ctx)
 	host_voice, cohost_voice = select_radio_hosts(host_voice=voice, is_system_fortune=is_sys)
 	locutor_nombre = VOICE_NAMES.get(host_voice, DEFAULT_HOST_NAME)
@@ -786,6 +770,26 @@ async def create_radio_announcement(
 	seg_cat = resolve_segment_category(fortuna)
 
 	is_dialogue = dialogue_mode if dialogue_mode is not None else (random.random() < 0.85)
+	weather_speaker_gender = resolve_voice_gender(cohost_voice if is_dialogue else host_voice)
+	weather_listener_gender = resolve_voice_gender(host_voice) if is_dialogue else "a"
+
+	if weather_data:
+		try:
+			weather_info = get_weather_info(
+				weather_data,
+				current_hour=effective_dt.hour,
+				location=loc_to_query,
+				ctx=ctx,
+				speaker_gender=weather_speaker_gender,
+				listener_gender=weather_listener_gender,
+			)
+			if weather_info:
+				weather_text, weather_condition = weather_info
+				pending_weather_slot = current_weather_slot
+				pending_weather_ts = now_ts
+				logger.debug(f"🌤️ Reporte del clima incorporado a la locución: '{weather_text}'")
+		except Exception as e:
+			logger.debug(f"Fallo no crítico procesando reporte del clima: {e}")
 	last_reaction = get_radio_state("last_reaction", db_path=db_path)
 	resolved_artist_key = resolve_outro_artist_key(next_artist) if outro_mode in ("continue", "dj") else None
 

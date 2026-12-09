@@ -4,7 +4,9 @@ Bancos de frases de oyentes: tránsito fluvial, alertas criollas, dedicatorias y
 
 from __future__ import annotations
 
-TRANSITO_FLUVIAL_Y_CAMINOS: tuple[str, ...] = (
+from app.domain.radio.voices import GenderVariant
+
+TRANSITO_FLUVIAL_Y_CAMINOS: tuple[str | GenderVariant, ...] = (
 	"Alerta de tránsito fluvial: balsa maroma varada a la altura del arroyo Las Víboras por bajante repentina. Tengan paciencia y preparen otra pava de mate.",
 	"La lancha colectiva de las ocho viene con cuarenta minutos de demora porque enganchó un colchón de camalotes en la hélice.",
 	"Atención baqueanos: sudestada brava tapando los pilotes del puente viejo. Se recomienda cruzar despacito o esperar a que baje la marea.",
@@ -30,9 +32,36 @@ TRANSITO_FLUVIAL_Y_CAMINOS: tuple[str, ...] = (
 	# "AVISO DE TRÁNSITO: Paso a nivel con barrera baja por maniobras del tren de carga. Vayan calculando diez minutos de demora.",
 	# "Alerta de vialidad: Desvío provisorio en el puente de madera por arreglos en el tablajería. Precaución con los pozos en la bajada.",
 	# "Tránsito pesado: Afluencia de colectivos y camionetas en la avenida principal por la salida de las escuelas. Mente fría y ceda el paso.",
+	"Aviso fluvial: lancha de las siete suspendida por un enredo de redes de pesca en la hélice. Los pasajeros esperan con mate y paciencia en el muelle dos.",
+	"Tránsito en el camino de la costa: una vaca se instaló en medio de la calzada y no hay forma de convencerla. Se recomienda bocinazo suave y mucha calma.",
+	"Atención navegantes: bruma baja sobre el canal principal. Prendan las luces, bajen la velocidad y presten oído a las otras embarcaciones.",
+	"Paso del arroyo Seco con agua hasta las rodillas: cruzan solo vehículos altos o gente con botas. El resto, que arme la ronda de mate y espere la bajante.",
+	"Estado de la ruta del litoral: banquina inundada en el kilómetro doce. Circulen por el centro de la calzada y no frenen de golpe.",
+	"Demora en el puente levadizo: el mecanismo está atascado y esperan al técnico, que anda pescando río arriba.",
+	"Alerta en la bajada del muelle: una camioneta cargada de cajones de verdura frenó para dejar pasar a un ganso y ya hay una fila de diez vehículos y dos bicicletas.",
+	"Reporte del camino viejo: el barro llegó a los estribos del carro. Quien piense salir esta tarde, que lo haga en tractor o a caballo.",
+	"Aviso para los lancheros: marea alta bajo el puente colgante. Agachen la cabeza y la antena, que se pasa justo y sin margen.",
+	"Cruce de ferry demorado por una crecida repentina en el canal: se espera reanudar el servicio apenas el nivel baje de la marca blanca del pilote.",
+	"Corte intermitente en el camino rural por el traslado de una tropilla. Se pide paciencia: los caballos tienen prioridad y no entienden de apuros.",
+	"Atención con los puentes de madera de la zona norte: tablas flojas y pasarelas resbaladizas por la humedad. Crucen despacio y de a uno.",
+	"Reporte de la costanera: gran concentración de pescadores en el muelle, con cañas que sobresalen hacia la calzada. Los ciclistas deberán sortearlas con puntería.",
+	GenderVariant(
+		mm="Me avisan, y quedé preocupado, que la lancha de las nueve viene con demora por la bruma. Preparen el mate, compadre.",
+		mf="Me avisan, y quedé preocupado, que la lancha de las nueve viene con demora por la bruma. Preparen el mate, comadre.",
+		fm="Me avisan, y quedé preocupada, que la lancha de las nueve viene con demora por la bruma. Preparen el mate, compadre.",
+		ff="Me avisan, y quedé preocupada, que la lancha de las nueve viene con demora por la bruma. Preparen el mate, comadre.",
+		ma="Me avisan, y quedé preocupado, que la lancha de las nueve viene con demora por la bruma. Preparen el mate.",
+		fa="Me avisan, y quedé preocupada, que la lancha de las nueve viene con demora por la bruma. Preparen el mate.",
+		aa="Avisan, con preocupación, que la lancha de las nueve viene con demora por la bruma. Preparen el mate.",
+	),
+	GenderVariant(
+		ma="Cuentan los baqueanos que el puente quedó intransitable. Yo, medio miedoso para el agua, prefiero esperar en la orilla.",
+		fa="Cuentan los baqueanos que el puente quedó intransitable. Yo, medio miedosa para el agua, prefiero esperar en la orilla.",
+		aa="Cuentan los baqueanos que el puente quedó intransitable. Lo más prudente es esperar en la orilla.",
+	),
 )
 
-ALERTAS_INCOMODIDAD_CRIOLLA: tuple[str, ...] = (
+ALERTAS_INCOMODIDAD_CRIOLLA: tuple[str | GenderVariant, ...] = (
 	"Alerta de incomodidad criolla: humedad del cien por ciento en el humedal. Las puertas de madera se hincharon tanto que para salir del rancho hay que pedir permiso.",
 	"Reporte meteorológico satírico: nube espesa de mosquitos sobrevolando la costa. No piquen repelente en aerosol porque los bichos se lo toman como aperitivo.",
 	"Atención Norte argentino: calor infernal de siesta tucumana donde el asfalto parece goma fresca y hasta las palomas buscan sombra abajo de los autos.",
@@ -58,9 +87,36 @@ ALERTAS_INCOMODIDAD_CRIOLLA: tuple[str, ...] = (
 	"Incomodidad total: Tábanos y jejenes ensañados con los tobillos. No hay espiral que alcance ni manotazo que los asuste.",
 	"Alerta de verano porteño y norteño: Asfalto que parece plastilina al sol y la sombra que no alcanza para tapar ni al perro.",
 	"Reporte de humedad: Las galletitas de agua perdieron el crocante en tres minutos de estar abiertas sobre la mesa.",
+	"Alerta de incomodidad criolla: calor pegajoso que convierte el mate en caldo tibio y el aire en una sopa que se respira con cuchara.",
+	"Reporte del clima pesado: la humedad hizo que los sobres se peguen solos y las estampillas ya no necesiten saliva para nada.",
+	"Aviso por sudestada molesta: el viento sopla desde todos los costados menos desde el que querías y la ropa tendida terminó en otro patio.",
+	"Alerta de bochorno extremo: el ventilador de techo pidió licencia y el de pie renunció por falta de aire en el ambiente.",
+	"Incomodidad total en la ribera: los mosquitos organizaron un turno rotativo y ahora atacan las veinticuatro horas, sin descanso ni feriados.",
+	"Reporte de pesadez atmosférica: hasta los perros se tiran panza arriba sobre las baldosas buscando un centímetro de frescura.",
+	"Alerta por frío húmedo del Delta: el viento se mete por el cuello del abrigo y la humedad se calza las botas puestas. Poncho, medias gruesas y un amargo bien caliente.",
+	"Aviso criollo: el barro de la calle ya se quedó con tres zapatillas esta semana y los vecinos hablan de abrirle un expediente.",
+	"Alerta de siesta imposible: a las tres de la tarde el calor te acuesta y los mosquitos te levantan. Sin tregua, sin escape y sin repelente que alcance.",
+	"Incomodidad climática en la isla: la humedad hizo crecer hongos en las zapatillas, en el pan y hasta en la paciencia.",
+	"Reporte de bochorno: el helado que compraste hace tres minutos ya es una bebida. Se recomienda tomarlo con sorbete y resignación.",
+	"Alerta de viento norte molesto: la tierra se mete en el mate, en el pelo, en los ojos y en el relato del vecino que insiste en que no hace tanto calor.",
+	"Pesadez en el aire: nubes cargadas que no se deciden a soltar el agua y mucha gente con dolor de cabeza por la presión. Paciencia, que algún día llueve.",
+	GenderVariant(
+		mm="Alerta de calor: yo ya estoy derretido y doy fe de que el termómetro no miente. Tomen agua fresca, compadre.",
+		mf="Alerta de calor: yo ya estoy derretido y doy fe de que el termómetro no miente. Tomen agua fresca, comadre.",
+		fm="Alerta de calor: yo ya estoy derretida y doy fe de que el termómetro no miente. Tomen agua fresca, compadre.",
+		ff="Alerta de calor: yo ya estoy derretida y doy fe de que el termómetro no miente. Tomen agua fresca, comadre.",
+		ma="Alerta de calor: yo ya estoy derretido y doy fe de que el termómetro no miente. Tomen agua fresca.",
+		fa="Alerta de calor: yo ya estoy derretida y doy fe de que el termómetro no miente. Tomen agua fresca.",
+		aa="Alerta de calor: el termómetro no miente y la cabina parece un horno. Tomen agua fresca.",
+	),
+	GenderVariant(
+		ma="Alerta de mosquitos: estoy tan picado que ya parezco un mapa en relieve. Si tienen repelente, manden refuerzos.",
+		fa="Alerta de mosquitos: estoy tan picada que ya parezco un mapa en relieve. Si tienen repelente, manden refuerzos.",
+		aa="Alerta de mosquitos: la cabina parece un mapa en relieve de tanta picadura. Si tienen repelente, manden refuerzos.",
+	),
 )
 
-SEPARADORES_Y_SLOGANS: tuple[str, ...] = (
+SEPARADORES_Y_SLOGANS: tuple[str | GenderVariant, ...] = (
 	"Estás en La Rockola, noventa y ocho punto siete en modulación carpincha. La radio que no te abandona en la orilla.",
 	"Donde manda carpincho, el dial no cambia. Sintonizás la sintonía chamamecera y cumbiera del Delta.",
 	"La Rockola del Carpincho: transmitiendo con antena de tacuara y corazón de sauce para toda la cuenca.",
@@ -91,9 +147,35 @@ SEPARADORES_Y_SLOGANS: tuple[str, ...] = (
 	"Noventa y ocho punto siete: la frecuencia con la playlist más esdrújula, ecléctica y desprolija del mapa.",
 	"¿Cumbia? Sí. ¿Rock? También. ¿Chamamé? Obvio. En La Rockola no le hacemos asco a ningún ritmo.",
 	"Tu reproductor en modo aleatorio no tiene nada que hacer al lado del cambalache hermoso que armamos acá.",
+	"La Rockola, noventa y ocho punto siete. Cumbia, rock y folclore sin pedir permiso. Quedate un rato más.",
+	"Radio con olor a yerba y a río: estás sintonizando La Rockola. No cambies, que viene lo mejor.",
+	"Esto es La Rockola: la radio donde el aleatorio nunca se equivoca y el mate nunca se enfría.",
+	"Noventa y ocho punto siete: música para la ruta, para la cocina y para la hora de la siesta. Estás en La Rockola.",
+	"En la isla, en la ciudad o arriba del colectivo: La Rockola te acompaña sin preguntar el destino.",
+	"{saludo}, gracias por estar de este lado del dial. Seguimos en La Rockola, noventa y ocho punto siete.",
+	"Cuando el cuerpo pide música y la cabeza pide silencio, La Rockola encuentra el punto medio.",
+	"La Rockola: transmitiendo desde donde el río se junta con el cielo, a puro volumen y buena onda.",
+	"Si te gustó este tema, esperá al próximo. Si no te gustó, esperá igual: en La Rockola siempre hay vuelta de tuerca.",
+	"Noventa y ocho punto siete: la frecuencia que mezcla décadas, géneros y emociones en una misma ronda de mate.",
+	"La Rockola, la radio sin apuro. Acá la música se disfruta de principio a fin y el reloj es solo un adorno.",
+	"Tus temas favoritos, tus amigos de siempre y un dial que no te suelta. Estás con {host} en La Rockola.",
+	GenderVariant(
+		mm="Soy fanático de esta frecuencia y no lo escondo: noventa y ocho punto siete, La Rockola. Quedate, compadre, que sigue lo mejor.",
+		mf="Soy fanático de esta frecuencia y no lo escondo: noventa y ocho punto siete, La Rockola. Quedate, comadre, que sigue lo mejor.",
+		fm="Soy fanática de esta frecuencia y no lo escondo: noventa y ocho punto siete, La Rockola. Quedate, compadre, que sigue lo mejor.",
+		ff="Soy fanática de esta frecuencia y no lo escondo: noventa y ocho punto siete, La Rockola. Quedate, comadre, que sigue lo mejor.",
+		ma="Soy fanático de esta frecuencia y no lo escondo: noventa y ocho punto siete, La Rockola. Quedate, que sigue lo mejor.",
+		fa="Soy fanática de esta frecuencia y no lo escondo: noventa y ocho punto siete, La Rockola. Quedate, que sigue lo mejor.",
+		aa="Esta frecuencia enamora y no lo escondemos: noventa y ocho punto siete, La Rockola. Quedate, que sigue lo mejor.",
+	),
+	GenderVariant(
+		ma="Acá sigo, contento de compartir otra tanda de música en {momento}. Seguimos en La Rockola, noventa y ocho punto siete.",
+		fa="Acá sigo, contenta de compartir otra tanda de música en {momento}. Seguimos en La Rockola, noventa y ocho punto siete.",
+		aa="Seguimos acá, con ganas de compartir otra tanda de música en {momento}. Estás en La Rockola, noventa y ocho punto siete.",
+	),
 )
 
-DEDICATORIAS_OYENTES: tuple[str, ...] = (
+DEDICATORIAS_OYENTES: tuple[str | GenderVariant, ...] = (
 	'Mensaje al WhatsApp de la radio: "Acá los muchachos del taller mecánico El Pistón pidiendo una cumbia de Leo Mattioli para enderezar el chasis de una F-100". ¡Va con dedicatoria!',
 	'Entra mensaje desde la terapia: "La guardia médica del hospital de San Pedro pide un cuartetazo cordobés de La Mona para levantar la noche larga". ¡Fuerza a ese equipo de salud!',
 	'Audio de camionero en la ruta doce: "Metalé un chamamé de Mario Bofill compadre, que vengo cargado de naranjas y con el mate recién armado". ¡Buen viaje por el Litoral!',
@@ -141,4 +223,30 @@ DEDICATORIAS_OYENTES: tuple[str, ...] = (
 	'Mensaje de los que madrugan: "Acá la guardia del hospital metiéndole onda a la madrugada con La Rockola". ¡Un aplauso de pie para todo el equipo de salud!',
 	'Otro mensaje que llega al control: "Saludo para la tía Marta que cumple ochenta y está bailando en chancletas en el patio". ¡Qué grande la tía Marta, esa vitalidad vale oro!',
 	'WhatsApp de la radio: "Acá esperando que abra la panadería para comprar las criollitas calientes". ¡El que madruga Dios lo ayuda, pero el panadero más!',
+	'Mensaje al WhatsApp de la radio: "Acá desde la verdulería, cargando cajones de tomate a las cinco de la mañana. Pedimos una cumbia que nos despierte las piernas". ¡A ponerle ritmo a la jornada!',
+	'Audio de oyente: "Hola Rockola, saludos para mi abuelo Evaristo, que hoy cumple noventa y está más fuerte que un roble. Pasen un tango, por favor". ¡Muchas felicidades, don Evaristo!',
+	'Nos escriben desde un camión en la ruta nueve: "Veintidós horas de viaje y sin una gota de sueño gracias a ustedes. Un abrazo para la familia que me espera en Rosario". ¡Buen camino y que no falte la música!',
+	'Llega mensaje de la escuela rural: "Los chicos de sexto grado piden una canción de Mercedes Sosa para cerrar el acto del Día de la Tradición". ¡Un aplauso para toda esa gurisada!',
+	'Mensaje de los pescadores del puerto: "Estamos amarrando las redes después de una jornada flaca. Pedimos un chamamé para que el ánimo no se hunda". ¡Ánimo, que mañana pica más!',
+	'WhatsApp de la panadería de la esquina: "Hoy se nos quemó una tanda de pan francés y estamos de duelo. Mándennos una cumbia que nos levante". ¡Fuerza, panaderos!',
+	'Audio desde la peluquería: "Entre tijeretazo y tijeretazo, la clientela quiere escuchar a Soda Stereo. Un saludo para todos los que esperan turno". ¡Que sea corte y a bailar!',
+	'Nos escribe alguien de la guardia del hospital: "Terminando doce horas de turno con La Rockola de compañía. Gracias por hacer más llevadera la noche". ¡Un abrazo enorme para todo el equipo!',
+	'Mensaje del club de bochas: "Estamos en plena final con los vecinos y nadie quiere perder. Una zamba para calmar los nervios, por favor". ¡Que gane el mejor y que se brinde después!',
+	'Audio desde un taxi: "Llevo toda la tarde con la radio prendida y los pasajeros ya piden que no cambie de estación. Gracias por hacerme compañía". ¡Gracias a ustedes por escuchar!',
+	'WhatsApp desde Gualeguaychú: "Estamos preparando un locro para cuarenta personas y necesitamos folclore urgente para revolver la olla". ¡Que salga espeso y sabroso!',
+	'Mensaje del barrio: "Hoy cumple años el vecino Tito y le preparamos un asado sorpresa. Pasen un temita de Los Palmeras así lo agarramos con la guardia baja". ¡Que lo disfrute, Tito!',
+	'Audio de un oyente que estudia: "Rindo final mañana y los nervios me comen. Una de rock nacional para despejarme, por favor". ¡Mucha suerte y a repasar con ritmo!',
+	'Llega audio de un puesto de feria: "Vendemos mermeladas caseras y queso de campo, y la radio nos hace el aguante. Un saludo para todos los puesteros del mercado". ¡Buenas ventas para todos!',
+	'Mensaje de la cuadrilla de pintores: "Estamos dándole la tercera mano a la fachada de la iglesia y la radio es nuestra mejor compañía. Pedimos un clásico de Los Abuelos de la Nada". ¡Que quede impecable!',
+	'Nos escriben desde un tambo: "Ordeñando a las cinco de la mañana con las vacas moviendo la cola al ritmo del chamamé. Un abrazo a todos los tamberos de la zona". ¡Que rinda la leche!',
+	GenderVariant(
+		am='Audio de oyente: "Pasen una cumbia para levantar el ánimo de toda la cuadra". ¡Y vos, compadre, no te vayas del dial, que sigue lo mejor!',
+		af='Audio de oyente: "Pasen una cumbia para levantar el ánimo de toda la cuadra". ¡Y vos, comadre, no te vayas del dial, que sigue lo mejor!',
+		aa='Audio de oyente: "Pasen una cumbia para levantar el ánimo de toda la cuadra". ¡Y vos no te vayas del dial, que sigue lo mejor!',
+	),
+	GenderVariant(
+		ma='Mensaje que entra: "Hoy me tocó lavar los platos de cuarenta personas, pasame una cumbia". Quedé admirado de tanto aguante, así que ahí va el tema.',
+		fa='Mensaje que entra: "Hoy me tocó lavar los platos de cuarenta personas, pasame una cumbia". Quedé admirada de tanto aguante, así que ahí va el tema.',
+		aa='Mensaje que entra: "Hoy me tocó lavar los platos de cuarenta personas, pasame una cumbia". Qué aguante, así que ahí va el tema.',
+	),
 )

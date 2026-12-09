@@ -26,7 +26,8 @@ from app.domain.radio.segments import (
 	WEATHER_LEAD_INS,
 	WEATHER_TEMPLATES,
 )
-from app.domain.radio.templates import get_weather_desc_phrase
+from app.domain.radio.templates import get_weather_desc_phrase, resolve_phrase_for_gender
+from app.domain.radio.voices import GenderVariant
 
 logger = logging.getLogger("rockola.radio")
 
@@ -94,14 +95,19 @@ def fetch_weather_json(
 	return None
 
 
-def describir_lluvias(llueve_hoy: bool, llueve_manana: bool, variant_idx: int | None = None) -> str:
+def describir_lluvias(
+	llueve_hoy: bool,
+	llueve_manana: bool,
+	variant_idx: int | None = None,
+	speaker_gender: str = "m",
+	listener_gender: str = "a",
+) -> str:
 	"""Describe la previsión de lluvias para hoy y mañana con impronta criolla."""
 	options = RAIN_DESCRIPTIONS.get((llueve_hoy, llueve_manana))
 	if not options:
 		return "De lluvias ni hablemos: cielo despejado, ideal para unos buenos mates al sol."
-	if variant_idx is not None:
-		return options[variant_idx % len(options)]
-	return random.choice(options)
+	chosen = options[variant_idx % len(options)] if variant_idx is not None else random.choice(options)
+	return resolve_phrase_for_gender(chosen, speaker_gender, listener_gender)
 
 
 def get_all_rain_descriptions() -> list[str]:
@@ -109,8 +115,9 @@ def get_all_rain_descriptions() -> list[str]:
 	res: list[str] = []
 	for descs in RAIN_DESCRIPTIONS.values():
 		for d in descs:
-			if d not in res:
-				res.append(d)
+			for v in d.all_variants() if isinstance(d, GenderVariant) else (d,):
+				if v not in res:
+					res.append(v)
 	return res
 
 
@@ -211,6 +218,8 @@ def get_weather_info(
 	template_idx: int | None = None,
 	location: str | None = None,
 	ctx: RadioContext | None = None,
+	speaker_gender: str = "m",
+	listener_gender: str = "a",
 ) -> tuple[str, str] | None:
 	"""Extrae los datos del JSON de wttr.in y retorna (weather_phrase, weather_condition)."""
 	try:
@@ -239,7 +248,13 @@ def get_weather_info(
 
 		llueve_hoy = (rain_today >= WEATHER_RAIN_THRESHOLD) or (current_cat in PRECIPITATING_CATEGORIES)
 		llueve_manana = rain_tomorrow >= WEATHER_RAIN_THRESHOLD
-		lluvia_desc = describir_lluvias(llueve_hoy, llueve_manana, variant_idx=template_idx)
+		lluvia_desc = describir_lluvias(
+			llueve_hoy,
+			llueve_manana,
+			variant_idx=template_idx,
+			speaker_gender=speaker_gender,
+			listener_gender=listener_gender,
+		)
 
 		condition = get_weather_condition(current_temp, llueve_hoy=llueve_hoy, llueve_manana=llueve_manana)
 		lead = lead_in if lead_in is not None else random.choice(WEATHER_LEAD_INS)
@@ -281,6 +296,8 @@ def get_weather_info(
 			lang_es=lang_es_raw,
 			variant_idx=template_idx,
 			ctx=ctx,
+			speaker_gender=speaker_gender,
+			listener_gender=listener_gender,
 		)
 		desc_phrase_str = f" {weather_desc_phrase}" if weather_desc_phrase else ""
 
@@ -313,6 +330,8 @@ def build_weather_phrase(
 	template_idx: int | None = None,
 	location: str | None = None,
 	ctx: RadioContext | None = None,
+	speaker_gender: str = "m",
+	listener_gender: str = "a",
 ) -> str | None:
 	"""Arma la frase completa del reporte del clima a partir del JSON de wttr.in."""
 	info = get_weather_info(
@@ -322,5 +341,7 @@ def build_weather_phrase(
 		template_idx=template_idx,
 		location=location,
 		ctx=ctx,
+		speaker_gender=speaker_gender,
+		listener_gender=listener_gender,
 	)
 	return info[0] if info else None

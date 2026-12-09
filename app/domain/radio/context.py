@@ -218,7 +218,7 @@ def _split_item(item: object, category: str | None = None) -> tuple[Any, str | N
 	if isinstance(item, tuple):
 		text = item[0] if item else ""
 		cat = item[1] if len(item) > 1 and item[1] else category
-		return str(text), cat
+		return (text if hasattr(text, "all_variants") else str(text)), cat
 	return str(item), category
 
 

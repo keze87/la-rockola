@@ -91,7 +91,7 @@ def test_simulation_reaches_high_coverage_and_all_categories(tmp_path: Path):
 	"""Comprueba que la simulación cubra todas las categorías y supere el 98% de cobertura general."""
 	isolated_db = tmp_path / "coverage_test.db"
 	results = run_mock_radio_simulation(
-		iterations=2500,
+		iterations=4500,
 		db_path=isolated_db,
 		seed=12345,
 	)
@@ -100,7 +100,7 @@ def test_simulation_reaches_high_coverage_and_all_categories(tmp_path: Path):
 	category_coverage = results["category_coverage"]
 	generated = results["generated_locutions"]
 
-	assert len(generated) == 2500
+	assert len(generated) == 4500
 	assert "turns" in generated[0]
 	assert "speaker" in generated[0]["turns"][0]
 

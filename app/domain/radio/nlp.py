@@ -168,7 +168,7 @@ def _get_phrase_recency_index() -> dict[str, _PhraseIndexEntry]:
 			_register(item, reaccion_cat="reaccion_clima")
 
 	for rp in CARPINCHO_PHRASES:
-		if "{" in rp.text:
+		if isinstance(rp.text, GenderVariant) or "{" in rp.text:
 			_register(rp.text)
 
 	index: dict[str, _PhraseIndexEntry] = {}
@@ -277,7 +277,8 @@ def _extract_phrase_and_category(
 	category: str = "",
 ) -> tuple[str, str]:
 	if isinstance(phrase, RadioPhrase):
-		return phrase.text, (category or phrase.category)
+		inner = phrase.text.all_variants()[0] if isinstance(phrase.text, GenderVariant) else phrase.text
+		return inner, (category or phrase.category)
 	if isinstance(phrase, GenderVariant):
 		return phrase.all_variants()[0], category
 	if isinstance(phrase, (tuple, list)):
@@ -835,10 +836,17 @@ def select_fortune(
 	force_system_fortune: bool | None = None,
 	db_path: Path | str | None = None,
 	ctx: RadioContext | None = None,
+	speaker_gender: str = "m",
+	listener_gender: str = "a",
 ) -> tuple[str, bool]:
 	"""Selecciona una fortuna garantizada en español y retorna (texto_fortuna, es_del_sistema)."""
 	phrase, is_sys = select_radio_phrase(force_system_fortune=force_system_fortune, db_path=db_path, ctx=ctx)
-	return phrase.text, is_sys
+	text = (
+		phrase.text.for_gender(speaker_gender, listener_gender)
+		if isinstance(phrase.text, GenderVariant)
+		else phrase.text
+	)
+	return text, is_sys
 
 
 def get_radio_fortune(db_path: Path | str | None = None, ctx: RadioContext | None = None) -> str:

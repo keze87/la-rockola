@@ -25,9 +25,15 @@ from app.domain.radio.phrase_banks.weather import (
 )
 from app.domain.radio.voices import GenderVariant
 
-_COMMUNITY_NOTICE_SET: frozenset[str] = frozenset(AVISOS_PARROQUIALES_Y_EXTRAVIOS)
-_TRANSIT_ALERT_SET: frozenset[str] = frozenset(TRANSITO_FLUVIAL_Y_CAMINOS)
-_CLIMATE_ALERT_SET: frozenset[str] = frozenset(ALERTAS_INCOMODIDAD_CRIOLLA)
+_COMMUNITY_NOTICE_SET: frozenset[str | GenderVariant] = frozenset(AVISOS_PARROQUIALES_Y_EXTRAVIOS)
+_TRANSIT_ALERT_SET: frozenset[str | GenderVariant] = frozenset(TRANSITO_FLUVIAL_Y_CAMINOS)
+_CLIMATE_ALERT_SET: frozenset[str | GenderVariant] = frozenset(ALERTAS_INCOMODIDAD_CRIOLLA)
+
+
+def _phrase_repr_text(item: str | GenderVariant) -> str:
+	"""Devuelve una cadena representativa para clasificación cuando la entrada es GenderVariant."""
+	return item.all_variants()[0] if isinstance(item, GenderVariant) else str(item)
+
 
 _RE_AVISO_COMUNITARIO = re.compile(
 	r"\b(?:"
@@ -71,7 +77,7 @@ _RE_FORTUNA_MUSICAL = re.compile(
 
 
 class RadioPhrase(NamedTuple):
-	text: str
+	text: str | GenderVariant
 	category: str  # "fortuna" | "aviso" | "alerta_criolla" | "oyentes" | "chismes" | "novela"
 	subcategory: str = ""
 
@@ -81,7 +87,7 @@ CARPINCHO_PHRASES: tuple[RadioPhrase, ...] = (
 		RadioPhrase(
 			t,
 			"fortuna",
-			"fortuna_musical" if _RE_FORTUNA_MUSICAL.search(t) else "fortuna_reflexiva",
+			"fortuna_musical" if _RE_FORTUNA_MUSICAL.search(_phrase_repr_text(t)) else "fortuna_reflexiva",
 		)
 		for t in CARPINCHO_SABIDURIA
 	),
@@ -91,7 +97,7 @@ CARPINCHO_PHRASES: tuple[RadioPhrase, ...] = (
 		RadioPhrase(
 			t,
 			"oyentes",
-			"oyentes_pedido" if _RE_OYENTES_PEDIDO.search(t) else "oyentes_saludo",
+			"oyentes_pedido" if _RE_OYENTES_PEDIDO.search(_phrase_repr_text(t)) else "oyentes_saludo",
 		)
 		for t in DEDICATORIAS_OYENTES
 	),
@@ -107,8 +113,16 @@ CARPINCHO_PHRASES: tuple[RadioPhrase, ...] = (
 	*(RadioPhrase(t, "novela", "novela") for t in NOVELA_VECINAL),
 )
 
-PHRASE_TO_CATEGORY: dict[str, str] = {p.text: p.category for p in CARPINCHO_PHRASES}
-PHRASE_TO_SUBCATEGORY: dict[str, str] = {p.text: p.subcategory for p in CARPINCHO_PHRASES}
+PHRASE_TO_CATEGORY: dict[str, str] = {
+	v: p.category
+	for p in CARPINCHO_PHRASES
+	for v in (p.text.all_variants() if isinstance(p.text, GenderVariant) else (p.text,))
+}
+PHRASE_TO_SUBCATEGORY: dict[str, str] = {
+	v: p.subcategory
+	for p in CARPINCHO_PHRASES
+	for v in (p.text.all_variants() if isinstance(p.text, GenderVariant) else (p.text,))
+}
 
 
 def resolve_weather_desc_category(
@@ -199,9 +213,9 @@ def resolve_segment_category(
 	if isinstance(text, RadioPhrase):
 		if text.category:
 			return text.category
-		text = text.text
+		text = _phrase_repr_text(text.text)
 	elif isinstance(text, GenderVariant):
-		text = text.all_variants()[0]
+		text = _phrase_repr_text(text)
 	elif isinstance(text, (tuple, list)):
 		if len(text) >= 2 and text[1]:
 			return str(text[1])
@@ -407,9 +421,9 @@ def resolve_segment_subcategory(
 	if isinstance(text, RadioPhrase):
 		if text.subcategory and (category is None or category == text.category):
 			return text.subcategory
-		raw_text = text.text
+		raw_text = _phrase_repr_text(text.text)
 	elif isinstance(text, GenderVariant):
-		raw_text = text.all_variants()[0]
+		raw_text = _phrase_repr_text(text)
 	elif isinstance(text, (tuple, list)):
 		raw_text = str(text[0]) if len(text) >= 1 else ""
 	else:
