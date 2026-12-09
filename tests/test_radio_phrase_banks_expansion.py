@@ -63,6 +63,18 @@ def test_new_phrases_added_to_all_banks() -> None:
 	for artist in ("epica", "charly garcia", "soda stereo", "gilda", "sandro", "shakira"):
 		assert len(OUTROS_BY_ARTIST[artist]) >= 5, f"Faltan outros para {artist}"
 
+	# Nuevos artistas/bandas agregados desde la biblioteca y sus alias
+	from app.domain.radio.phrase_banks.artists import resolve_outro_artist_key
+
+	for artist in ("queen", "the beatles", "pink floyd", "ac dc", "nirvana", "bad bunny", "beabadoobee"):
+		assert artist in OUTROS_BY_ARTIST, f"Falta artista nuevo: {artist}"
+		assert len(OUTROS_BY_ARTIST[artist]) >= 3, f"Faltan outros para {artist}"
+
+	assert resolve_outro_artist_key("AC/DC") == "ac dc"
+	assert resolve_outro_artist_key("The Beatles") == "the beatles"
+	assert resolve_outro_artist_key("Beatles") == "the beatles"
+	assert resolve_outro_artist_key("Guns N' Roses") == "guns n roses"
+
 
 def test_gender_variants_in_all_banks_are_well_formed_and_grammatical() -> None:
 	"""Verifica que todo GenderVariant tenga ramas distintas y sin errores gramaticales como 'media + adjetivo'."""
