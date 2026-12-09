@@ -75,6 +75,47 @@ def test_new_phrases_added_to_all_banks() -> None:
 	assert resolve_outro_artist_key("Beatles") == "the beatles"
 	assert resolve_outro_artist_key("Guns N' Roses") == "guns n roses"
 
+	# Segundo lote de artistas (1-track / biblioteca) y sus alias
+	for artist in (
+		"2pac",
+		"alejandro lerner",
+		"luis alberto spinetta",
+		"seru giran",
+		"sumo",
+		"metallica",
+		"depeche mode",
+		"ke personajes",
+		"ruben rada",
+		"chaqueno palavecino",
+	):
+		assert artist in OUTROS_BY_ARTIST, f"Falta artista nuevo: {artist}"
+		assert len(OUTROS_BY_ARTIST[artist]) >= 3, f"Faltan outros para {artist}"
+
+	assert resolve_outro_artist_key("Spinetta") == "luis alberto spinetta"
+	assert resolve_outro_artist_key("Adrián Barilari") == "barilari"
+	assert resolve_outro_artist_key("El Negro Rada") == "ruben rada"
+	assert resolve_outro_artist_key("Tupac") == "2pac"
+	assert resolve_outro_artist_key("Tupac Shakur") == "2pac"
+	assert resolve_outro_artist_key("Macklemore & Ryan Lewis") == "macklemore"
+
+	# Sin duplicados dentro de cada artista y con las nuevas frases de RKT, romanticismo y amperes
+	for artist, bank in OUTROS_BY_ARTIST.items():
+		assert len(set(bank)) == len(bank), f"Frases duplicadas en OUTROS_BY_ARTIST[{artist!r}]"
+
+	assert any("RKT" in str(o) for o in OUTROS_BY_ARTIST["la joaqui"])
+	assert any("amperes" in str(o).lower() for o in OUTROS_BY_ARTIST["metallica"])
+	assert any("elegancia que te desarma" in str(o).lower() for o in OUTROS_BY_ARTIST["luis miguel"])
+
+	# Sin fragmentos en inglés ni errores tipográficos ("y irónico")
+	all_outros_text = " ".join(
+		v
+		for bank in OUTROS_BY_ARTIST.values()
+		for item in bank
+		for v in (item.all_variants() if isinstance(item, GenderVariant) else (item,))
+	)
+	assert "taking control" not in all_outros_text.lower()
+	assert "y irónico" not in all_outros_text.lower()
+
 
 def test_gender_variants_in_all_banks_are_well_formed_and_grammatical() -> None:
 	"""Verifica que todo GenderVariant tenga ramas distintas y sin errores gramaticales como 'media + adjetivo'."""

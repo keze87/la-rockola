@@ -109,9 +109,9 @@ def test_simulation_reaches_high_coverage_and_all_categories(tmp_path: Path):
 	for cat, stats in category_coverage.items():
 		assert stats["hit"] > 0, f"La categoría {cat} no tuvo ninguna reproducción registrada."
 
-	# La cobertura de plantillas base (sin outros_artista, que supera las 1100 variantes) debe ser >= 98%
+	# La cobertura de plantillas base (sin outros_artista, que supera las 1900 variantes) debe ser >= 98%
 	non_artist_total = sum(s["total"] for c, s in category_coverage.items() if c != "outros_artista")
 	non_artist_hit = sum(s["hit"] for c, s in category_coverage.items() if c != "outros_artista")
 	non_artist_pct = (non_artist_hit / non_artist_total * 100.0) if non_artist_total else 100.0
 	assert non_artist_pct >= 98.0, f"Cobertura base insuficiente: {non_artist_pct:.2f}%"
-	assert coverage_pct >= 84.0, f"Cobertura global insuficiente: {coverage_pct:.2f}%"
+	assert coverage_pct >= 68.0, f"Cobertura global insuficiente: {coverage_pct:.2f}%"
