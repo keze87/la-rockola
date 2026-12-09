@@ -65,9 +65,15 @@ def test_normalize_artist_key_and_lookup() -> None:
 	):
 		assert len(get_outros_for_artist(expected_artist)) >= 3, f"Falta banco para {expected_artist}"
 
-	# Artistas en inglés o desconocidos no deben tener banco en español
-	for skipped in ("Desconocido", "Nightwish", "Evanescence", "The Beatles", "AC/DC", "Queen"):
+	# Artistas desconocidos o inexistentes no deben tener banco
+	for skipped in ("Desconocido", "Artista Inventado XYZ"):
 		assert get_outros_for_artist(skipped) == ()
+
+	# Artistas en inglés ahora tienen banco con referencias culturales sin pronunciar su nombre literal en inglés
+	for english_artist in ("Nightwish", "Evanescence", "The Beatles", "AC/DC", "Queen"):
+		outros = get_outros_for_artist(english_artist, speaker_gender="m", listener_gender="a")
+		assert len(outros) >= 3
+		assert all(english_artist.lower() not in o.lower() for o in outros)
 
 
 def test_artist_outros_active_in_continue_and_dj_mode() -> None:
