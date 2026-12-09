@@ -10,6 +10,7 @@ from collections.abc import Sequence
 from app.domain.radio.classification import CARPINCHO_PHRASES, RadioPhrase
 from app.domain.radio.phrase_banks.advertisements import (
 	AVISOS_PARROQUIALES_Y_EXTRAVIOS,
+	CARPINCHO_ADS,
 )
 from app.domain.radio.phrase_banks.fortunes import (
 	CARPINCHO_SABIDURIA,
@@ -25,6 +26,10 @@ from app.domain.radio.phrase_banks.listeners import (
 )
 from app.domain.radio.phrase_banks.soap_opera import (
 	NOVELA_VECINAL,
+)
+from app.domain.radio.phrase_banks.weather import (
+	RAIN_DESCRIPTIONS,
+	WEATHER_DESC_PHRASES,
 )
 from app.domain.radio.segments import (
 	LEAD_INS_BY_CATEGORY,
@@ -82,6 +87,7 @@ def validate_radio_banks(strict: bool = False) -> list[str]:
 	banks_to_check: dict[str, Sequence[str | GenderVariant]] = {
 		"CARPINCHO_SABIDURIA": CARPINCHO_SABIDURIA,
 		"AVISOS_PARROQUIALES_Y_EXTRAVIOS": AVISOS_PARROQUIALES_Y_EXTRAVIOS,
+		"CARPINCHO_ADS": CARPINCHO_ADS,
 		"TRANSITO_FLUVIAL_Y_CAMINOS": TRANSITO_FLUVIAL_Y_CAMINOS,
 		"ALERTAS_INCOMODIDAD_CRIOLLA": ALERTAS_INCOMODIDAD_CRIOLLA,
 		"SEPARADORES_Y_SLOGANS": SEPARADORES_Y_SLOGANS,
@@ -104,6 +110,10 @@ def validate_radio_banks(strict: bool = False) -> list[str]:
 		banks_to_check[f"REACCIONES_{cat}"] = r_list
 	for cond, r_list in REACCIONES_CLIMA.items():
 		banks_to_check[f"REACCIONES_CLIMA_{cond}"] = r_list
+	for rain_key, r_list in RAIN_DESCRIPTIONS.items():
+		banks_to_check[f"RAIN_DESCRIPTIONS_{rain_key}"] = r_list
+	for w_cond, w_list in WEATHER_DESC_PHRASES.items():
+		banks_to_check[f"WEATHER_DESC_PHRASES_{w_cond}"] = w_list
 
 	for bank_name, phrases in banks_to_check.items():
 		seen: set[str] = set()
@@ -123,6 +133,15 @@ def validate_radio_banks(strict: bool = False) -> list[str]:
 
 	# 1 & 5. Placeholders desconocidos y explosión de variantes
 	templates_to_check: dict[str, Sequence[str | GenderVariant]] = {
+		"CARPINCHO_SABIDURIA": CARPINCHO_SABIDURIA,
+		"AVISOS_PARROQUIALES_Y_EXTRAVIOS": AVISOS_PARROQUIALES_Y_EXTRAVIOS,
+		"CARPINCHO_ADS": CARPINCHO_ADS,
+		"TRANSITO_FLUVIAL_Y_CAMINOS": TRANSITO_FLUVIAL_Y_CAMINOS,
+		"ALERTAS_INCOMODIDAD_CRIOLLA": ALERTAS_INCOMODIDAD_CRIOLLA,
+		"SEPARADORES_Y_SLOGANS": SEPARADORES_Y_SLOGANS,
+		"DEDICATORIAS_OYENTES": DEDICATORIAS_OYENTES,
+		"CHISMES_CARPINCHOS": CHISMES_CARPINCHOS,
+		"NOVELA_VECINAL": NOVELA_VECINAL,
 		"RADIO_INTROS": RADIO_INTROS,
 		"RADIO_LEAD_INS": RADIO_LEAD_INS,
 		"RADIO_OUTROS": RADIO_OUTROS,
@@ -167,12 +186,13 @@ def validate_radio_banks(strict: bool = False) -> list[str]:
 		if not isinstance(rp, RadioPhrase):
 			issues.append(f"CARPINCHO_PHRASES: elemento no es RadioPhrase: {rp}")
 			continue
-		if not rp.text or not rp.text.strip():
+		rp_sample = rp.text.all_variants()[0] if isinstance(rp.text, GenderVariant) else str(rp.text)
+		if not rp.text or not rp_sample.strip():
 			issues.append(f"CARPINCHO_PHRASES: RadioPhrase con texto vacío (categoría '{rp.category}')")
 		if rp.category not in VALID_CATEGORIES:
-			issues.append(f"CARPINCHO_PHRASES: categoría inválida o faltante '{rp.category}' en '{rp.text[:30]}...'")
+			issues.append(f"CARPINCHO_PHRASES: categoría inválida o faltante '{rp.category}' en '{rp_sample[:30]}...'")
 		if not rp.subcategory or not rp.subcategory.strip():
-			issues.append(f"CARPINCHO_PHRASES: subcategoría faltante en '{rp.text[:30]}...'")
+			issues.append(f"CARPINCHO_PHRASES: subcategoría faltante en '{rp_sample[:30]}...'")
 
 	if strict and issues:
 		raise ValueError(f"Fallo en validación de bancos de frases: {issues}")

@@ -4,7 +4,9 @@ Bancos de frases de tanda publicitaria comercial, avisos parroquiales y extraví
 
 from __future__ import annotations
 
-AVISOS_PARROQUIALES_Y_EXTRAVIOS: tuple[str, ...] = (
+from app.domain.radio.voices import GenderVariant
+
+AVISOS_PARROQUIALES_Y_EXTRAVIOS: tuple[str | GenderVariant, ...] = (
 	"Aviso parroquial: se busca termo de acero abollado en la base con calcomanías de Los Palmeras. Se cayó de la canoa cerca del juncal.",
 	"Solidaridad comunitaria: al compadre Cacho se le escapó un chivo overo que responde al nombre de Pichicho. Fue visto rumiando cerca de la capilla.",
 	"Objeto perdido en la costa: apareció una reposera de caño a rayas verdes y blancas olvidada en el banco de arena. El dueño que la reclame con mate de por medio.",
@@ -31,9 +33,33 @@ AVISOS_PARROQUIALES_Y_EXTRAVIOS: tuple[str, ...] = (
 	"Aviso administrativo: Todo trámite de renovación de amarras en el embarcadero municipal requerirá constancia de libre deuda y certificado de buena conducta de la farmacia comunal.",
 	"Dirección de Rentas Comunal: Notifícase a los propietarios de canoas a remo que la inspección ocular anual del fondo se realizará a ojo de buen cubero desde la punta del muelle viejo.",
 	"Aviso parroquial: La misa dominical se posterga sesenta minutos por razones estrictamente personales del sacristán, quien olvidó la llave de la sacristía adentro del cajón del pan dulce.",
+	"Aviso parroquial: se extravió un paraguas negro de varillas torcidas a la salida de la misa de siete. Quien lo tenga, que lo devuelva antes de que llueva de verdad.",
+	"Objeto perdido en el muelle: apareció un termo de aluminio con tapón de corcho y la inscripción 'Para el Raúl'. El Raúl puede pasar a retirarlo por el almacén.",
+	"Solidaridad vecinal: se busca un juego de llaves con un llavero de la Virgen y otro de una cervecería de Rosario. Se perdieron entre la feria y la parada del colectivo.",
+	"Extravío doloroso: doña Perla perdió un tupper de ravioles con tuco en el viaje de vuelta de la lancha. Se ofrece recompensa y la receta secreta de la salsa.",
+	"Comunicado de la comisión de fomento: el sábado se hace limpieza de zanjones. Se pide llevar pala, botas y buena onda. Quien traiga mate recibe un aplauso.",
+	"Aviso de la capilla: se agradece a quien dejó anónimamente una caja de velas y tres pan dulces en la puerta. Dios se lo pague y el sacristán también.",
+	"Objeto hallado: una cámara de fotos descartable con el rollo completo apareció en un bote amarrado. Si es suya, venga a verla antes de que revelemos las fotos nosotros.",
+	"Pérdida en la feria del pueblo: se busca un acordeón a piano rojo con funda de lona, olvidado sobre un cajón de manzanas. Su dueño está deshecho y no puede ni tararear.",
+	"Edicto vecinal: se solicita a quien se llevó la escalera de aluminio del club social que la devuelva sin hacer preguntas. El serrucho que se quede de recuerdo.",
+	"Aviso parroquial: el sábado a la tarde habrá bendición de lanchas y canoas en el muelle principal. Se ruega llevar la embarcación limpia y, si es posible, con el motor andando.",
+	"Se busca por la zona del cementerio viejo un gato naranja llamado Federico que se fue con la última crecida. Atiende por lata de atún, nunca por nombre.",
+	"Aviso comunitario: la biblioteca popular recibe donaciones de libros, revistas y novelas de bolsillo. Se agradecen especialmente los diccionarios y los manuales de pesca.",
+	"Comunicado de Tesorería Comunal: el cobro de la tasa de alumbrado se posterga hasta que aparezca el farol de la plaza, desaparecido desde la fiesta patronal.",
+	"Edicto de la Junta Vecinal: queda prohibido amarrar lanchas en el muelle de pescadores los domingos de pique. Los infractores deberán ceder media docena de mojarras a la cooperadora.",
+	GenderVariant(
+		ma="Aviso parroquial: me cuentan que se perdió el bastón de don Hilario. Quedé preocupado, porque sin él no llega ni al almacén. Si lo ven, avisen.",
+		fa="Aviso parroquial: me cuentan que se perdió el bastón de don Hilario. Quedé preocupada, porque sin él no llega ni al almacén. Si lo ven, avisen.",
+		aa="Aviso parroquial: se perdió el bastón de don Hilario y hay preocupación en el pueblo, porque sin él no llega ni al almacén. Si lo ven, avisen.",
+	),
+	GenderVariant(
+		ma="Aviso de la capilla: el sacristán me confirmó que el sábado hay locro a beneficio del salón comunal. Ya estoy ansioso por el menú.",
+		fa="Aviso de la capilla: el sacristán me confirmó que el sábado hay locro a beneficio del salón comunal. Ya estoy ansiosa por el menú.",
+		aa="Aviso de la capilla: el sacristán confirmó que el sábado hay locro a beneficio del salón comunal. El menú promete mucho.",
+	),
 )
 
-CARPINCHO_ADS: tuple[str, ...] = (
+CARPINCHO_ADS: tuple[str | GenderVariant, ...] = (
 	"Espacio publicitario: Yerba Mate El Carpincho Mimoso, estacionada dos años en laguna natural. Un mate que te acaricia el alma.",
 	"Publicidad: Pastos y Juncos Don Pedro. Los mejores brotes tiernos del Delta para rumiar en la orilla mientras suena La Rockola.",
 	"Aviso inmobiliario: Inmobiliaria El Bañado. Venta de lotes con costa propia y vista panorámica a Nordelta. Cero expensas, pura paz.",
@@ -82,5 +108,35 @@ CARPINCHO_ADS: tuple[str, ...] = (
 	"Espacio comercial: Almacén de Ramos Generales Don Carmelo. Desde un paquete de yerba hasta un par de alpargatas; si no lo tenemos, no existe.",
 	"Aviso parroquial: Se comunica a los vecinos que el centro vecinal organiza bingo familiar este sábado. Habrá sorteo de una canasta de mercadería.",
 	"Publicidad: Fletes El Rápido. Mudanzas locales, traslado de muebles y repartos en general. Cuidado y puntualidad garantizados.",
+	"Publicidad: Tienda de Pesca El Pique Seguro. Cañas, líneas, anzuelos y carnada fresca. Si no pican, al menos pasás la tarde con buena compañía.",
+	"Espacio publicitario: Lavadero de Ponchos Don Facundo. Sacamos manchas de barro, grasa y fernet derramado sin dañar el tejido. Servicio express para el fin de semana.",
+	"Aviso comercial: Heladería La Frescura del Río. Dulce de leche granizado, crema del cielo y limón al agua. Reparto a la orilla en lancha con conservadora.",
+	"Publicidad: Mueblería El Algarrobo. Mesas, sillas y reposeras de madera dura que aguantan asados, partidas de truco y sobremesas de seis horas.",
+	"Espacio publicitario: Taller Mecánico Los Hermanos Ledesma. Embragues, frenos y alineación. Presupuesto sin cargo y mate para esperar.",
+	"Aviso comercial: Casa de Repuestos Náuticos El Timón. Hélices, bujías, cabos y defensas para tu lancha. Si se rompió en medio del río, silbanos que ya te llegamos.",
+	"Publicidad: Verdulería La Quinta Fresca. Zapallitos, choclos y tomates perita de la isla. Llevá tres kilos y el cuarto va con una sonrisa.",
+	"Espacio publicitario: Cerrajería La Llave Maestra. Abrimos puertas, portones y candados trabados. Atención las veinticuatro horas, hasta en feriados con sudestada.",
+	"Aviso comercial: Club Social y Deportivo Unión del Bañado. Hacete socio y tené cancha de bochas, buffet con pastelitos y pileta para el verano. Cuota accesible.",
+	"Publicidad: Librería y Papelería El Cuaderno. Útiles escolares, resmas, carpetas y fotocopias. Ya llegaron los guardapolvos para todos los talles.",
+	"Espacio publicitario: Taller de Costura La Puntada Justa. Arreglos de pantalones, dobladillos y botones sueltos. Entregamos antes del próximo asado.",
+	"Aviso comercial: Distribuidora de Hielo El Polo. Barras, bolsas y cubitos para el fernet, la conservadora y el calor que no perdona. Reparto en toda la zona.",
+	"Publicidad: Farmacia Del Muelle. Repelentes, protector solar, pomadas para picaduras y todo lo que necesitás después de un día de pesca. Turno nocturno los fines de semana.",
+	"Espacio publicitario: Mercado de Pulgas Don Ramón. Compro, vendo y cambio de todo: tocadiscos, bicicletas, ollas y radios a válvula. Si funciona, te lo llevás hoy.",
+	"Aviso comercial: Rotisería Los Tres Vientos. Milanesas napolitanas, empanadas de carne cortada a cuchillo y pastas caseras. Retirás en mostrador o te llevamos en bote.",
+	"Publicidad: Escuela de Manejo La Rueda Segura. Aprendé a manejar camioneta, lancha o carro con instructores de mucha paciencia. Aprobás o la segunda clase va por la casa.",
+	GenderVariant(
+		ma="Publicidad: Pastelería La Dulce Ribera. Probé el vigilante con dulce de batata y quedé enamorado. Pasen por el mostrador y comprueben.",
+		fa="Publicidad: Pastelería La Dulce Ribera. Probé el vigilante con dulce de batata y quedé enamorada. Pasen por el mostrador y comprueben.",
+		aa="Publicidad: Pastelería La Dulce Ribera. Dicen que el vigilante con dulce de batata enamora a cualquiera. Pasen por el mostrador y comprueben.",
+	),
+	GenderVariant(
+		mm="Aviso comercial: Gomería El Bache Feliz. Yo, medio despistado, pinché dos veces en el mismo camino y ellos me salvaron. Pasá a verlos, compadre.",
+		mf="Aviso comercial: Gomería El Bache Feliz. Yo, medio despistado, pinché dos veces en el mismo camino y ellos me salvaron. Pasá a verlos, comadre.",
+		fm="Aviso comercial: Gomería El Bache Feliz. Yo, medio despistada, pinché dos veces en el mismo camino y ellos me salvaron. Pasá a verlos, compadre.",
+		ff="Aviso comercial: Gomería El Bache Feliz. Yo, medio despistada, pinché dos veces en el mismo camino y ellos me salvaron. Pasá a verlos, comadre.",
+		ma="Aviso comercial: Gomería El Bache Feliz. Yo, medio despistado, pinché dos veces en el mismo camino y ellos me salvaron. Pasá a verlos.",
+		fa="Aviso comercial: Gomería El Bache Feliz. Yo, medio despistada, pinché dos veces en el mismo camino y ellos me salvaron. Pasá a verlos.",
+		aa="Aviso comercial: Gomería El Bache Feliz. Si sos de los que pinchan dos veces en el mismo camino, ellos te salvan. Pasá a verlos.",
+	),
 	*AVISOS_PARROQUIALES_Y_EXTRAVIOS,
 )

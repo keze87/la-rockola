@@ -67,6 +67,7 @@ from app.domain.radio.templates import (
 	expand_phrase_variants,
 	render_phrase,
 	resolve_bank_for_gender,
+	resolve_phrase_for_gender,
 )
 from app.domain.radio.voices import (
 	DEFAULT_COHOST_NAME,
@@ -421,7 +422,7 @@ def build_radio_dialogue_plan(
 	intro: str | None = None,
 	hora_seg: str | None = None,
 	minuto_seg: str | None = None,
-	fortuna: str | tuple[str, str] | RadioPhrase | None = None,
+	fortuna: str | tuple[str, str] | RadioPhrase | GenderVariant | None = None,
 	outro: str | None = None,
 	host_voice: str | None = None,
 	cohost_voice: str | None = None,
@@ -479,7 +480,24 @@ def build_radio_dialogue_plan(
 		intro = weighted_choice_by_recency(intro_candidates, category="intro", db_path=db_path)
 
 	time_phrase = f"{hora_seg} {minuto_seg}".strip() if minuto_seg else hora_seg.strip()
-	fortune_text = format_fortune_for_speech(effective_fortuna)
+	if isinstance(effective_fortuna, RadioPhrase):
+		raw_fortuna_item: str | GenderVariant = effective_fortuna.text
+	elif isinstance(effective_fortuna, (tuple, list)):
+		raw_fortuna_item = effective_fortuna[0] if effective_fortuna else ""
+	else:
+		raw_fortuna_item = effective_fortuna
+	fortune_speaker_voice = VOICE_ELENA if is_system_fortune else (cohost_voice if dialogue_mode else host_voice)
+	fortune_speaker_gender = resolve_voice_gender(fortune_speaker_voice)
+	fortune_listener_gender = host_gender if dialogue_mode else "a"
+	resolved_fortuna_tpl = resolve_phrase_for_gender(raw_fortuna_item, fortune_speaker_gender, fortune_listener_gender)
+	rendered_fortuna_raw = render_tracked_phrase(
+		resolved_fortuna_tpl,
+		ctx,
+		cohost_name=cohost_name if dialogue_mode else None,
+		host_name=host_name,
+		host_voice=host_voice,
+	)
+	fortune_text = format_fortune_for_speech(rendered_fortuna_raw)
 
 	outro_listener_gender = cohost_gender if dialogue_mode else "a"
 	if outro is None:
@@ -497,8 +515,20 @@ def build_radio_dialogue_plan(
 		outro_candidates = _filter_with_safe_fallback(outro_pool, ctx, "salida", fallback_pool=neutral_outros)
 		outro = weighted_choice_by_recency(outro_candidates, category="salida", db_path=db_path)
 
-	rendered_intro = render_tracked_phrase(intro, ctx, host_name=host_name, host_voice=host_voice)
-	rendered_outro = render_tracked_phrase(outro, ctx, host_name=host_name, host_voice=host_voice)
+	rendered_intro = render_tracked_phrase(
+		intro,
+		ctx,
+		cohost_name=cohost_name if dialogue_mode else None,
+		host_name=host_name,
+		host_voice=host_voice,
+	)
+	rendered_outro = render_tracked_phrase(
+		outro,
+		ctx,
+		cohost_name=cohost_name if dialogue_mode else None,
+		host_name=host_name,
+		host_voice=host_voice,
+	)
 
 	if lead_in is not None:
 		effective_lead_in = render_tracked_phrase(lead_in, ctx)
@@ -672,7 +702,8 @@ def generate_modular_radio_script(
 	intro = render_phrase(random.choice(intro_candidates), ctx, host_name=host_name, host_voice=voice)
 	hora_seg, minuto_seg, _ = get_modular_time_segments(dt)
 	phrase, is_system_fortune = select_radio_phrase(force_system_fortune, ctx=ctx)
-	fortuna = phrase.text
+	raw_fortuna = resolve_phrase_for_gender(phrase.text, voice_gender, "a")
+	fortuna = render_phrase(raw_fortuna, ctx, host_name=host_name, host_voice=voice)
 	seg_cat = phrase.category
 	seg_subcat = resolve_segment_subcategory(fortuna, category=seg_cat)
 	cat_lead_ins = get_lead_ins_for_category(seg_cat, subcategory=seg_subcat)

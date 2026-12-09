@@ -4,7 +4,9 @@ Bancos de frases filosóficas, reflexiones y sabiduría carpinchera (categoría 
 
 from __future__ import annotations
 
-CARPINCHO_SABIDURIA: tuple[str, ...] = (
+from app.domain.radio.voices import GenderVariant
+
+CARPINCHO_SABIDURIA: tuple[str | GenderVariant, ...] = (
 	"Che, no te apurés; el agua siempre llega a la orilla.",
 	"Posta: el secreto del éxito carpincho es mate caliente, buena música y cero drama.",
 	"Un carpinchazo de tema te arregla cualquier lunes; comprobado científicamente.",
@@ -115,7 +117,41 @@ CARPINCHO_SABIDURIA: tuple[str, ...] = (
 	"Filosofía de la ribera: al mate y a las buenas amistades hay que cuidarlos de la misma manera... cebados a tiempo, con paciencia y sin dejar que se enfríen por puro descuido.",
 	"Sabiduría criolla de La Rockola: más vale un amigo que caiga de sorpresa al taller con una bolsa de bizcochitos de grasa, que cien promesas de visita por teléfono.",
 	# "Gisella, ya salió el Gerardo el Magias 3, con Gerardo de Revilla y su caballo maravilloso. ¡No te lo pierdas!",
+	"El que lava la bombilla sin permiso se gana un amigo o un enemigo; no hay punto medio.",
+	"Hay mates que se toman y hay mates que se comparten; los segundos son los que se recuerdan.",
+	"Nunca subestimes una siesta bien dormida: arregla más problemas que una reunión de tres horas.",
+	"El río no pregunta cuánto te falta: te lleva igual. Aprendé a flotar un rato.",
+	"Si estás esperando el momento justo, andá poniendo la pava, que va para largo.",
+	"La verdadera riqueza es tener a mano una radio prendida, un mate caliente y nada urgente que hacer.",
+	"Hay silencios que se arreglan con una canción y hay canciones que se arreglan con un silencio. Hoy toca lo primero.",
+	"No hay pronóstico que arruine una tarde con buena música y empanadas calientes.",
+	"El que se apura en el asado se queda sin el mejor pedazo y sin la mejor charla.",
+	"Cuando todo salga mal, acordate de que siempre queda un tema para empezar de nuevo.",
+	"Hay que vivir como el sol de la tarde: sin hacer ruido, pero dejando todo más lindo.",
+	"Un buen amigo es el que te avisa que se te enfrió el mate antes de que te des cuenta.",
+	"El mejor plan de domingo es el que se improvisa entre dos amargos y un tema que no esperabas.",
+	"Quien teme al chaparrón nunca escuchó la lluvia sobre un techo de chapa.",
+	"No hay apuro que valga más que una charla larga en la vereda con el mate dando vueltas.",
+	"El secreto de la buena convivencia: compartir la yerba y no preguntar de quién es la pava.",
+	"A veces la mejor respuesta es subir el volumen y dejar que hable la música.",
+	"El oráculo de la radio sentencia: hoy no se arregla nada que no se pueda arreglar con un buen tema.",
+	"A mal tiempo, buena cara y una cumbia bien fuerte.",
+	"Más vale tarde que nunca, pero más vale temprano con facturas.",
+	GenderVariant(
+		ma="Hoy me levanté perezoso, pero la música de {momento} me convenció de que no hacer nada también es un arte.",
+		fa="Hoy me levanté perezosa, pero la música de {momento} me convenció de que no hacer nada también es un arte.",
+		aa="Hoy la fiaca ganó el arranque, pero la música de {momento} convence a cualquiera de que no hacer nada también es un arte.",
+	),
+	GenderVariant(
+		mm="Siempre fui lento para los apuros y rápido para los mates. No me arrepiento, compadre.",
+		mf="Siempre fui lento para los apuros y rápido para los mates. No me arrepiento, comadre.",
+		fm="Siempre fui lenta para los apuros y rápida para los mates. No me arrepiento, compadre.",
+		ff="Siempre fui lenta para los apuros y rápida para los mates. No me arrepiento, comadre.",
+		ma="Siempre fui lento para los apuros y rápido para los mates. No me arrepiento.",
+		fa="Siempre fui lenta para los apuros y rápida para los mates. No me arrepiento.",
+		aa="Siempre fui de ir despacio para los apuros y rápido para los mates. No me arrepiento.",
+	),
 )
 
 # Alias explícito de compatibilidad: las fortunas son pura sabiduría, sin mezclar otras categorías
-CARPINCHO_FORTUNES: tuple[str, ...] = CARPINCHO_SABIDURIA
+CARPINCHO_FORTUNES: tuple[str | GenderVariant, ...] = CARPINCHO_SABIDURIA

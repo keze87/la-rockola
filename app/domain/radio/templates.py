@@ -31,6 +31,8 @@ def get_weather_desc_phrase(
 	lang_es: str | None = None,
 	variant_idx: int | None = None,
 	ctx: RadioContext | None = None,
+	speaker_gender: str = "m",
+	listener_gender: str = "a",
 ) -> str:
 	"""
 	Retorna una frase descriptiva con impronta criolla para el estado actual del cielo
@@ -54,9 +56,8 @@ def get_weather_desc_phrase(
 			fallback_filtered = filter_by_context(WEATHER_DESC_PHRASES["default"], ctx, category="clima")
 			filtered_opts = fallback_filtered if fallback_filtered else list(WEATHER_DESC_PHRASES["default"])
 		options = filtered_opts
-	if variant_idx is not None:
-		return options[variant_idx % len(options)]
-	return random.choice(options)
+	chosen = options[variant_idx % len(options)] if variant_idx is not None else random.choice(options)
+	return resolve_phrase_for_gender(chosen, speaker_gender, listener_gender)
 
 
 def get_all_weather_desc_phrases() -> list[str]:
@@ -66,8 +67,9 @@ def get_all_weather_desc_phrases() -> list[str]:
 		if category == "default":
 			continue
 		for p in p_list:
-			if p not in res:
-				res.append(p)
+			for v in p.all_variants() if isinstance(p, GenderVariant) else (p,):
+				if v not in res:
+					res.append(v)
 	return res
 
 

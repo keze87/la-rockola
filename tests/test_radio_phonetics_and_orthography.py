@@ -92,7 +92,7 @@ def test_banks_orthography_clean_without_forced_enclitic_accents() -> None:
 	# 1. escrachádo -> escrachado en las dedicatorias y corpus de frases
 	from app.domain.radio.phrase_banks.listeners import DEDICATORIAS_OYENTES
 
-	listeners_text = " ".join(DEDICATORIAS_OYENTES)
+	listeners_text = " ".join(str(p) for p in DEDICATORIAS_OYENTES)
 	assert "escrachádo" not in listeners_text
 	assert "escrachado" in listeners_text
 

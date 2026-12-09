@@ -46,11 +46,14 @@ class TestRadioChismesSuite:
 
 	def test_01_banco_chismes_cantidad_minima_y_unicidad(self) -> None:
 		"""El banco de chismes debe contener al menos 20 frases únicas y sustanciosas."""
+		from app.domain.radio.voices import GenderVariant
+
 		assert len(CHISMES_CARPINCHOS) >= 20
 		assert len(set(CHISMES_CARPINCHOS)) == len(CHISMES_CARPINCHOS)
 		for frase in CHISMES_CARPINCHOS:
-			assert isinstance(frase, str)
-			assert len(frase.strip()) > 20
+			assert isinstance(frase, (str, GenderVariant))
+			for variant in frase.all_variants() if isinstance(frase, GenderVariant) else (frase,):
+				assert len(variant.strip()) > 20
 
 	def test_02_lead_ins_reacciones_y_outros_definidos(self) -> None:
 		"""Deben existir intros (lead-ins), reacciones de cabina y outros específicos para chismes."""
@@ -68,11 +71,14 @@ class TestRadioChismesSuite:
 
 	def test_03_integracion_en_carpincho_phrases_y_mapeo(self) -> None:
 		"""Todas las frases de chismes deben estar en CARPINCHO_PHRASES con categoría 'chismes'."""
+		from app.domain.radio.voices import GenderVariant
+
 		phrases_dict = {p.text: p.category for p in CARPINCHO_PHRASES}
 		for frase in CHISMES_CARPINCHOS:
 			assert frase in phrases_dict
 			assert phrases_dict[frase] == "chismes"
-			assert PHRASE_TO_CATEGORY.get(frase) == "chismes"
+			for variant in frase.all_variants() if isinstance(frase, GenderVariant) else (frase,):
+				assert PHRASE_TO_CATEGORY.get(variant) == "chismes"
 
 	def test_04_resolve_segment_category_explicit_and_heuristics(self) -> None:
 		"""resolve_segment_category debe reconocer 'chismes' tanto por mapeo directo como por tuplas y heurística."""
@@ -284,10 +290,10 @@ class TestRadioChismesSuite:
 		assert set(OUTROS_CHISMES).isdisjoint(set(OUTROS_NOVELA))
 
 		# Presencia de personajes ficticios en la novela no lineal
-		novela_texto = " ".join(NOVELA_VECINAL)
+		novela_texto = " ".join(str(f) for f in NOVELA_VECINAL)
 		for personaje in ("Anselmo", "Gladys", "Pocho", "Romina", "Rodolfo", "Walter"):
 			assert personaje in novela_texto
-			conteo = sum(1 for f in NOVELA_VECINAL if personaje in f)
+			conteo = sum(1 for f in NOVELA_VECINAL if personaje in str(f))
 			assert conteo >= 3, f"Personaje {personaje} debe aparecer en al menos 3 episodios"
 
 		# Resolución semántica: pertenencia directa y heurísticas
@@ -346,14 +352,16 @@ class TestRadioChismesSuite:
 
 		# 1. Frases principales de chismes y novela
 		for phrase in CHISMES_CARPINCHOS:
-			formatted = format_fortune_for_speech(phrase)
-			phonetic = apply_rioplatense_tts_phonetics(formatted)
-			assert phonetic in item_texts, f"Chisme faltante en preload: {phrase}"
+			for variant in expand_phrase_variants(phrase):
+				formatted = format_fortune_for_speech(variant)
+				phonetic = apply_rioplatense_tts_phonetics(formatted)
+				assert phonetic in item_texts, f"Chisme faltante en preload: {variant}"
 
 		for phrase in NOVELA_VECINAL:
-			formatted = format_fortune_for_speech(phrase)
-			phonetic = apply_rioplatense_tts_phonetics(formatted)
-			assert phonetic in item_texts, f"Novela faltante en preload: {phrase}"
+			for variant in expand_phrase_variants(phrase):
+				formatted = format_fortune_for_speech(variant)
+				phonetic = apply_rioplatense_tts_phonetics(formatted)
+				assert phonetic in item_texts, f"Novela faltante en preload: {variant}"
 
 		# 2. Lead-ins de chismes y novela
 		for lead in (*LEAD_INS_CHISMES, *LEAD_INS_NOVELA):

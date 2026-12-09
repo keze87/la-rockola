@@ -694,7 +694,7 @@ class TestRadioContextualAndCoherenceSuite:
 		from app.domain.radio.validation import validate_radio_banks
 
 		# 1. Avisos burocráticos y solemnes absurdos (deben existir al menos 4 avisos con tono normativo o municipal)
-		ads_text = " ".join(CARPINCHO_ADS + AVISOS_PARROQUIALES_Y_EXTRAVIOS).lower()
+		ads_text = " ".join(str(i) for i in (CARPINCHO_ADS + AVISOS_PARROQUIALES_Y_EXTRAVIOS)).lower()
 		bureaucratic_cues = ["resolución", "comunal", "edicto", "catastro", "concejo deliberante", "expediente"]
 		found_bureaucratic = sum(1 for cue in bureaucratic_cues if cue in ads_text)
 		assert found_bureaucratic >= 3, f"Faltan avisos burocráticos absurdos (encontrados: {found_bureaucratic})"
@@ -712,7 +712,7 @@ class TestRadioContextualAndCoherenceSuite:
 		assert found_surreal >= 3, f"Faltan transiciones secas o surrealistas en cabina (encontradas: {found_surreal})"
 
 		# 3. Personajes recurrentes del pueblo (Don Anselmo, Gladys, Cacho, Romualdo, Pocho)
-		narrative_text = " ".join(CHISMES_CARPINCHOS + NOVELA_VECINAL + DEDICATORIAS_OYENTES)
+		narrative_text = " ".join(str(i) for i in (CHISMES_CARPINCHOS + NOVELA_VECINAL + DEDICATORIAS_OYENTES))
 		assert "anselmo" in narrative_text.lower()
 		assert "gladys" in narrative_text.lower()
 		assert "cacho" in narrative_text.lower()
@@ -812,7 +812,9 @@ class TestRadioContextualAndCoherenceSuite:
 		for ctx in sample_contexts[::10]:
 			phrase, is_sys = select_radio_phrase(force_system_fortune=False, ctx=ctx)
 			assert is_sys is False
-			assert phrase.text and len(phrase.text) > 0
+			assert phrase.text
+			if not hasattr(phrase.text, "all_variants"):
+				assert len(phrase.text) > 0
 			assert phrase.category in [
 				"fortuna",
 				"aviso",

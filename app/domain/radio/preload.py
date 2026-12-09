@@ -75,9 +75,9 @@ def collect_preload_phrases() -> list[tuple[str, str]]:
 			items.append(("lead_in", variant))
 
 	for phrase in CARPINCHO_PHRASES:
-		speech_phrase = format_fortune_for_speech(phrase.text)
-		for variant in expand_phrase_variants(speech_phrase):
-			items.append((phrase.category, variant))
+		for variant in expand_phrase_variants(phrase.text):
+			speech_phrase = format_fortune_for_speech(variant)
+			items.append((phrase.category, speech_phrase))
 
 	outro_groups: list[tuple[str, Sequence[str]]] = [
 		("salida", RADIO_OUTROS),

@@ -4,7 +4,9 @@ Bancos de frases de la telenovela vecinal y radioteatro del pago chico.
 
 from __future__ import annotations
 
-NOVELA_VECINAL: tuple[str, ...] = (
+from app.domain.radio.voices import GenderVariant
+
+NOVELA_VECINAL: tuple[str | GenderVariant, ...] = (
 	"Dicen que Don Anselmo no le habla a Doña Gladys desde el baile de primavera del 98, pero todas las mañanas le compra el diario en el almacén y le deja vuelto de más a propósito.",
 	"El mecánico Pocho le cambió cuatro veces los amortiguadores al Renault 12 de Romina en un mes; el auto anda joya, pero el taller queda justo frente a la peluquería.",
 	"Doña Gladys instaló tres cámaras de seguridad en el almacén diciendo que es por prevención, pero una apunta directo a la puerta del taller de Pocho y la otra a la quinta de Anselmo.",
@@ -39,4 +41,27 @@ NOVELA_VECINAL: tuple[str, ...] = (
 	"Capítulo de la novela del pago: Don Anselmo encontró un sobre con perfume a violetas debajo de la puerta que iba dirigido al vecino, pero igual se sentó en la galería a redactar una respuesta formal de puño y letra.",
 	"En el episodio de hoy: Gladys citó a Romualdo en la curva de los sauces con un paquete de cartas viejas y una cuchara de albañil, exigiendo explicaciones que llevan veinte años de retraso.",
 	"Telenovela comunal: Cacho enfrentó al puestero por el paradero del poncho de vicuña, sin sospechar que el comisario jubilado lo estaba usando de felpudo en la comisaría vieja.",
+	"Capítulo de hoy en la novela del pago: Doña Gladys descubrió que alguien le devolvió la lata de cartas con las faltas de ortografía corregidas en rojo, y ya sospecha del profesor Rodolfo.",
+	"Pocho juró que no sabe nada de la lata de cartas, pero esta mañana apareció en el almacén con un ramo de flores del baldío y la cara colorada.",
+	"El Gordo Walter anunció que se presenta a presidente del club y ya mandó imprimir afiches, aunque todavía nadie sabe si el club tiene elecciones.",
+	"Romina le cortó el pelo gratis a Don Anselmo con una sola condición: que le cuente de una vez por qué dejó de hablarle a Doña Gladys en el baile del noventa y ocho.",
+	"Doña Gladys y Don Anselmo se cruzaron en la plaza, se saludaron con un movimiento mínimo de cabeza y después ambos juraron que no se habían visto. El pueblo entero tiene opinión.",
+	"El profesor Rodolfo dio una charla sobre la importancia de la sinceridad en la vida cotidiana y fue interrumpido por Romina, que le preguntó por la pensión de San Clemente del Tuyú.",
+	"En el capítulo de hoy: Cacho le pidió prestada la chata a Pocho para una mudanza y volvió con tres macetas ajenas y un loro que nadie sabe de dónde salió.",
+	"Romualdo y el comisario jubilado se juntaron a jugar a las damas y se pelearon por una jugada de hace veinte años. El tablero sigue en la misma posición, por las dudas.",
+	"La peluquería de Romina amaneció con un cartel nuevo que dice 'Prohibido hablar de herencias'. Don Anselmo se dio por aludido y se fue sin pagar el café.",
+	"Doña Gladys arregló la persiana del almacén sola, a martillazos, para no pedirle favores a Pocho. Pocho la miraba desde la vereda de enfrente con una caja de tornillos en la mano.",
+	"El Gordo Walter juró devolver la plata de la rifa del lechón, pero lo único que apareció en la puerta del club fue un lechón vivo, muy ofendido, con una cinta de campeón.",
+	"Telenovela del pago: Don Anselmo encontró en el buzón una invitación sin firma para el cumpleaños de Doña Gladys. Anda dando vueltas a la manzana desde las cinco, con un regalo envuelto en papel de diario.",
+	"Pocho le pidió a Romina que le corrija una carta de amor y, a la mitad del texto, ella notó que el nombre de la destinataria no figuraba en ninguna parte. Hay suspenso.",
+	GenderVariant(
+		ma="Capítulo de hoy: Pocho me juró que no está enamorado y yo, medio desconfiado, no le creo ni media palabra.",
+		fa="Capítulo de hoy: Pocho me juró que no está enamorado y yo, medio desconfiada, no le creo ni media palabra.",
+		aa="Capítulo de hoy: Pocho juró que no está enamorado y el pueblo, con sus dudas, no le cree ni media palabra.",
+	),
+	GenderVariant(
+		ma="Juro ser discreto como una tumba, pero Don Anselmo estuvo rondando el almacén con un ramo de flores y la cara de culpa.",
+		fa="Juro ser discreta como una tumba, pero Don Anselmo estuvo rondando el almacén con un ramo de flores y la cara de culpa.",
+		aa="Juro guardar el secreto como una tumba, pero Don Anselmo estuvo rondando el almacén con un ramo de flores y la cara de culpa.",
+	),
 )

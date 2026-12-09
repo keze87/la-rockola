@@ -1,0 +1,197 @@
+"""
+Pruebas TDD para la expansión de bancos de frases radiales, resolución de GenderVariant
+en bancos de contenido/clima y renderizado de placeholders en segmentos de radio.
+"""
+
+from __future__ import annotations
+
+import re
+from datetime import datetime
+
+from app.domain.radio.classification import (
+	CARPINCHO_PHRASES,
+	RadioPhrase,
+	resolve_segment_category,
+	resolve_segment_subcategory,
+)
+from app.domain.radio.context import build_radio_context
+from app.domain.radio.dialogue import build_radio_dialogue_plan
+from app.domain.radio.phrase_banks.advertisements import (
+	AVISOS_PARROQUIALES_Y_EXTRAVIOS,
+	CARPINCHO_ADS,
+)
+from app.domain.radio.phrase_banks.artists import OUTROS_BY_ARTIST
+from app.domain.radio.phrase_banks.fortunes import CARPINCHO_SABIDURIA
+from app.domain.radio.phrase_banks.gossip import CHISMES_CARPINCHOS
+from app.domain.radio.phrase_banks.listeners import (
+	ALERTAS_INCOMODIDAD_CRIOLLA,
+	DEDICATORIAS_OYENTES,
+	SEPARADORES_Y_SLOGANS,
+	TRANSITO_FLUVIAL_Y_CAMINOS,
+)
+from app.domain.radio.phrase_banks.soap_opera import NOVELA_VECINAL
+from app.domain.radio.phrase_banks.weather import (
+	RAIN_DESCRIPTIONS,
+	WEATHER_DESC_PHRASES,
+)
+from app.domain.radio.preload import collect_preload_phrases
+from app.domain.radio.templates import get_all_weather_desc_phrases, get_weather_desc_phrase
+from app.domain.radio.validation import validate_radio_banks
+from app.domain.radio.voices import VOICE_ELENA, VOICE_TOMAS, VOICE_VALENTINA, GenderVariant
+from app.infrastructure.weather.client import describir_lluvias, get_all_rain_descriptions
+
+
+def test_new_phrases_added_to_all_banks() -> None:
+	"""Verifica que todos los bancos incorporen las nuevas frases y variantes de género."""
+	assert len(AVISOS_PARROQUIALES_Y_EXTRAVIOS) >= 40
+	assert len(CARPINCHO_ADS) >= 90
+	assert len(CARPINCHO_SABIDURIA) >= 128
+	assert len(CHISMES_CARPINCHOS) >= 44
+	assert len(NOVELA_VECINAL) >= 49
+	assert len(TRANSITO_FLUVIAL_Y_CAMINOS) >= 34
+	assert len(ALERTAS_INCOMODIDAD_CRIOLLA) >= 39
+	assert len(SEPARADORES_Y_SLOGANS) >= 40
+	assert len(DEDICATORIAS_OYENTES) >= 42
+
+	for key in ((False, False), (True, False), (False, True), (True, True)):
+		assert len(RAIN_DESCRIPTIONS[key]) >= 10, f"Faltan frases en RAIN_DESCRIPTIONS[{key}]"
+
+	for cond, phrases in WEATHER_DESC_PHRASES.items():
+		assert len(phrases) >= 4, f"Faltan frases en WEATHER_DESC_PHRASES[{cond}]"
+
+	# Artistas principales tienen al menos 5 outros (3 originales + 2 nuevos)
+	for artist in ("epica", "charly garcia", "soda stereo", "gilda", "sandro", "shakira"):
+		assert len(OUTROS_BY_ARTIST[artist]) >= 5, f"Faltan outros para {artist}"
+
+
+def test_gender_variants_in_all_banks_are_well_formed_and_grammatical() -> None:
+	"""Verifica que todo GenderVariant tenga ramas distintas y sin errores gramaticales como 'media + adjetivo'."""
+	banks: list[tuple[str, tuple[str | GenderVariant, ...]]] = [
+		("AVISOS_PARROQUIALES_Y_EXTRAVIOS", AVISOS_PARROQUIALES_Y_EXTRAVIOS),
+		("CARPINCHO_ADS", CARPINCHO_ADS),
+		("CARPINCHO_SABIDURIA", CARPINCHO_SABIDURIA),
+		("CHISMES_CARPINCHOS", CHISMES_CARPINCHOS),
+		("NOVELA_VECINAL", NOVELA_VECINAL),
+		("TRANSITO_FLUVIAL_Y_CAMINOS", TRANSITO_FLUVIAL_Y_CAMINOS),
+		("ALERTAS_INCOMODIDAD_CRIOLLA", ALERTAS_INCOMODIDAD_CRIOLLA),
+		("SEPARADORES_Y_SLOGANS", SEPARADORES_Y_SLOGANS),
+		("DEDICATORIAS_OYENTES", DEDICATORIAS_OYENTES),
+		*((f"RAIN_DESCRIPTIONS_{k}", v) for k, v in RAIN_DESCRIPTIONS.items()),
+		*((f"WEATHER_DESC_PHRASES_{k}", v) for k, v in WEATHER_DESC_PHRASES.items()),
+		*((f"OUTROS_BY_ARTIST_{k}", v) for k, v in OUTROS_BY_ARTIST.items()),
+	]
+
+	bad_adverb_re = re.compile(r"\bmedia\s+(?:despistada|desconfiada|asustada|miedosa)\b", re.IGNORECASE)
+	found_gv_banks: set[str] = set()
+
+	for bank_name, bank in banks:
+		for item in bank:
+			if isinstance(item, GenderVariant):
+				found_gv_banks.add(bank_name)
+				matrix = {item.for_gender(s, l).strip() for s in ("m", "f") for l in ("m", "f")}
+				assert len(matrix) >= 2, f"{bank_name}: GenderVariant sin variación real: {item}"
+				for variant in item.all_variants():
+					assert not bad_adverb_re.search(variant), f"{bank_name}: error 'media + adj' en: {variant}"
+
+	assert "CARPINCHO_SABIDURIA" in found_gv_banks
+	assert "NOVELA_VECINAL" in found_gv_banks
+	assert "SEPARADORES_Y_SLOGANS" in found_gv_banks
+
+
+def test_dialogue_plan_resolves_gender_variant_and_placeholders_in_radio_phrase() -> None:
+	"""Verifica que build_radio_dialogue_plan resuelva GenderVariant y placeholders dentro de RadioPhrase."""
+	gv = GenderVariant(
+		mm="Hoy me levanté perezoso, {host}, pero {momento} se disfruta igual, compadre.",
+		mf="Hoy me levanté perezoso, {host}, pero {momento} se disfruta igual, comadre.",
+		fm="Hoy me levanté perezosa, {host}, pero {momento} se disfruta igual, compadre.",
+		ff="Hoy me levanté perezosa, {host}, pero {momento} se disfruta igual, comadre.",
+		ma="Hoy me levanté perezoso, pero {momento} se disfruta igual.",
+		fa="Hoy me levanté perezosa, pero {momento} se disfruta igual.",
+		aa="Hoy la fiaca ganó la partida, pero {momento} se disfruta igual.",
+	)
+	rp = RadioPhrase(gv, "fortuna", "fortuna_reflexiva")
+	ctx = build_radio_context(datetime(2026, 12, 9, 10, 0))
+
+	# En diálogo: host=Tomás ('m'), cohost=Valentina ('f') habla la fortuna mirando a Tomás ('m') -> 'fm'
+	plan_fm = build_radio_dialogue_plan(
+		fortuna=rp,
+		host_voice=VOICE_TOMAS,
+		cohost_voice=VOICE_VALENTINA,
+		dialogue_mode=True,
+		ctx=ctx,
+		block_order=("hora", "contenido"),
+	)
+	content_fm = next(t[0] for t in plan_fm if t[2] == "fortuna")
+	assert "perezosa" in content_fm
+	assert "compadre" in content_fm
+	assert "Tomás" in content_fm
+	assert "{" not in content_fm
+
+	# En solo: host=Elena ('f') habla la fortuna con oyente neutro ('a') -> 'fa'
+	plan_solo = build_radio_dialogue_plan(
+		fortuna=rp,
+		host_voice=VOICE_ELENA,
+		dialogue_mode=False,
+		ctx=ctx,
+		block_order=("hora", "contenido"),
+	)
+	content_solo = next(t[0] for t in plan_solo if t[2] == "fortuna")
+	assert "perezosa" in content_solo
+	assert "{" not in content_solo
+
+
+def test_weather_gender_variant_resolution_and_preload() -> None:
+	"""Verifica resolución de GenderVariant en clima y expansión completa para precarga."""
+	rain_all = get_all_rain_descriptions()
+	assert rain_all
+	assert all(isinstance(x, str) and "GenderVariant" not in x for x in rain_all)
+
+	desc_all = get_all_weather_desc_phrases()
+	assert desc_all
+	assert all(isinstance(x, str) and "GenderVariant" not in x for x in desc_all)
+
+	# Si existe GenderVariant en RAIN_DESCRIPTIONS[(False, False)], resolver por género debe devolver str
+	for idx, item in enumerate(RAIN_DESCRIPTIONS[(False, False)]):
+		if isinstance(item, GenderVariant):
+			m_res = describir_lluvias(False, False, variant_idx=idx, speaker_gender="f", listener_gender="m")
+			f_res = describir_lluvias(False, False, variant_idx=idx, speaker_gender="m", listener_gender="f")
+			assert isinstance(m_res, str)
+			assert isinstance(f_res, str)
+			assert m_res != f_res
+
+	for idx, item in enumerate(WEATHER_DESC_PHRASES["thunderstorm"]):
+		if isinstance(item, GenderVariant):
+			res_f = get_weather_desc_phrase(
+				code=200,
+				variant_idx=idx,
+				speaker_gender="f",
+				listener_gender="m",
+			)
+			res_m = get_weather_desc_phrase(
+				code=200,
+				variant_idx=idx,
+				speaker_gender="m",
+				listener_gender="f",
+			)
+			assert isinstance(res_f, str)
+			assert isinstance(res_m, str)
+			assert res_f != res_m
+
+
+def test_classification_preload_and_validation_with_gender_variants() -> None:
+	"""Verifica que clasificación, precarga y validación estática soporten GenderVariant sin errores."""
+	for rp in CARPINCHO_PHRASES:
+		cat = resolve_segment_category(rp)
+		subcat = resolve_segment_subcategory(rp, category=cat)
+		assert cat in {"fortuna", "aviso", "alerta_criolla", "oyentes", "chismes", "novela"}
+		assert subcat
+
+	preload_items = collect_preload_phrases()
+	assert preload_items
+	for _cat, txt in preload_items:
+		assert isinstance(txt, str)
+		assert "{" not in txt, f"Placeholder sin resolver en precarga: {txt}"
+		assert "GenderVariant" not in txt, f"GenderVariant sin expandir en precarga: {txt}"
+
+	issues = validate_radio_banks(strict=True)
+	assert issues == [], f"validate_radio_banks reportó errores: {issues}"

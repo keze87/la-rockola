@@ -4,7 +4,9 @@ Bancos de frases de chismes del humedal y radiopasillo de fauna ribereña.
 
 from __future__ import annotations
 
-CHISMES_CARPINCHOS: tuple[str, ...] = (
+from app.domain.radio.voices import GenderVariant
+
+CHISMES_CARPINCHOS: tuple[str | GenderVariant, ...] = (
 	"Los carpinchos de Nordelta no fueron a recuperar tierras: fueron porque el pasto sintético importado es más suave para rascarse el lomo en la siesta.",
 	"Bajo los pilotes del Delta hay un túnel subacuático que conecta directo con una sala de masajes clandestina atendida por nutrias.",
 	"Hacen como que mastican pasto todo el día, pero a la medianoche arman vaquita clandestina y le encargan empanadas fritas de carne cortada a cuchillo al carribar de la costa.",
@@ -34,4 +36,27 @@ CHISMES_CARPINCHOS: tuple[str, ...] = (
 	"Radio pasillo ribereño: Pocho el botero jura que vio al comisario jubilado sacando un sábalo de diez kilos con una caña mojarrera y sin ponerle carnada.",
 	"Radio pasillo ribereño: corre el rumor entre los boteros de que abajo del muelle viejo las nutrias armaron un club social clandestino con derecho de admisión, y rebotan sin piedad a cualquier perro de la orilla que no lleve corbata.",
 	"Se filtró en la despensa: La maestra de la escuela rural y el jefe de la estafeta postal se mandan recados doblados en forma de barquito de papel.",
+	"Radio pasillo ribereño: dicen que la señora del kiosco ya sabe quién se lleva todos los días el diario del vecino y lo devuelve con las palabras cruzadas resueltas.",
+	"Se filtró en la fila de la panadería: el cura nuevo juega al truco mejor de lo que admite y anda desafiando a escondidas a los muchachos de la cooperativa.",
+	"Chisme en la feria: aseguran que los dos puesteros de quesos que juran no hablarse se pasan recetas por debajo de la mesa y se ríen a escondidas.",
+	"Radio pasillo: el farmacéutico habría descubierto que la mitad del pueblo viene por pastillas para la tos solo para charlar un rato en el mostrador.",
+	"Se comenta en el muelle que el capitán de la lancha de las seis tiene una libreta secreta con los apodos de todos los pasajeros frecuentes. Nadie quiere ver qué dice el suyo.",
+	"Chisme de peluquería: la dueña del local guarda en un cuaderno con tapa de hule las fechas de cumpleaños de cada clienta, por si algún día necesita cobrar un favor.",
+	"Dicen en el almacén que las garzas del embarcadero conocen los horarios de la lancha mejor que los pasajeros, y por eso se acomodan siempre en la mejor baranda.",
+	"Se filtró desde el club de pesca: el trofeo al pez más grande del año en realidad es un sábalo que compraron en la pescadería de al lado.",
+	"Radio pasillo: el vecino del rancho azul lleva tres meses ensayando a escondidas una serenata y todavía no se decide a qué ventana cantarla.",
+	"Chisme de la cooperadora: la torta que ganó el concurso de postres llevaba un ingrediente que su autora juró no revelar, pero algunos sospechan que viene en una caja de mezcla.",
+	"Se rumorea que las nutrias de la dársena hacen reuniones nocturnas en el casco del barco abandonado y votan quién se queda con el mejor pedazo de pan que dejan los turistas.",
+	"Radio pasillo ribereño: la profesora de guitarra del centro cultural cuenta que tiene un alumno con oído absoluto que se niega a tocar delante de nadie por pura timidez.",
+	"Chisme fresco: el panadero se levanta a las tres y dice que es por la masa, pero algunos aseguran que lo hace para escuchar su programa favorito sin que nadie lo moleste.",
+	GenderVariant(
+		ma="Dicen que don Fermín compró un telescopio para mirar estrellas, pero yo, curioso como soy, sospecho que apunta a la ventana de la panadera.",
+		fa="Dicen que don Fermín compró un telescopio para mirar estrellas, pero yo, curiosa como soy, sospecho que apunta a la ventana de la panadera.",
+		aa="Dicen que don Fermín compró un telescopio para mirar estrellas, pero la curiosidad me dice que apunta a la ventana de la panadera.",
+	),
+	GenderVariant(
+		ma="Me contaron en la feria, y no quiero ser chismoso, que el intendente ensaya pasos de tango a escondidas en su garaje.",
+		fa="Me contaron en la feria, y no quiero ser chismosa, que el intendente ensaya pasos de tango a escondidas en su garaje.",
+		aa="Me contaron en la feria, y que quede entre nosotros, que el intendente ensaya pasos de tango a escondidas en su garaje.",
+	),
 )

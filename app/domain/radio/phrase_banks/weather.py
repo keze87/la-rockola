@@ -4,6 +4,8 @@ Bancos de frases y clasificaciones meteorológicas para el pronóstico radial.
 
 from __future__ import annotations
 
+from app.domain.radio.voices import GenderVariant
+
 DEFAULT_WEATHER_LOCATION: str = "San Miguel de Tucumán"
 WEATHER_RAIN_THRESHOLD: int = 50
 
@@ -23,7 +25,7 @@ PRECIPITATING_CATEGORIES: frozenset[str] = frozenset(
 	}
 )
 
-RAIN_DESCRIPTIONS: dict[tuple[bool, bool], tuple[str, ...]] = {
+RAIN_DESCRIPTIONS: dict[tuple[bool, bool], tuple[str | GenderVariant, ...]] = {
 	(False, False): (
 		"De lluvias ni hablemos: cero precipitaciones en el horizonte, ideal para unos buenos mates.",
 		"Sin lluvias a la vista: no hay agua que amenace la jornada en la orilla.",
@@ -31,6 +33,16 @@ RAIN_DESCRIPTIONS: dict[tuple[bool, bool], tuple[str, ...]] = {
 		"Olvidate del paraguas: el agua no dice presente y zafamos del chaparrón.",
 		"El tiempo nos acompaña sin lluvias a la vista: jornada tranquila para relajarse y meter buena música.",
 		"Sin una gota a la vista: tiempo seco en la zona para andar tranquilos en la barranca.",
+		"Pronóstico sin sorpresas: ni hoy ni mañana se asoma una gota. Aprovechen para tender la ropa y pasear sin apuro.",
+		"El cielo se porta bien dos días seguidos: sin lluvia en el radar y con ganas de salir a caminar.",
+		"Dejá el impermeable en el ropero: el agua se tomó vacaciones y no vuelve hasta pasado mañana.",
+		"Panorama seco de punta a punta: ni nubes cargadas ni amenazas de chaparrón. Un lujo para las salidas al aire libre.",
+		"Cero probabilidad de lluvia para hoy y para mañana: ideal para asado afuera, picadito y tarde larga de mate.",
+		GenderVariant(
+			am="Sin lluvia a la vista, compadre: aprovechá el día, que el mate ya está listo.",
+			af="Sin lluvia a la vista, comadre: aprovechá el día, que el mate ya está listo.",
+			aa="Sin lluvia a la vista: aprovechá el día, que el mate ya está listo.",
+		),
 	),
 	(True, False): (
 		"Atenti que hoy se esperan lluvias y chaparrones, pero mañana ya zafamos y mejora la cosa.",
@@ -39,6 +51,16 @@ RAIN_DESCRIPTIONS: dict[tuple[bool, bool], tuple[str, ...]] = {
 		"Hoy nos toca chaparrón para regar los pastizales, pero mañana ya volvemos a secarnos al solcito.",
 		"Atenti con los charcos hoy que viene con agua, pero mañana ya zafamos y sale el sol.",
 		"Lluvias intermitentes para la jornada de hoy, pero mañana ya afloja y se compone el tiempo.",
+		"Hoy se larga el agua y toca resguardarse, pero para mañana el pronóstico promete un día mucho más amable.",
+		"Se viene un día mojado, con lluvia en distintos momentos. Eso sí, mañana se despeja el cielo y vuelve el sol.",
+		"Hoy llueve y hay que andar con cuidado en las calles, pero mañana ya se seca todo y volvemos a la normalidad.",
+		"Atención con el agua de hoy: hay chaparrones en camino. La buena noticia es que mañana no se espera ni una gota.",
+		"Día de lluvia para quedarse adentro con un buen disco, porque mañana mejora el tiempo y se puede salir tranquilo.",
+		GenderVariant(
+			am="Hoy llueve, compadre, así que a quedarse con las medias secas puestas; mañana mejora el panorama.",
+			af="Hoy llueve, comadre, así que a quedarse con las medias secas puestas; mañana mejora el panorama.",
+			aa="Hoy llueve, así que a quedarse con las medias secas puestas; mañana mejora el panorama.",
+		),
 	),
 	(False, True): (
 		"Hoy zafamos del agua, pero andá aprontando el paraguas porque mañana se vienen las lluvias.",
@@ -47,6 +69,16 @@ RAIN_DESCRIPTIONS: dict[tuple[bool, bool], tuple[str, ...]] = {
 		"Hoy disfrutamos sin lluvia, pero andá teniendo a mano las botas que mañana se larga con ganas.",
 		"Hoy zafamos de diez, pero guardá la ropa seca que mañana la lluvia no perdona.",
 		"El cielo aguanta por hoy, pero mañana preparate para los chaparrones en la laguna.",
+		"Hoy el cielo da una tregua y no llueve, pero mañana el agua vuelve con fuerza. Aprovechen para hacer los mandados.",
+		"Jornada sin lluvia por ahora, aunque el pronóstico avisa que mañana se pone feo. Conviene dejar todo resuelto hoy.",
+		"Hoy se puede salir sin paraguas, pero mañana sí o sí hay que llevarlo: se vienen las precipitaciones.",
+		"Por hoy el cielo aguanta sin agua, pero para mañana se esperan chaparrones. Mejor ir ordenando los planes.",
+		"Tiempo seco por hoy, ideal para hacer todo lo pendiente, porque mañana la lluvia pide pista.",
+		GenderVariant(
+			am="Hoy el cielo da tregua, compadre, pero mañana vuelve el agua: conviene dejar el paraguas junto a la puerta.",
+			af="Hoy el cielo da tregua, comadre, pero mañana vuelve el agua: conviene dejar el paraguas junto a la puerta.",
+			aa="Hoy el cielo da tregua, pero mañana vuelve el agua: conviene dejar el paraguas junto a la puerta.",
+		),
 	),
 	(True, True): (
 		"Se vienen lluvias tanto para hoy como para mañana, ¡clima soñado para andar chapoteando en el agua!",
@@ -55,13 +87,23 @@ RAIN_DESCRIPTIONS: dict[tuple[bool, bool], tuple[str, ...]] = {
 		"Jornadas pasadas por agua hoy y mañana, ¡el bañado está de fiesta con tanta lluvia!",
 		"Paraguas fijo para hoy y mañana: el agua no nos da tregua pero le ponemos onda con buena cumbia.",
 		"Mucha agua en el radar para hoy y para mañana: ¡lindo temporal para quedarse al reparo escuchando música!",
+		"Dos días seguidos de lluvia en el pronóstico: hoy y mañana el paraguas no se despega de la mano.",
+		"El agua se instala y no piensa irse pronto: llueve hoy y vuelve a llover mañana. Se recomienda calzado impermeable.",
+		"Lluvia sin pausa hoy y también mañana. Los charcos van a dar pelea y las calles de tierra se ponen difíciles.",
+		"Jornadas grises y con agua por delante: hoy llueve, mañana también, y la música es el mejor refugio posible.",
+		"Dos días de precipitaciones en el radar: buen momento para el guiso, la manta y la radio prendida.",
+		GenderVariant(
+			am="Llueve hoy y mañana, compadre: ideal para prepararse con manta, mate y radio prendida.",
+			af="Llueve hoy y mañana, comadre: ideal para prepararse con manta, mate y radio prendida.",
+			aa="Llueve hoy y mañana: ideal para prepararse con manta, mate y radio prendida.",
+		),
 	),
 }
 
-RAIN_NO_RAIN: tuple[str, ...] = RAIN_DESCRIPTIONS[(False, False)]
-RAIN_TODAY_ONLY: tuple[str, ...] = RAIN_DESCRIPTIONS[(True, False)]
-RAIN_TOMORROW_ONLY: tuple[str, ...] = RAIN_DESCRIPTIONS[(False, True)]
-RAIN_BOTH_DAYS: tuple[str, ...] = RAIN_DESCRIPTIONS[(True, True)]
+RAIN_NO_RAIN: tuple[str | GenderVariant, ...] = RAIN_DESCRIPTIONS[(False, False)]
+RAIN_TODAY_ONLY: tuple[str | GenderVariant, ...] = RAIN_DESCRIPTIONS[(True, False)]
+RAIN_TOMORROW_ONLY: tuple[str | GenderVariant, ...] = RAIN_DESCRIPTIONS[(False, True)]
+RAIN_BOTH_DAYS: tuple[str | GenderVariant, ...] = RAIN_DESCRIPTIONS[(True, True)]
 
 # ---------------------------------------------------------------------------
 # Frases descriptivas del estado del cielo y tiempo según weatherDesc de wttr.in
@@ -320,7 +362,7 @@ WEATHER_DESC_TO_CATEGORY: dict[str, str] = {
 	"tormenta de arena": "smoke_dust",
 }
 
-WEATHER_DESC_PHRASES: dict[str, tuple[str, ...]] = {
+WEATHER_DESC_PHRASES: dict[str, tuple[str | GenderVariant, ...]] = {
 	"sunny": (
 		"Cielo completamente despejado y sol a pleno para secarse el lomo en la orilla.",
 		"Sol radiante de punta a punta, ni una sola nube en el horizonte.",
@@ -328,6 +370,14 @@ WEATHER_DESC_PHRASES: dict[str, tuple[str, ...]] = {
 		"Sol brillante en todo el bañado, ideal para tirarse a la sombra de un ceibo.",
 		"Cielo abierto y despejado con un sol que te templa el alma.",
 		"Cielo azul impecable, una postal perfecta sobre el río.",
+		"Sol pleno y cielo azul sin una sola nube, un día de esos que dan ganas de sentarse afuera con la radio.",
+		"Día luminoso de punta a punta, con el sol pegando parejo sobre el agua y el pasto.",
+		"Cielo despejado y luz dorada sobre la costa: tarde ideal para mate, pesca y charla larga.",
+		GenderVariant(
+			am="Solazo sobre toda la zona, compadre. Conviene salir con la gorra puesta y el mate en la mano.",
+			af="Solazo sobre toda la zona, comadre. Conviene salir con la gorra puesta y el mate en la mano.",
+			aa="Solazo sobre toda la zona. Conviene salir con la gorra puesta y el mate en la mano.",
+		),
 	),
 	"partly_cloudy": (
 		"Cielo parcialmente nublado, con el sol jugando a las escondidas entre las nubes.",
@@ -336,6 +386,9 @@ WEATHER_DESC_PHRASES: dict[str, tuple[str, ...]] = {
 		"Parcialmente nublado sobre la laguna, ni muy tapado ni a pleno rayo.",
 		"Nubes dispersas que van y vienen pero dejan pasar una linda claridad.",
 		"Sol y nubes repartiéndose el cielo, tarde templada en el humedal.",
+		"Nubes sueltas que van y vienen dejando pasar rayos de sol, un cielo cambiante sobre el río.",
+		"Mitad sol, mitad nube: el cielo juega a las escondidas y la tarde se pone de buen humor.",
+		"Cielo con claros y nubes dispersas, de esos días en los que el sol sale y se esconde cada cinco minutos.",
 	),
 	"cloudy": (
 		"Cielo nublado y grisáceo sobre la cuenca, tarde tranquila con la radio sonando.",
@@ -344,6 +397,9 @@ WEATHER_DESC_PHRASES: dict[str, tuple[str, ...]] = {
 		"Nubes bajas tapando el cielo, lindo día para quedarse al reparo escuchando música.",
 		"Cielo bien gris y nublado en los bañados, pinta para meter tortas fritas.",
 		"Nubes copando la parada por acá, tarde fresca y nublada.",
+		"Cielo nublado y sin apuro, con una luz suave que le baja el brillo a todo el paisaje.",
+		"Nubes que cubren buena parte del cielo y dejan una tarde gris perla sobre el río.",
+		"Día entoldado y calmo: el sol asoma de vez en cuando, pero hoy manda la nube.",
 	),
 	"overcast": (
 		"Cielo encapotado y cerrado de par en par, no pasa ni un rayo de sol.",
@@ -352,6 +408,9 @@ WEATHER_DESC_PHRASES: dict[str, tuple[str, ...]] = {
 		"Cielo tapado hasta el cogote, el sol bien guardado tras las nubes.",
 		"Manta gris pesada cubriendo todo el horizonte isleño.",
 		"Cielo cerrado y encapotado, clima ideal para matear sin apuro.",
+		"Cielo totalmente cubierto, un techo gris parejo que no deja pasar el sol ni por casualidad.",
+		"Nubosidad cerrada de horizonte a horizonte, jornada de luz opaca y sensación de siesta anticipada.",
+		"El cielo se puso de un solo gris y no hay indicios de que vaya a cambiar de opinión pronto.",
 	),
 	"mist": (
 		"Bruma flotando sobre el agua que le da un toque misterioso a la orilla.",
@@ -360,6 +419,9 @@ WEATHER_DESC_PHRASES: dict[str, tuple[str, ...]] = {
 		"Vapor y bruma levantándose del río, paisaje típico de bañado.",
 		"Neblina suavecita acariciando los pastizales de la laguna.",
 		"Bruma baja que borra el horizonte del arroyo.",
+		"Bruma suave levantándose del agua al ritmo de la mañana, con el paisaje apenas dibujado.",
+		"Neblina liviana sobre los campos y el río, que le da a todo un aspecto de pintura difuminada.",
+		"Aire húmedo y brumoso que borra los contornos de la costa y se pega en las pestañas.",
 	),
 	"fog": (
 		"Bancos de niebla espesa sobre el humedal, no se ve ni la proa de la canoa.",
@@ -368,6 +430,9 @@ WEATHER_DESC_PHRASES: dict[str, tuple[str, ...]] = {
 		"Niebla tupida cubriendo el arroyo, la laguna parece un fantasma.",
 		"Visibilidad reducida por niebla cerrada en la zona, calma total en el río.",
 		"Cerrada niebla en la barranca, el agua y el cielo parecen la misma cosa.",
+		"Niebla densa sobre toda la zona, con visibilidad muy reducida: conduzcan o naveguen con cuidado.",
+		"Se cerró la niebla y el paisaje desapareció: apenas se distinguen las luces a pocos metros.",
+		"Espesa niebla pegada al suelo y al agua, un clima silencioso donde todo suena más cerca.",
 	),
 	"drizzle": (
 		"Una garúa finita que moja despacito pero constante sobre el rancho.",
@@ -376,6 +441,9 @@ WEATHER_DESC_PHRASES: dict[str, tuple[str, ...]] = {
 		"Llovizna mansa refrescando los juncos de la orilla.",
 		"Gota a gota cae una garúa serena con olorcito a tierra mojada.",
 		"Llovizna ligera y pareja, el bañado respira verde y fresco.",
+		"Garúa fina y persistente que no hace ruido pero va mojando todo sin que te des cuenta.",
+		"Llovizna mansa sobre la costa, de esas que se sienten más en la cara que en el paraguas.",
+		"Una garúa tenue envuelve la zona, ideal para quedarse adentro con una infusión caliente.",
 	),
 	"freezing_drizzle": (
 		"Llovizna helada cayendo en la zona, un fresquete que te parte los huesos.",
@@ -384,6 +452,9 @@ WEATHER_DESC_PHRASES: dict[str, tuple[str, ...]] = {
 		"Llovizna con frío polar, ¡un invierno crudo en el bañado!",
 		"Gotas heladas que escarchan la costa, el mate es obligatorio para no congelarse.",
 		"Llovizna bajo cero congelando los pajonales, clima áspero en la ribera.",
+		"Llovizna helada que se congela al contacto con las superficies frías: ojo con el suelo resbaladizo.",
+		"Garúa a bajo cero que cubre de una capa de hielo veredas y ramas. Mucho cuidado al caminar.",
+		"Gotas finísimas y heladas cayendo sobre el pueblo, con peligro de placas de hielo en los caminos.",
 	),
 	"light_rain": (
 		"Lluvia ligera y chaparrones suaves regando todo el pajonal.",
@@ -392,6 +463,9 @@ WEATHER_DESC_PHRASES: dict[str, tuple[str, ...]] = {
 		"Agua tranquila que cae del cielo, una lluvia suavecita para poner pausa y escuchar música.",
 		"Lluvia dispersa por la zona, nada que asuste pero refresca lindo.",
 		"Gotas suaves salpicando el río, lindo compás para acompañar la radio.",
+		"Lluvia ligera y pareja que moja sin apuro, con el sonido justo para acompañar una buena canción.",
+		"Chaparrón suave sobre la zona, una lluvia de esas que no molestan y refrescan todo.",
+		"Gotas livianas cayendo desde un cielo gris claro, ideal para mirar por la ventana con un mate.",
 	),
 	"moderate_rain": (
 		"Lluvia moderada y constante cayendo sobre todo el humedal.",
@@ -400,6 +474,9 @@ WEATHER_DESC_PHRASES: dict[str, tuple[str, ...]] = {
 		"Chubascos intermitentes pero con buen ritmo, tarde mojada en la ribera.",
 		"Lluvia firme sobre el pastizal, a disfrutar del sonido del agua contra el techo.",
 		"Lluvia con ganas pero sin apuro, el arroyo va sumando caudal.",
+		"Lluvia constante y de buen tamaño que va llenando zanjas y charcos por todo el pueblo.",
+		"Agua pareja sobre el territorio, sin tregua pero sin furia, una jornada para quedarse al reparo.",
+		"Lluvia sostenida que golpea las chapas con ritmo firme y no parece tener apuro en irse.",
 	),
 	"heavy_rain": (
 		"Se vino la lluvia con ganas: agua fuerte azotando la laguna.",
@@ -408,6 +485,9 @@ WEATHER_DESC_PHRASES: dict[str, tuple[str, ...]] = {
 		"Lluvia pesada y constante sobre la ribera, el río crece y la música acompaña.",
 		"Lluvia fuerte y tupida, ¡afuera el barro es una fiesta!",
 		"Aguacero bravo sobre los bañados, el agua corre que da calambre.",
+		"Aguacero intenso con lluvia que cae a cántaros: calles anegadas y mucha precaución en los caminos.",
+		"Se descargó con todo: lluvia torrencial que levanta agua en cada calle y en cada zanjón.",
+		"Lluvia muy fuerte sobre la zona, con riesgo de anegamientos en los lugares bajos. Evitá salir si no es necesario.",
 	),
 	"thunderstorm": (
 		"Tormenta eléctrica con truenos retumbando en el bañado y relámpagos a lo lejos.",
@@ -416,6 +496,14 @@ WEATHER_DESC_PHRASES: dict[str, tuple[str, ...]] = {
 		"Temporal con aparato eléctrico y truenos sonando fuerte en todo el humedal.",
 		"Tormenta eléctrica en la zona, puro espectáculo de luces y agua en la cuenca.",
 		"Truenos retumbando en la barranca y chaparrones eléctricos, ¡la tormenta se hace sentir!",
+		"Tormenta con truenos y relámpagos iluminando el cielo, con ráfagas y lluvia intensa. Conviene desenchufar lo importante.",
+		"El cielo se enojó en serio: truenos que sacuden las ventanas y rayos que dibujan el horizonte.",
+		"Tormenta eléctrica sobre el río y la costa. Mejor no andar en lancha ni al descampado hasta que pase.",
+		GenderVariant(
+			ma="Tormenta eléctrica en la zona: yo, medio asustado con tanto trueno, ya desenchufé todo menos la radio.",
+			fa="Tormenta eléctrica en la zona: yo, medio asustada con tanto trueno, ya desenchufé todo menos la radio.",
+			aa="Tormenta eléctrica en la zona: con tanto trueno, lo mejor es desenchufar todo menos la radio.",
+		),
 	),
 	"snow": (
 		"Cae nieve sobre la zona, una postal blanca impensada para los carpinchos.",
@@ -424,6 +512,9 @@ WEATHER_DESC_PHRASES: dict[str, tuple[str, ...]] = {
 		"Cielo blanco y nieve cubriendo la orilla, ¡para tomar chocolate caliente con tortas fritas!",
 		"Nieve cayendo mansa en el bañado, un paisaje de película para disfrutar abrigado.",
 		"Copos de nieve flotando sobre el río helado, postal insólita en la laguna.",
+		"Nieve cayendo sin ruido y cubriendo techos, caminos y árboles con un manto blanco poco habitual.",
+		"Copos grandes bajando despacio sobre el paisaje, una escena que nadie por acá se esperaba.",
+		"Nevada tranquila que silencia el ambiente y convierte la zona en una postal de invierno.",
 	),
 	"sleet": (
 		"Aguanieve helada cayendo del cielo, ¡un frío que te congela hasta las orejas!",
@@ -432,6 +523,9 @@ WEATHER_DESC_PHRASES: dict[str, tuple[str, ...]] = {
 		"Aguanieve picando en el agua, los carpinchos pegaditos para darse calor.",
 		"Hielo fino y agua helada cayendo de golpe, ¡abríguense bien los que anden afuera!",
 		"Aguanieve persistente en la zona, el río parece escarchado.",
+		"Aguanieve fría y pesada que moja y congela a la vez: la sensación térmica se siente en los huesos.",
+		"Mezcla de lluvia y hielo cayendo sobre el pueblo, con veredas resbalosas y mucho cuidado al caminar.",
+		"Aguanieve persistente con viento helado, un clima de esos que piden abrigo y paciencia.",
 	),
 	"blizzard": (
 		"Ventisca brava con viento helado y nieve volando por todos lados.",
@@ -440,6 +534,9 @@ WEATHER_DESC_PHRASES: dict[str, tuple[str, ...]] = {
 		"Viento blanco azotando la orilla, a quedarse bien quietos en la cueva.",
 		"Ventisca polar en el humedal, el viento silba entre las tacuaras.",
 		"Tormenta de viento y nieve cerrada, las patas bajo techo hasta que aclare.",
+		"Ventisca fuerte con nieve en remolino y visibilidad casi nula. A resguardarse hasta que amaine.",
+		"Viento blanco y ráfagas heladas que arrastran nieve en todas direcciones: no es día para salir.",
+		"Temporal de nieve y viento con condiciones muy duras en rutas y caminos. Evitá viajar si podés.",
 	),
 	"hail": (
 		"Chubascos de granizo y gránulos de hielo repiqueteando en las chapas.",
@@ -448,6 +545,9 @@ WEATHER_DESC_PHRASES: dict[str, tuple[str, ...]] = {
 		"Piedra y granizo salpicando el bañado, ¡cuidado con la cabeza y los techos!",
 		"Granizo sobre el río, el agua salpica como si hirviera.",
 		"Piedra fina cayendo en el rancho, ¡a esperar que pase con unos buenos mates!",
+		"Granizo golpeando techos y vehículos con fuerza: cubrir lo que se pueda y ponerse a resguardo.",
+		"Piedra cayendo del cielo en tramos cortos pero intensos. Hay que proteger autos, plantas y cabezas.",
+		"Granizada sobre la zona que sacude las chapas y blanquea el suelo por unos minutos.",
 	),
 	"snow_thunder": (
 		"Tormenta con truenos y nevada intensa, un fenómeno de locos en la laguna.",
@@ -456,6 +556,9 @@ WEATHER_DESC_PHRASES: dict[str, tuple[str, ...]] = {
 		"Nevada con rayos y truenos, ¡la naturaleza haciendo de las suyas en el bañado!",
 		"Nieve y relámpagos cruzando el cielo gris, postal invernal única.",
 		"Truenos en plena nevada, a resguardarse y disfrutar el calor del fogón.",
+		"Nieve y truenos al mismo tiempo, un fenómeno raro que ilumina el cielo blanco con destellos.",
+		"Nevada con descargas eléctricas, una escena de las que se recuerdan toda la vida y que conviene mirar desde adentro.",
+		"El cielo mezcla copos y relámpagos en una combinación poco frecuente. Mucha precaución en exteriores.",
 	),
 	"wind_squalls": (
 		"Rachas de viento fuerte sacudiendo los sauces de la ribera.",
@@ -464,6 +567,9 @@ WEATHER_DESC_PHRASES: dict[str, tuple[str, ...]] = {
 		"Ráfagas intensas silbando entre los juncales, el río se pone picado.",
 		"Viento fuerte barriendo la cuenca, ¡cuidado con las ramas secas!",
 		"Viento arremolinado en la barranca, la sudestada se hace sentir.",
+		"Ráfagas fuertes y repentinas que sacuden árboles, carteles y todo lo que no esté bien amarrado.",
+		"Viento racheado que levanta olas en el río y tira abajo las ramas más débiles. Cuidado en el agua.",
+		"Soplan vientos intensos con golpes bruscos: aseguren toldos, macetas y cualquier cosa que pueda volar.",
 	),
 	"smoke_dust": (
 		"Ambiente turbio con humo y visibilidad reducida sobre la cuenca.",
@@ -472,6 +578,9 @@ WEATHER_DESC_PHRASES: dict[str, tuple[str, ...]] = {
 		"Cielo opaco por humo y polvillo, a quedarse al reparo con la radio prendida.",
 		"Visibilidad baja por polvo y calina en el ambiente, tarde pesada en la isla.",
 		"Polvareda levantada por el viento seco, el horizonte se ve borroso.",
+		"Aire turbio con partículas en suspensión: conviene reducir el esfuerzo al aire libre y cuidar la respiración.",
+		"Humo y polvo flotando en el ambiente, con un cielo opaco y un sol que apenas se distingue.",
+		"Atmósfera cargada de polvillo, visibilidad reducida y sensación de aire seco en la garganta.",
 	),
 	# Cielo despejado cuando no hay sol (noche y madrugada): wttr.in lo reporta como "Clear" igual que de día
 	"clear_night": (
@@ -481,6 +590,9 @@ WEATHER_DESC_PHRASES: dict[str, tuple[str, ...]] = {
 		"Despejado total sobre los bañados, de esos cielos que dan ganas de escuchar música a la intemperie.",
 		"Cielo claro y sin nubes, el río refleja las estrellas como un espejo.",
 		"Ni una nube en el horizonte, postal perfecta de humedal bajo las estrellas.",
+		"Noche despejada con miles de estrellas visibles, ideal para mirar el cielo y escuchar música bajita.",
+		"Cielo limpio y luna a la vista, una noche tranquila de esas que invitan a la charla en la vereda.",
+		"Sin una nube sobre el horizonte, noche clara con el cielo lleno de luces lejanas.",
 	),
 	"default": (
 		"Tiempo característico de humedal en la zona, ideal para acompañar con buena música.",
@@ -489,5 +601,17 @@ WEATHER_DESC_PHRASES: dict[str, tuple[str, ...]] = {
 		"Clima isleño de pura cepa, perfecto para relajarse y meter play.",
 		"Panorama ribereño inmejorable, la tranquilidad del agua nos acompaña.",
 		"Condiciones ideales para bajar un cambio y dejarse llevar por el ritmo.",
+		"El clima va cambiando a su ritmo y la radio sigue acompañando con buena música.",
+		"Cielo con carácter propio hoy: lo mejor es disfrutar del momento con una buena canción de fondo.",
+		"Un día más con el tiempo haciendo de las suyas, y nosotros acá, bien acompañados con los temas que más gustan.",
+		GenderVariant(
+			mm="El cielo anda raro hoy y yo, abrigado por las dudas, sigo acá con la música, compadre.",
+			mf="El cielo anda raro hoy y yo, abrigado por las dudas, sigo acá con la música, comadre.",
+			fm="El cielo anda raro hoy y yo, abrigada por las dudas, sigo acá con la música, compadre.",
+			ff="El cielo anda raro hoy y yo, abrigada por las dudas, sigo acá con la música, comadre.",
+			ma="El cielo anda raro hoy y yo, abrigado por las dudas, sigo acá con la música.",
+			fa="El cielo anda raro hoy y yo, abrigada por las dudas, sigo acá con la música.",
+			aa="El cielo anda raro hoy, así que conviene abrigarse por las dudas y seguir acá con la música.",
+		),
 	),
 }
