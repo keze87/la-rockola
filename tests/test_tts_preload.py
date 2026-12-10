@@ -285,7 +285,8 @@ def test_lifespan_starts_tts_preload_with_unmetered_wifi_on_android(
 
 	assert len(captured) == 1
 	assert captured[0]["require_unmetered_wifi"] is True
-	assert captured[0]["max_mb"] == 333.0
+	assert captured[0]["max_mb"] == 512.0
+	assert captured[0]["max_entries"] >= 25000
 
 
 def test_tts_preload_endpoint_returns_zero_when_db_missing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -359,3 +360,132 @@ def test_should_run_startup_tts_preload_respects_disable_env(monkeypatch: pytest
 
 	monkeypatch.setenv("ROCKOLA_DISABLE_TTS_PRELOAD", "1")
 	assert should_run_startup_tts_preload() is False
+
+
+def test_collect_preload_entries_filters_unreachable_voice_and_low_hit_artist_outros() -> None:
+	"""collect_preload_entries evita combinaciones imposibles por voz/género/host y excluye salida_artista por defecto."""
+	from app.domain.radio.preload import collect_preload_entries
+	from app.domain.radio.voices import VOICE_ELENA, VOICE_TOMAS
+
+	core_entries = collect_preload_entries(include_artist_outros=False)
+	assert core_entries
+	categories = {c for c, _, _ in core_entries}
+	assert "salida_artista" not in categories
+	assert {"intro", "hora", "pase", "reaccion", "fortuna", "salida"}.issubset(categories)
+
+	# Ninguna voz femenina debe recibir la rama masculina, ni Tomás la femenina
+	for cat, voice, text in core_entries:
+		if cat == "intro":
+			if voice == VOICE_TOMAS:
+				assert "Soy Elena" not in text
+				assert "Soy Valentina" not in text
+				assert "Soy María" not in text
+			if voice == VOICE_ELENA:
+				assert "Soy Tomás" not in text
+		if cat == "pase" and voice == VOICE_TOMAS:
+			assert "Tomás?" not in text and "Tomás," not in text
+
+	# Con include_artist_outros=True se agregan al final solo variantes alcanzables
+	with_artists = collect_preload_entries(include_artist_outros=True)
+	assert len(with_artists) > len(core_entries)
+	assert with_artists[0][0] != "salida_artista"
+	assert with_artists[-1][0] == "salida_artista"
+
+
+def test_resolve_tts_cache_db_path_maps_rockola_db_to_sibling_tts_cache_db(tmp_path: Path) -> None:
+	"""RadioService pasando rockola.db debe leer y escribir sobre el mismo tts_cache.db hermano."""
+	from app.infrastructure.media.tts_cache import resolve_tts_cache_db_path
+
+	app_db = tmp_path / "rockola.db"
+	resolved = resolve_tts_cache_db_path(app_db)
+	assert resolved == tmp_path / "tts_cache.db"
+
+	custom_db = tmp_path / "custom_test.db"
+	assert resolve_tts_cache_db_path(custom_db) == custom_db
+
+
+def test_prune_tts_cache_db_protects_reused_entries_and_has_expanded_capacity(tmp_path: Path) -> None:
+	"""La poda prioriza borrar 1-use y salida_artista antes que frases reutilizadas, con tope >= 25000."""
+	import inspect
+	import time
+
+	from app.infrastructure.media.tts_cache import (
+		DEFAULT_TTS_CACHE_MAX_ENTRIES,
+		DEFAULT_TTS_CACHE_MAX_MB_DESKTOP,
+		prune_tts_cache_db,
+	)
+
+	assert DEFAULT_TTS_CACHE_MAX_ENTRIES >= 25000
+	assert DEFAULT_TTS_CACHE_MAX_MB_DESKTOP >= 1024.0
+	assert inspect.signature(prune_tts_cache_db).parameters["max_entries"].default == DEFAULT_TTS_CACHE_MAX_ENTRIES
+
+	db_path = tmp_path / "tts_cache.db"
+	init_tts_cache_db(db_path)
+	now = time.time()
+	with sqlite3.connect(db_path) as conn:
+		rows = [
+			# Frase muy reutilizada aunque sea la más vieja en timestamp
+			(
+				get_cache_key("intro", "es-AR-TomasNeural", "Hola frecuente"),
+				"intro",
+				"es-AR-TomasNeural",
+				"Hola frecuente",
+				b"A" * 600,
+				1.0,
+				now - 500,
+				now - 500,
+				8,
+			),
+			# Frase especulativa de salida_artista con 1 solo uso y más reciente
+			(
+				get_cache_key("salida_artista", "es-AR-TomasNeural", "Artista raro"),
+				"salida_artista",
+				"es-AR-TomasNeural",
+				"Artista raro",
+				b"B" * 600,
+				1.0,
+				now - 10,
+				now - 10,
+				1,
+			),
+		]
+		conn.executemany(
+			"INSERT INTO tts_cache (cache_key, category, voice, text, audio_blob, duration, created_at, last_used, use_count) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+			rows,
+		)
+		conn.commit()
+
+	deleted = prune_tts_cache_db(max_entries=1, db_path=db_path)
+	assert deleted == 1
+	with sqlite3.connect(db_path) as conn:
+		remaining = [r[0] for r in conn.execute("SELECT text FROM tts_cache").fetchall()]
+	assert remaining == ["Hola frecuente"]
+
+
+def test_purge_unreachable_tts_cache_removes_dead_preloads_but_keeps_dynamic_entries(tmp_path: Path) -> None:
+	"""purge_unreachable_tts_cache borra combinaciones imposibles/obsoletas y conserva clima y entradas vivas."""
+	from app.infrastructure.media.tts_cache import purge_unreachable_tts_cache
+
+	db_path = tmp_path / "tts_cache.db"
+	init_tts_cache_db(db_path)
+
+	live_key = get_cache_key("intro", "es-AR-TomasNeural", "Hola vivo.")
+	dead_key = get_cache_key("intro", "es-AR-ElenaNeural", "Soy Tomás en cabina.")
+	clima_key = get_cache_key("clima", "es-AR-ElenaNeural", "Veinte grados ahora.")
+
+	with sqlite3.connect(db_path) as conn:
+		conn.executemany(
+			"INSERT INTO tts_cache (cache_key, category, voice, text, audio_blob, duration, created_at, last_used, use_count) VALUES (?, ?, ?, ?, ?, 1.0, 100.0, 100.0, 1)",
+			[
+				(live_key, "intro", "es-AR-TomasNeural", "Hola vivo.", b"L"),
+				(dead_key, "intro", "es-AR-ElenaNeural", "Soy Tomás en cabina.", b"D"),
+				(clima_key, "clima", "es-AR-ElenaNeural", "Veinte grados ahora.", b"C"),
+			],
+		)
+		conn.commit()
+
+	purged = purge_unreachable_tts_cache({live_key}, db_path=db_path)
+	assert purged == 1
+	with sqlite3.connect(db_path) as conn:
+		keys = {r[0] for r in conn.execute("SELECT cache_key FROM tts_cache").fetchall()}
+	assert keys == {live_key, clima_key}
