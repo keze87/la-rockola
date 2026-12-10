@@ -69,11 +69,13 @@ def test_normalize_artist_key_and_lookup() -> None:
 	for skipped in ("Desconocido", "Artista Inventado XYZ"):
 		assert get_outros_for_artist(skipped) == ()
 
-	# Artistas en inglés ahora tienen banco con referencias culturales sin pronunciar su nombre literal en inglés
+	# Artistas en inglés ahora tienen banco y cuando se nombran se fonetizan automáticamente para el TTS
+	from app.domain.radio.linguistics import apply_rioplatense_tts_phonetics
+
 	for english_artist in ("Nightwish", "Evanescence", "The Beatles", "AC/DC", "Queen"):
 		outros = get_outros_for_artist(english_artist, speaker_gender="m", listener_gender="a")
 		assert len(outros) >= 3
-		assert all(english_artist.lower() not in o.lower() for o in outros)
+		assert all(english_artist.lower() not in apply_rioplatense_tts_phonetics(o).lower() for o in outros)
 
 
 def test_artist_outros_active_in_continue_and_dj_mode() -> None:

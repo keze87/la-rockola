@@ -308,3 +308,11 @@ def test_host_nicknames_and_personal_artist_stories_are_reachable_and_gender_saf
 	assert not any("abrazado a desconocidos" in txt for txt in artist_elena)
 	assert not any("sonriendo solo" in txt for txt in artist_elena)
 	assert not any("modo serio de locutor." in txt for txt in artist_elena)
+
+	# Bandas en inglés también deben poder nombrarse directo en OUTROS_BY_ARTIST (el TTS usa fonética)
+	assert any("AC/DC" in str(o) for o in OUTROS_BY_ARTIST["ac dc"])
+	assert any("Bad Bunny" in str(o) for o in OUTROS_BY_ARTIST["bad bunny"])
+	assert any("Guns" in str(o) for o in OUTROS_BY_ARTIST["guns n roses"])
+	assert any("Queen" in str(o) for o in OUTROS_BY_ARTIST["queen"])
+	assert any("Pink Floyd" in str(o) for o in OUTROS_BY_ARTIST["pink floyd"])
+	assert any("The Beatles" in str(o) for o in OUTROS_BY_ARTIST["the beatles"])

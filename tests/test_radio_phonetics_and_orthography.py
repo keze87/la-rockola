@@ -211,3 +211,28 @@ def test_preload_tts_cache_applies_voseo_phonetics() -> None:
 	assert not any(re.search(r"\bcebate\b", intro) for intro in intros), (
 		"No debe haber 'cebate' sin acentuar en las intros precargadas"
 	)
+
+
+def test_artist_names_tts_phonetics_and_subtitle_cleanup() -> None:
+	"""Nombres de bandas en inglés y siglas deben fonetizarse para TTS y conservar ortografía en subtítulos."""
+	from app.domain.radio.linguistics import clean_subtitle_text
+
+	cases = {
+		"Se viene AC/DC al palo": "Se viene Eisi Disi al palo",
+		"Suena Bad Bunny en la pista": "Suena Bad Bani en la pista",
+		"Arrancan los Guns a puro rock": "Arrancan los Gans a puro rock",
+		"Lo mejor de Guns N' Roses": "Lo mejor de Gans en Rousis",
+		"Clásico inmortal de Queen": "Clásico inmortal de Cuín",
+		"Viaje cósmico con Pink Floyd": "Viaje cósmico con Pink Floid",
+		"Los cuatro de The Beatles": "Los cuatro de Los Bitels",
+		"Baila Michael Jackson en el dial": "Baila Maikel Yákson en el dial",
+		"Cascos de Daft Punk en cabina": "Cascos de Daft Pank en cabina",
+		"Sube la temperatura con Rihanna": "Sube la temperatura con Riana",
+		"Voz enorme de Adele": "Voz enorme de Adél",
+		"Puro RKT hasta el amanecer": "Puro Erre Ka Te hasta el amanecer",
+	}
+
+	for original, expected in cases.items():
+		spoken = apply_rioplatense_tts_phonetics(original)
+		assert spoken == expected, f"Fonética inesperada para {original!r}: {spoken!r}"
+		assert clean_subtitle_text(spoken) == original, f"clean_subtitle_text no restauró {original!r}"

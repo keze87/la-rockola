@@ -1064,6 +1064,7 @@ OUTROS_BY_ARTIST: dict[str, tuple[str | GenderVariant, ...]] = {
 		"¡Sube la tensión hasta que estallen los vidrios! Tormenta sinfónica llegada desde Finlandia con coros operísticos que te erizan cada centímetro de piel.",
 		"¡Agarrate de la silla que saltan todos los fusibles! Metal sinfónico nórdico sin freno ni anestesia.",
 		"Me sé de memoria hasta los coros en latín de esta banda finlandesa; si me dejan, armo ópera en la cabina.",
+		"Cuando suena Nightwish en la cabina, subo el volumen como si estuviéramos en plena ópera nórdica.",
 	),
 	"evanescence": (
 		"Piano melancólico, guitarras oscuras y una de las voces más potentes del rock gótico de los dos mil. ¡Mandale play!",
@@ -1077,6 +1078,7 @@ OUTROS_BY_ARTIST: dict[str, tuple[str | GenderVariant, ...]] = {
 		"¡Alta tensión emocional y oscuridad que quema! Guitarras densas y cuerdas desgarradoras de principios de siglo.",
 		"Dramatismo al rojo vivo y rock oscuro de los dos mil que todavía arde como una cicatriz fresca.",
 		"Confesión de los dos mil: tuve mi etapa oscura encerrado en la pieza gritando estos temas con todo el drama posible.",
+		"Puro rock gótico de los dos mil: suena Evanescence en La Rockola. ¡Mandale play!",
 	),
 	"the beatles": (
 		"Nos ponemos de pie en la cabina porque suenan los cuatro fabulosos de Liverpool en La Rockola. ¡Subile!",
@@ -1097,6 +1099,7 @@ OUTROS_BY_ARTIST: dict[str, tuple[str | GenderVariant, ...]] = {
 		"Sin ellos el rock no tendría alma ni voltaje: acomodá el mate que suenan los cuatro de Liverpool.",
 		"Canciones que enamoraron a medio planeta y siguen vibrando con la misma magia en cada cuerda.",
 		"Si algún día me preguntan por qué me dediqué a pasar música, les pongo a los cuatro de Liverpool y listo.",
+		"Subile al mate que en La Rockola suenan The Beatles, historia viva del rock.",
 	),
 	"arch enemy": (
 		"¡Agarrate de la reposera! Llega el metal melódico sueco con guitarras filosas y una voz que ruge como tormenta.",
@@ -1123,6 +1126,7 @@ OUTROS_BY_ARTIST: dict[str, tuple[str | GenderVariant, ...]] = {
 		"Guitarras enchufadas directo a un rayo: puro hard rock australiano de estadio para sacudir hasta los cimientos.",
 		"Sin vueltas, sin freno y con la batería golpeando el pecho como un martillo: ¡subile al máximo!",
 		"Tengo multa pendiente por manejar demasiado rápido cada vez que suenan estos gigantes australianos.",
+		"¡Agarrate fuerte porque entra AC/DC a romper los parlantes de La Rockola!",
 	),
 	"black eyed peas": (
 		"¡A prender la pista de la orilla! Llega el grupo californiano que mezcló hip hop, pop y fiesta electrónica para todo el mundo.",
@@ -1146,6 +1150,7 @@ OUTROS_BY_ARTIST: dict[str, tuple[str | GenderVariant, ...]] = {
 		"Seducción pop y estribillos adictivos que prenden fuego la pista al instante.",
 		"¡Escándalo pop, sudor de madrugada y provocación sin anestesia al palo! Suena la princesa que rompió todas las reglas.",
 		"No me pidan seriedad cuando suena la Princesa del Pop de los dos mil: yo la canto a los gritos y con orgullo.",
+		"No hay pista que se resista cuando suena Britney Spears al palo.",
 	),
 	"lady gaga": (
 		"¡Pop teatral, pianos brillantes y pura extravagancia neoyorquina en La Rockola! Mandale play.",
@@ -1158,6 +1163,7 @@ OUTROS_BY_ARTIST: dict[str, tuple[str | GenderVariant, ...]] = {
 		"Garganta poderosa, provocación y ritmo de boliche encendido para cantar a los gritos.",
 		"Garganta poderosa, deseo sin filtro y ritmo de madrugada para cantar a los gritos.",
 		"Si me invitan a una fiesta y no suena esta diva neoyorquina, me vuelvo a la cabina.",
+		"¡Se prende la consola con todo el brillo teatral de Lady Gaga!",
 	),
 	"queen": (
 		"¡Llega la realeza del rock británico a La Rockola! Afiná la garganta porque esto es puro himno de estadio.",
@@ -1174,6 +1180,7 @@ OUTROS_BY_ARTIST: dict[str, tuple[str | GenderVariant, ...]] = {
 		"De Londres al mundo con el voltaje al máximo: suena la corona absoluta del rock inglés.",
 		"Himnos que te erizan la piel entera y hacen cantar a generaciones juntas a todo pulmón.",
 		"Con esta banda británica me caso, me divorcio y me vuelvo a casar: no hay nada más grande sobre un escenario.",
+		"¡Silencio en la cabina y arriba el volumen porque suena Queen en La Rockola!",
 	),
 	"lily allen": (
 		"Pop británico con ironía filosa, sonrisa pícara y estribillo pegadizo: lo que suena ahora es puro encanto londinense.",
@@ -1224,6 +1231,7 @@ OUTROS_BY_ARTIST: dict[str, tuple[str | GenderVariant, ...]] = {
 		"¡Sudor de verano, guitarras filosas y groove elástico que te mueve la cintura solo! Subile al máximo.",
 		"Desde las calles soleadas de California entra una descarga de rock y funk sin freno.",
 		"Ritmo salvaje y actitud rockera para golpear el piso con el pie hasta gastarlo.",
+		"¡Bajo al palo y puro funk californiano con Red Hot Chili Peppers!",
 	),
 	"rihanna": (
 		"¡Desde Barbados para dominar todas las pistas del mundo! Subile al parlante que llega puro magnetismo pop.",
@@ -1240,6 +1248,7 @@ OUTROS_BY_ARTIST: dict[str, tuple[str | GenderVariant, ...]] = {
 			fa="Mi novio sabe que cuando suena esta estrella de Barbados me cambia la mirada al toque.",
 			aa="Cuando suena esta estrella de Barbados en el estudio, hasta el mate sabe distinto.",
 		),
+		"Sube la temperatura de la cabina apenas entra Rihanna en el dial.",
 	),
 	"calvin harris": (
 		"¡Electrónica escocesa de alto brillo para encender el dial! Subile al volumen en La Rockola.",
@@ -1261,6 +1270,7 @@ OUTROS_BY_ARTIST: dict[str, tuple[str | GenderVariant, ...]] = {
 		"Actitud rebelde, solos incendiarios y agudos imposibles: pura dinamita de Los Ángeles.",
 		"Sudor, cuero y rock pesado de leyenda sacudiendo los parlantes.",
 		"Me dejé el pelo largo un verano entero por culpa de esta banda californiana; mi vieja todavía se ríe de las fotos.",
+		"¡Agarrate que entran los Guns con toda la furia de Guns N' Roses en La Rockola!",
 	),
 	"michael jackson": (
 		"¡Paso lunar en la cabina porque suena el Rey del Pop en La Rockola! Subile al parlante y mandale play.",
@@ -1277,6 +1287,7 @@ OUTROS_BY_ARTIST: dict[str, tuple[str | GenderVariant, ...]] = {
 		"Nadie en la historia bailó ni cantó con semejante fuego: disfrutemos al Rey del Pop.",
 		"Perfección rítmica, seducción y pura historia musical en el aire.",
 		"Una vez intenté el paso lunar en el pasillo de la radio con medias puestas y terminé en el piso, pero con dignidad.",
+		"¡Nadie se queda sentado cuando suena Michael Jackson en La Rockola!",
 	),
 	"within temptation": (
 		"Metal sinfónico llegado desde los Países Bajos, con voz cristalina y guitarras poderosas: ¡mandale play!",
@@ -1380,6 +1391,7 @@ OUTROS_BY_ARTIST: dict[str, tuple[str | GenderVariant, ...]] = {
 		"Desde París directo a la pista nocturna: pura seducción electrónica con corazón.",
 		"Dos robots franceses subiendo los amperes de toda la cabina.",
 		"Mi sueño frustrado es transmitir un programa entero con casco de robot en homenaje a este dúo francés.",
+		"¡Cascos puestos y luces al máximo que entra Daft Punk a la consola!",
 	),
 	"foo fighters": (
 		"¡Rock alternativo de estadio y guitarras al frente! Llega la banda nacida de las cenizas del grunge.",
@@ -1563,6 +1575,7 @@ OUTROS_BY_ARTIST: dict[str, tuple[str | GenderVariant, ...]] = {
 		"Desde Londres a corazón abierto, suena una de las voces más conmovedoras de nuestro tiempo.",
 		"Bajamos el volumen de la charla porque esta balada se escucha con el alma en la mano.",
 		"Cada vez que suena esta voz británica me dan ganas de escribirle a alguien que ya bloqueé hace tres años.",
+		"Bajamos las luces del estudio para escuchar la garganta gigante de Adele.",
 	),
 	"amy winehouse": (
 		"¡Soul británico con olor a jazz, vinilo y verdad cruda! Llega una voz irrepetible a La Rockola.",
@@ -1600,6 +1613,7 @@ OUTROS_BY_ARTIST: dict[str, tuple[str | GenderVariant, ...]] = {
 			fa="Mi novio se hacía el duro con el Conejo Malo hasta que lo enganché bailándolo en la cocina.",
 			aa="Todos nos hacemos los serios hasta que cae el bajo del Conejo Malo y terminamos perreando.",
 		),
+		"¡Subile a los graves que entra Bad Bunny a prender fuego La Rockola!",
 	),
 	"billie eilish": (
 		"¡Susurros oscuros, bajos profundos y pop alternativo que hipnotiza! Subile al parlante en La Rockola.",
@@ -1789,6 +1803,7 @@ OUTROS_BY_ARTIST: dict[str, tuple[str | GenderVariant, ...]] = {
 		),
 		"Atmósferas hipnóticas y música que te eriza cada centímetro de piel.",
 		"Si me encuentran mirando el techo sin hablar durante diez minutos, no llamen al médico: puse a los genios del lado oscuro de la luna.",
+		"Viaje sin escalas y auriculares al palo: suena Pink Floyd en La Rockola.",
 	),
 	"robbie williams": (
 		"¡Carisma inglés, picardía y pop rock de estadio! Llega el gran showman británico a La Rockola.",
@@ -2309,6 +2324,7 @@ OUTROS_BY_ARTIST: dict[str, tuple[str | GenderVariant, ...]] = {
 		"¡La Bichota sin censura tomando la consola al palo! Subile que hoy se perrea con ganas y sin arrepentimiento.",
 		"Fuego colombiano, cadera suelta y actitud indomable: cuando canta la Bichota sube la temperatura de golpe.",
 		"Cuando suena la Bichota en la cabina, mi autoestima sube tres pisos de golpe.",
+		"¡Puro fuego colombiano en el dial porque suena Karol G!",
 	),
 	"kool the gang": (
 		"¡Vientos brillantes, funk alegre y celebración setentosa! Subile al parlante en La Rockola.",
