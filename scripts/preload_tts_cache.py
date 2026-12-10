@@ -16,7 +16,7 @@ from pathlib import Path
 # Añadir directorio raíz al sys.path para importar el paquete app
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from app.domain.radio.preload import collect_preload_phrases, run_tts_preload
+from app.domain.radio.preload import collect_preload_entries, collect_preload_phrases, run_tts_preload
 from app.domain.radio.voices import (
 	VOICE_ELENA,
 	VOICE_MARIA,
@@ -24,7 +24,11 @@ from app.domain.radio.voices import (
 	VOICE_VALENTINA,
 	VOICES,
 )
-from app.infrastructure.media.tts_cache import init_tts_cache_db
+from app.infrastructure.media.tts_cache import (
+	DEFAULT_TTS_CACHE_MAX_ENTRIES,
+	DEFAULT_TTS_CACHE_MAX_MB_DESKTOP,
+	init_tts_cache_db,
+)
 
 logging.basicConfig(
 	level=logging.INFO,
@@ -34,8 +38,10 @@ logging.basicConfig(
 logger = logging.getLogger("rockola.preload")
 
 
-def collect_phrases() -> list[tuple[str, str]]:
+def collect_phrases(include_artist_outros: bool = False) -> list[tuple[str, str]]:
 	"""Recolecta todas las frases activas a precargar (alias compatible para CLI y tests)."""
+	if include_artist_outros:
+		return [(cat, txt) for cat, _, txt in collect_preload_entries(include_artist_outros=True)]
 	return collect_preload_phrases()
 
 
@@ -45,8 +51,9 @@ async def run_preload(
 	delay: float = 0.25,
 	max_retries: int = 3,
 	db_path: Path | None = None,
-	max_entries: int = 9000,
-	max_mb: float | None = 333.0,
+	max_entries: int = DEFAULT_TTS_CACHE_MAX_ENTRIES,
+	max_mb: float | None = DEFAULT_TTS_CACHE_MAX_MB_DESKTOP,
+	include_artist_outros: bool = False,
 ) -> None:
 	"""Orquesta la precarga CLI delegando en run_tts_preload y mostrando resumen en consola."""
 	target_db = init_tts_cache_db(db_path)
@@ -62,6 +69,7 @@ async def run_preload(
 		db_path=target_db,
 		max_entries=max_entries,
 		max_mb=resolved_max_mb,
+		include_artist_outros=include_artist_outros,
 		quiet=False,
 	)
 
@@ -119,14 +127,19 @@ def main() -> None:
 	parser.add_argument(
 		"--max-entries",
 		type=int,
-		default=9000,
-		help="Capacidad máxima de la base de datos tts_cache.db (default: 9000).",
+		default=DEFAULT_TTS_CACHE_MAX_ENTRIES,
+		help=f"Capacidad máxima de la base de datos tts_cache.db (default: {DEFAULT_TTS_CACHE_MAX_ENTRIES}).",
 	)
 	parser.add_argument(
 		"--max-mb",
 		type=float,
-		default=333.0,
-		help="Tamaño máximo en MB de la caché TTS (default: 333.0; <= 0 sin límite).",
+		default=DEFAULT_TTS_CACHE_MAX_MB_DESKTOP,
+		help=f"Tamaño máximo en MB de la caché TTS (default: {DEFAULT_TTS_CACHE_MAX_MB_DESKTOP}; <= 0 sin límite).",
+	)
+	parser.add_argument(
+		"--include-artists",
+		action="store_true",
+		help="Incluye salidas específicas por artista (baja tasa de acierto; desactivado por defecto).",
 	)
 
 	args = parser.parse_args()
@@ -165,6 +178,7 @@ def main() -> None:
 			db_path=target_db_path,
 			max_entries=args.max_entries,
 			max_mb=args.max_mb,
+			include_artist_outros=args.include_artists,
 		)
 	)
 

@@ -39,6 +39,11 @@ from app.infrastructure.binaries import ytdlp as ytdlp_installer
 from app.infrastructure.binaries.manager import find_binary
 from app.infrastructure.db.connection import backup_db, get_default_db_path
 from app.infrastructure.db.migrations import apply_migrations
+from app.infrastructure.media.tts_cache import (
+	DEFAULT_TTS_CACHE_MAX_ENTRIES,
+	DEFAULT_TTS_CACHE_MAX_MB_ANDROID,
+	DEFAULT_TTS_CACHE_MAX_MB_DESKTOP,
+)
 
 logger = logging.getLogger("RockolaCarpincho")
 
@@ -165,7 +170,8 @@ async def lifespan(app: FastAPI):
 			run_tts_preload(
 				concurrency=1,
 				delay=0.5,
-				max_mb=333.0,
+				max_entries=DEFAULT_TTS_CACHE_MAX_ENTRIES,
+				max_mb=DEFAULT_TTS_CACHE_MAX_MB_ANDROID if android_mode else DEFAULT_TTS_CACHE_MAX_MB_DESKTOP,
 				require_unmetered_wifi=android_mode,
 				quiet=True,
 			)

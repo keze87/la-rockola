@@ -37,6 +37,24 @@ _DUMMY_MP3_DATA: bytes = (
 
 ALLOW_TEST_DUMMY_AUDIO: bool = False
 _TIME_SENSITIVE_CATEGORIES = frozenset({"hora", "minuto", "clima"})
+DEFAULT_TTS_CACHE_MAX_ENTRIES: int = 25000
+DEFAULT_TTS_CACHE_MAX_MB_DESKTOP: float = 1024.0
+DEFAULT_TTS_CACHE_MAX_MB_ANDROID: float = 512.0
+
+
+def resolve_tts_cache_db_path(db_path: Path | str | None = None) -> Path:
+	"""
+	Resuelve la ruta efectiva de la base SQLite de caché TTS.
+	Cuando un servicio pasa la base principal ``rockola.db``, la redirige al archivo hermano
+	``tts_cache.db`` para evitar cachés divididas entre precarga y reproducción.
+	"""
+	if not db_path:
+		return get_carpincho_data_dir() / "tts_cache.db"
+	candidate = Path(db_path)
+	if candidate.name == "rockola.db":
+		return candidate.with_name("tts_cache.db")
+	return candidate
+
 
 edge_tts: Any = None
 HAS_EDGE_TTS: bool = importlib.util.find_spec("edge_tts") is not None
@@ -84,7 +102,7 @@ def estimate_mp3_duration(data: bytes) -> float | None:
 
 def init_tts_cache_db(db_path: Path | str | None = None) -> Path:
 	"""Inicializa la base de datos SQLite para la caché de audios de TTS."""
-	target_path = Path(db_path) if db_path else (get_carpincho_data_dir() / "tts_cache.db")
+	target_path = resolve_tts_cache_db_path(db_path)
 	target_path.parent.mkdir(parents=True, exist_ok=True)
 	with contextlib.closing(sqlite3.connect(target_path, timeout=5.0)) as conn:
 		conn.execute(
@@ -134,7 +152,7 @@ def get_cached_audio(
 		if (not voice and not text and len(category_or_key) == 64)
 		else get_cache_key(category_or_key, voice, text)
 	)
-	target_path = Path(db_path) if db_path else (get_carpincho_data_dir() / "tts_cache.db")
+	target_path = resolve_tts_cache_db_path(db_path)
 	if not target_path.exists():
 		return None
 	try:
@@ -161,7 +179,7 @@ def get_cached_audio_fallback(
 	db_path: Path | str | None = None,
 ) -> tuple[bytes, str] | None:
 	"""Recupera y rota un segmento de audio MP3 de la misma categoría desde SQLite (audio, texto)."""
-	target_path = Path(db_path) if db_path else (get_carpincho_data_dir() / "tts_cache.db")
+	target_path = resolve_tts_cache_db_path(db_path)
 	if not target_path.exists():
 		return None
 	try:
@@ -255,15 +273,26 @@ def save_cached_audio(
 
 
 def prune_tts_cache_db(
-	max_entries: int = 9000,
+	max_entries: int = DEFAULT_TTS_CACHE_MAX_ENTRIES,
 	max_age_days: float = 1800.0,
 	max_mb: float | None = None,
 	db_path: Path | str | None = None,
 ) -> int:
-	"""Poda entradas obsoletas o excedentes (por cantidad y tamaño en MB) de la caché SQLite de TTS."""
-	target_path = Path(db_path) if db_path else (get_carpincho_data_dir() / "tts_cache.db")
+	"""
+	Poda entradas obsoletas o excedentes (por cantidad y tamaño en MB) de la caché SQLite de TTS.
+	Protege las frases efectivamente reutilizadas (``use_count > 1``) y prioriza descartar
+	salidas especulativas por artista (``salida_artista``) antes que segmentos centrales.
+	"""
+	target_path = resolve_tts_cache_db_path(db_path)
 	if not target_path.exists():
 		return 0
+
+	eviction_order = """
+		CASE WHEN use_count > 1 THEN 1 ELSE 0 END ASC,
+		CASE WHEN category = 'salida_artista' THEN 0 ELSE 1 END ASC,
+		last_used ASC,
+		use_count ASC
+	"""
 
 	deleted_count = 0
 	try:
@@ -279,11 +308,11 @@ def prune_tts_cache_db(
 			if total_entries > max_entries:
 				excess = total_entries - max_entries
 				cur.execute(
-					"""
+					f"""
 					DELETE FROM tts_cache
 					WHERE cache_key IN (
 						SELECT cache_key FROM tts_cache
-						ORDER BY last_used ASC
+						ORDER BY {eviction_order}
 						LIMIT ?
 					)
 					""",
@@ -297,7 +326,7 @@ def prune_tts_cache_db(
 				total_bytes = int((cur.fetchone() or (0,))[0] or 0)
 				if total_bytes > max_bytes:
 					rows = cur.execute(
-						"SELECT cache_key, LENGTH(audio_blob) FROM tts_cache ORDER BY last_used ASC"
+						f"SELECT cache_key, LENGTH(audio_blob) FROM tts_cache ORDER BY {eviction_order}"
 					).fetchall()
 					keys_to_delete: list[str] = []
 					remaining_bytes = total_bytes
@@ -320,9 +349,51 @@ def prune_tts_cache_db(
 	return deleted_count
 
 
+def purge_unreachable_tts_cache(
+	reachable_keys: set[str],
+	valid_artist_keys: set[str] | None = None,
+	db_path: Path | str | None = None,
+) -> int:
+	"""
+	Elimina entradas de precarga inalcanzables (combinaciones imposibles de voz/género/host
+	o frases retiradas del catálogo). Preserva los segmentos dependientes del momento
+	(``clima``, ``minuto``) y las salidas de artista válidas si se indica su conjunto.
+	"""
+	target_path = resolve_tts_cache_db_path(db_path)
+	if not target_path.exists():
+		return 0
+
+	deleted_count = 0
+	try:
+		with contextlib.closing(sqlite3.connect(target_path, timeout=5.0)) as conn:
+			cur = conn.cursor()
+			rows = cur.execute("SELECT cache_key, category FROM tts_cache").fetchall()
+			to_delete: list[tuple[str]] = []
+			for cache_key, category in rows:
+				if category in ("clima", "minuto"):
+					continue
+				if category == "salida_artista":
+					if valid_artist_keys is not None and cache_key not in valid_artist_keys:
+						to_delete.append((cache_key,))
+					continue
+				if cache_key not in reachable_keys:
+					to_delete.append((cache_key,))
+
+			if to_delete:
+				cur.executemany("DELETE FROM tts_cache WHERE cache_key = ?", to_delete)
+				deleted_count = len(to_delete)
+				conn.commit()
+				conn.execute("VACUUM")
+				conn.commit()
+	except Exception as e:
+		logger.warning(f"Error depurando entradas inalcanzables en caché TTS ({target_path}): {e}")
+
+	return deleted_count
+
+
 def get_tts_cache_stats(limit: int = 10, db_path: Path | str | None = None) -> dict[str, Any]:
 	"""Devuelve la cantidad total de audios TTS cacheados, su peso y los últimos generados."""
-	target_path = Path(db_path) if db_path else (get_carpincho_data_dir() / "tts_cache.db")
+	target_path = resolve_tts_cache_db_path(db_path)
 	safe_limit = max(0, min(50, int(limit)))
 	empty_result: dict[str, Any] = {"total": 0, "total_bytes": 0, "recent": []}
 	if not target_path.exists():

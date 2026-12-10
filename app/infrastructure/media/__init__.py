@@ -16,16 +16,25 @@ from app.infrastructure.media.mixer import (
 	mix_announcement_with_bg_track,
 )
 from app.infrastructure.media.tts_cache import (
+	DEFAULT_TTS_CACHE_MAX_ENTRIES,
+	DEFAULT_TTS_CACHE_MAX_MB_ANDROID,
+	DEFAULT_TTS_CACHE_MAX_MB_DESKTOP,
+	HAS_EDGE_TTS,
 	get_cache_key,
 	get_cached_audio,
 	get_cached_audio_by_category,
 	init_tts_cache_db,
 	prune_tts_cache_db,
+	purge_unreachable_tts_cache,
+	resolve_tts_cache_db_path,
 	save_cached_audio,
 	synthesize_segment,
 )
 
 __all__ = [
+	"DEFAULT_TTS_CACHE_MAX_ENTRIES",
+	"DEFAULT_TTS_CACHE_MAX_MB_ANDROID",
+	"DEFAULT_TTS_CACHE_MAX_MB_DESKTOP",
 	"HAS_EDGE_TTS",
 	"build_lrc_content",
 	"build_srt_content",
@@ -43,6 +52,8 @@ __all__ = [
 	"is_valid_mp3_stream",
 	"mix_announcement_with_bg_track",
 	"prune_tts_cache_db",
+	"purge_unreachable_tts_cache",
+	"resolve_tts_cache_db_path",
 	"save_cached_audio",
 	"synthesize_segment",
 ]
