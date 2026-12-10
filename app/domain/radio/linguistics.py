@@ -1041,16 +1041,65 @@ def _restore_voseo_accent(match: re.Match) -> str:
 	return f"{root[:-1]}{unaccented}{pron}"
 
 
+_TTS_PHONETIC_REPLACEMENTS: tuple[tuple[str, str], ...] = (
+	("2Pac", "Tupac"),
+	("ABBA", "Ába"),
+	("AC/DC", "Eisi Disi"),
+	("Adele", "Adél"),
+	("Bad Bunny", "Bad Bani"),
+	("Bee Gees", "Bi Yis"),
+	("Britney Spears", "Brítni Spirs"),
+	("Daft Punk", "Daft Pank"),
+	("Depeche Mode", "Depésh Moud"),
+	("DJ", "DiYei"),
+	("Evanescence", "Evanésens"),
+	("Green Day", "Grin Dei"),
+	("Guns N' Roses", "Gans an Rousis"),
+	("Guns", "Gans"),
+	("Karol G", "Karol Yi"),
+	("Lady Gaga", "Leidi Gága"),
+	("Linkin Park", "Línkin Park"),
+	("Michael Jackson", "Maikel Yákson"),
+	("Nightwish", "Naitwish"),
+	("Pink Floyd", "Pink Floid"),
+	("Q' Lokura", "Qué Locura"),
+	("Queen", "Cuín"),
+	("Red Hot Chili Peppers", "Red Jot Chili Pépers"),
+	("Rihanna", "Riana"),
+	("RKT", "Erre Ka Te"),
+	("The Beatles", "Los Bitels"),
+	("U2", "Iu Tu"),
+)
+
+_TTS_TO_SPEECH_RULES: tuple[tuple[re.Pattern[str], str], ...] = tuple(
+	(
+		re.compile(rf"(?<!\w){re.escape(src)}(?!\w)", re.IGNORECASE),
+		dst,
+	)
+	for src, dst in sorted(_TTS_PHONETIC_REPLACEMENTS, key=lambda pair: len(pair[0]), reverse=True)
+)
+
+_SPEECH_TO_SUBTITLE_RULES: tuple[tuple[re.Pattern[str], str], ...] = tuple(
+	(
+		re.compile(rf"(?<!\w){re.escape(dst)}(?!\w)", re.IGNORECASE),
+		src,
+	)
+	for src, dst in sorted(_TTS_PHONETIC_REPLACEMENTS, key=lambda pair: len(pair[1]), reverse=True)
+)
+
+
 def apply_rioplatense_tts_phonetics(text: str) -> str:
 	"""
 	Transforma el texto para Edge-TTS aplicando fonética rioplatense:
 	1. Acentúa prosódicamente verbos imperativos de voseo con pronombres enclíticos.
-	2. Convierte 'DJ' en 'DiYei' para locución criolla natural.
+	2. Convierte siglas y nombres de artistas en inglés a pronunciación rioplatense natural.
 	"""
 	if not text:
 		return ""
 	result = _VOSEO_PATTERN.sub(_replace_voseo_accent, text)
-	return re.sub(r"\bDJ\b", "DiYei", result, flags=re.IGNORECASE)
+	for pattern, replacement in _TTS_TO_SPEECH_RULES:
+		result = pattern.sub(replacement, result)
+	return result
 
 
 def clean_subtitle_text(text: str) -> str:
@@ -1061,7 +1110,9 @@ def clean_subtitle_text(text: str) -> str:
 	if not text:
 		return ""
 	result = _VOSEO_CLEAN_PATTERN.sub(_restore_voseo_accent, text)
-	return re.sub(r"\bDiYei\b", "DJ", result, flags=re.IGNORECASE)
+	for pattern, replacement in _SPEECH_TO_SUBTITLE_RULES:
+		result = pattern.sub(replacement, result)
+	return result
 
 
 def format_fortune_for_speech(fortuna: str | tuple[str, str] | Any) -> str:
