@@ -125,6 +125,20 @@ def is_radio_synthesizing() -> bool:
 		return False
 
 
+def consume_pending_phone_alerts() -> str | None:
+	"""Consulta y limpia en Android los avisos telefónicos pendientes (whatsapp, missed_call, both o None)."""
+	try:
+		from java import jclass
+
+		listener_cls = jclass("ar.carpincho.rockola.RockolaNotificationListener")
+		raw = listener_cls.consumePendingAlertType()
+		if raw in ("whatsapp", "missed_call", "both"):
+			return str(raw)
+	except Exception:
+		pass
+	return None
+
+
 def _invoke_ready_callback(callback: Any) -> None:
 	"""Invoca callback Python o Runnable Java sin propagar errores al ciclo de Uvicorn."""
 	if callback is None:

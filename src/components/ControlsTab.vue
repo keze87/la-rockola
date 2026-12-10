@@ -1,5 +1,5 @@
 <script setup lang="ts">
-	import { computed, nextTick, onUnmounted, ref, watch } from 'vue';
+	import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 	import { registerOpenModal, unregisterOpenModal } from '../stores/useUiStore';
 	import { apiUrl, getBasePath } from '../composables/useApi';
 	import {
@@ -12,8 +12,13 @@
 		isAndroidFullscreen,
 		isNativeAndroidHost,
 		lastRemoteServerUrl,
+		openAndroidNotificationListenerSettings,
 		openAndroidNotificationSettings,
 		pickAndApplyMusicFolder,
+		radioPhoneAlertsEnabled,
+		radioPhoneAlertsGranted,
+		refreshRadioPhoneAlertsStatus,
+		setRadioPhoneAlertsEnabled,
 		shareAndroidUrl,
 		stopAndroidServer,
 		toggleAndroidFullscreen,
@@ -231,8 +236,22 @@
 		}
 	});
 
+	function handleVisibilityChange() {
+		if (document.visibilityState === 'visible' && isNativeAndroidHost() && !isRemoteMode.value) {
+			void refreshRadioPhoneAlertsStatus();
+		}
+	}
+
+	onMounted(() => {
+		if (isNativeAndroidHost() && !isRemoteMode.value) {
+			void refreshRadioPhoneAlertsStatus();
+			document.addEventListener('visibilitychange', handleVisibilityChange);
+		}
+	});
+
 	onUnmounted(() => {
 		unregisterOpenModal('remote-server-modal');
+		document.removeEventListener('visibilitychange', handleVisibilityChange);
 	});
 
 	function isPointerOutsideDialog(e: PointerEvent, dlg: HTMLDialogElement): boolean {
@@ -349,6 +368,15 @@
 	function toggleRadioMode() {
 		toggleRadioCmd(!radioModeEnabled.value);
 		haptic();
+	}
+
+	async function togglePhoneAlerts() {
+		const nextEnabled = !radioPhoneAlertsEnabled.value;
+		const status = await setRadioPhoneAlertsEnabled(nextEnabled);
+		haptic();
+		if (nextEnabled && !status.granted) {
+			await openAndroidNotificationListenerSettings();
+		}
 	}
 
 	const { isFullscreen, toggle: toggleWebFullscreen } = useFullscreen();
@@ -586,6 +614,19 @@
 				title="Carpincho locutor"
 				description="Tira la hora, una fortuna y comenta entre temas"
 				@update:model-value="toggleRadioMode"
+			/>
+
+			<ToggleRow
+				v-if="isNativeAndroidHost() && !isRemoteMode && hasEdgeTts"
+				:model-value="radioPhoneAlertsEnabled"
+				icon="mark_chat_unread"
+				title="Avisos de WhatsApp y llamadas"
+				:description="
+					radioPhoneAlertsEnabled && !radioPhoneAlertsGranted
+						? 'Falta habilitar el acceso a notificaciones en Ajustes'
+						: 'Los locutores avisan al aire si tenés mensajes sin leer o llamadas perdidas'
+				"
+				@update:model-value="togglePhoneAlerts"
 			/>
 
 			<ToggleRow
