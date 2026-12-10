@@ -28,6 +28,12 @@ from app.domain.radio.linguistics import (
 	apply_rioplatense_tts_phonetics,
 	format_fortune_for_speech,
 )
+from app.domain.radio.phrase_banks.phone_alerts import (
+	LEAD_INS_AVISO_TELEFONO,
+	MISSED_CALL_ALERT_PHRASES,
+	WHATSAPP_ALERT_PHRASES,
+	WHATSAPP_AND_CALL_ALERT_PHRASES,
+)
 from app.domain.radio.segments import (
 	LEAD_INS_BY_SUBCATEGORY,
 	OUTROS_BY_CATEGORY,
@@ -99,6 +105,19 @@ def collect_preload_phrases() -> list[tuple[str, str]]:
 		for variant in expand_phrase_variants(phrase.text):
 			speech_phrase = format_fortune_for_speech(variant)
 			items.append((phrase.category, speech_phrase))
+
+	for alert_pool in (
+		WHATSAPP_ALERT_PHRASES,
+		MISSED_CALL_ALERT_PHRASES,
+		WHATSAPP_AND_CALL_ALERT_PHRASES,
+	):
+		for alert_item in alert_pool:
+			for variant in expand_phrase_variants(alert_item):
+				items.append(("aviso", format_fortune_for_speech(variant)))
+
+	for lead in LEAD_INS_AVISO_TELEFONO:
+		for variant in expand_phrase_variants(lead):
+			items.append(("lead_in", variant))
 
 	outro_groups: list[tuple[str, Sequence[str]]] = [
 		("salida", RADIO_OUTROS),

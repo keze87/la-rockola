@@ -552,6 +552,48 @@ class RockolaServerPlugin : Plugin() {
     }
 
     @PluginMethod
+    fun getRadioPhoneAlertsStatus(call: PluginCall) {
+        val enabled = RockolaNotificationListener.isFeatureEnabled(context)
+        val granted = RockolaNotificationListener.hasListenerPermission(context)
+        call.resolve(
+            JSObject().apply {
+                put("enabled", enabled)
+                put("granted", granted)
+            },
+        )
+    }
+
+    @PluginMethod
+    fun setRadioPhoneAlertsEnabled(call: PluginCall) {
+        val enabled = call.getBoolean("enabled") ?: false
+        RockolaNotificationListener.setFeatureEnabled(context, enabled)
+        val granted = RockolaNotificationListener.hasListenerPermission(context)
+        call.resolve(
+            JSObject().apply {
+                put("enabled", enabled)
+                put("granted", granted)
+            },
+        )
+    }
+
+    @PluginMethod
+    fun openNotificationListenerSettings(call: PluginCall) {
+        val hostActivity = activity ?: run {
+            call.resolve(JSObject().apply { put("opened", false) })
+            return
+        }
+        hostActivity.runOnUiThread {
+            val intent = Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+            try {
+                hostActivity.startActivity(intent)
+                call.resolve(JSObject().apply { put("opened", true) })
+            } catch (_: Exception) {
+                call.resolve(JSObject().apply { put("opened", false) })
+            }
+        }
+    }
+
+    @PluginMethod
     fun stopServer(call: PluginCall) {
         pluginExecutor.execute {
             val stopped = RockolaForegroundService.requestStopAndAwait(context, timeoutMs = 4500L)

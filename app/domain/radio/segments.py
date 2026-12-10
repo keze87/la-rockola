@@ -14,6 +14,10 @@ from app.domain.radio.phrase_banks.artists import (
 	resolve_outro_artist_key,
 )
 from app.domain.radio.phrase_banks.listeners import SEPARADORES_Y_SLOGANS
+from app.domain.radio.phrase_banks.phone_alerts import (
+	LEAD_INS_AVISO_TELEFONO,
+	REACCIONES_AVISO_TELEFONO,
+)
 from app.domain.radio.templates import resolve_bank_for_gender
 from app.domain.radio.voices import GenderVariant
 
@@ -969,6 +973,7 @@ REACCIONES_BY_CATEGORY: dict[str, tuple[str | GenderVariant, ...]] = {
 SUBCATEGORY_TO_PARENT_CATEGORY: dict[str, str] = {
 	"aviso_comercial": "aviso",
 	"aviso_comunitario": "aviso",
+	"aviso_telefono": "aviso",
 	"alerta_transito": "alerta_criolla",
 	"alerta_clima": "alerta_criolla",
 	"oyentes_pedido": "oyentes",
@@ -980,6 +985,7 @@ SUBCATEGORY_TO_PARENT_CATEGORY: dict[str, str] = {
 LEAD_INS_BY_SUBCATEGORY: dict[str, tuple[str, ...]] = {
 	"aviso_comercial": LEAD_INS_AVISOS_COMERCIALES,
 	"aviso_comunitario": LEAD_INS_AVISOS_COMUNITARIOS,
+	"aviso_telefono": LEAD_INS_AVISO_TELEFONO,
 	"alerta_transito": LEAD_INS_TRANSITO,
 	"alerta_clima": LEAD_INS_ALERTAS_CLIMA,
 	"oyentes_pedido": LEAD_INS_OYENTES,
@@ -991,6 +997,7 @@ LEAD_INS_BY_SUBCATEGORY: dict[str, tuple[str, ...]] = {
 REACCIONES_BY_SUBCATEGORY: dict[str, tuple[str | GenderVariant, ...]] = {
 	"aviso_comercial": REACCIONES_AVISOS_COMERCIALES,
 	"aviso_comunitario": REACCIONES_AVISOS_COMUNITARIOS,
+	"aviso_telefono": REACCIONES_AVISO_TELEFONO,
 	"alerta_transito": REACCIONES_TRANSITO,
 	"alerta_clima": REACCIONES_CLIMA_ALERTAS,
 	"oyentes_pedido": (*REACCIONES_OYENTES, *REACCIONES_OYENTES_PEDIDO),

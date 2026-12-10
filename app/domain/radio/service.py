@@ -714,6 +714,7 @@ async def create_radio_announcement(
 	outro_mode: str = "continue",
 	next_artist: str | None = None,
 	normal_mode: bool = True,
+	phone_alert_type: str | None = None,
 ) -> RadioAnnouncementResult:
 	"""Sintetiza la locución radial con dinámica de charla de cabina entre locutores carpinchos."""
 	active_edge_tts = edge_tts if edge_tts is not None else get_edge_tts()
@@ -761,7 +762,16 @@ async def create_radio_announcement(
 
 	ctx = build_radio_context(effective_dt, temp_c=_recent_temp_c(now_ts, db_path=db_path))
 
-	fortuna, is_sys = select_radio_phrase(force_system_fortune, db_path=db_path, ctx=ctx)
+	phone_phrase = None
+	if phone_alert_type:
+		from app.domain.radio.phrase_banks.phone_alerts import select_phone_alert_phrase
+
+		phone_phrase = select_phone_alert_phrase(phone_alert_type, db_path=db_path)
+
+	if phone_phrase is not None:
+		fortuna, is_sys = phone_phrase, False
+	else:
+		fortuna, is_sys = select_radio_phrase(force_system_fortune, db_path=db_path, ctx=ctx)
 	host_voice, cohost_voice = select_radio_hosts(host_voice=voice, is_system_fortune=is_sys)
 	locutor_nombre = VOICE_NAMES.get(host_voice, DEFAULT_HOST_NAME)
 	cohost_nombre = VOICE_NAMES.get(cohost_voice, DEFAULT_COHOST_DISPLAY_NAME)
@@ -1153,6 +1163,20 @@ async def replace_announcement_outro(
 RADIO_PREGENERATION_MAX_AGE_SECONDS: float = 15.0 * 60.0
 
 
+def consume_pending_phone_alert() -> str | None:
+	"""Obtiene y limpia el tipo de aviso telefónico pendiente en Android host, si existe."""
+	from app.infrastructure.binaries.manager import is_android
+
+	if not is_android():
+		return None
+	try:
+		from app.android_entry import consume_pending_phone_alerts
+
+		return consume_pending_phone_alerts()
+	except Exception:
+		return None
+
+
 class RadioService:
 	"""Servicio de dominio para gestionar la locución, pregeneración y archivo del Modo Radio."""
 
@@ -1391,8 +1415,9 @@ class RadioService:
 		display_artist = DEFAULT_RADIO_ARTIST
 		script = ""
 		radio_err: str | None = None
+		pending_phone_alert = consume_pending_phone_alert()
 
-		if self.pregenerated_announcement:
+		if not pending_phone_alert and self.pregenerated_announcement:
 			pre = self.pregenerated_announcement
 			self.pregenerated_announcement = None
 			if on_synthesis_status:
@@ -1414,7 +1439,7 @@ class RadioService:
 				if asyncio.iscoroutine(res_notify):
 					await res_notify
 
-		if not ok and self.pregeneration_task and not self.pregeneration_task.done():
+		if not ok and not pending_phone_alert and self.pregeneration_task and not self.pregeneration_task.done():
 			try:
 				logger.info("📻 Transmisión de Cabina: Esperando finalización de pregeneración en curso...")
 				if on_synthesis_status:
@@ -1461,6 +1486,7 @@ class RadioService:
 					outro_mode=outro_mode,
 					next_artist=next_artist,
 					normal_mode=normal_mode,
+					phone_alert_type=pending_phone_alert,
 				)
 				ok = res.ok
 				display_title = res.display_title

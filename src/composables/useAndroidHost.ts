@@ -91,6 +91,9 @@ export interface RockolaServerPlugin {
 	getNotificationPermissionStatus?(): Promise<{ status: 'granted' | 'prompt' | 'denied'; granted: boolean }>;
 	requestNotificationPermission?(): Promise<{ status: 'granted' | 'prompt' | 'denied'; granted: boolean }>;
 	openNotificationSettings?(): Promise<{ opened: boolean }>;
+	getRadioPhoneAlertsStatus?(): Promise<{ enabled: boolean; granted: boolean }>;
+	setRadioPhoneAlertsEnabled?(options: { enabled: boolean }): Promise<{ enabled: boolean; granted: boolean }>;
+	openNotificationListenerSettings?(): Promise<{ opened: boolean }>;
 	startServer(options?: { port?: number; musicDir?: string }): Promise<AndroidServerInfo>;
 	stopServer(): Promise<{ stopped: boolean }>;
 	getStatus(): Promise<AndroidServerInfo>;
@@ -166,6 +169,8 @@ export const androidBootStage = ref<string>('idle');
 export const androidExtractProgress = ref<number>(0);
 export const androidNotificationPermission = ref<'unknown' | 'granted' | 'prompt' | 'denied'>('unknown');
 export const showNotificationPermissionRationale = ref<boolean>(false);
+export const radioPhoneAlertsEnabled = ref<boolean>(false);
+export const radioPhoneAlertsGranted = ref<boolean>(false);
 export const mediaTargetSynced = ref<boolean>(true);
 export const mediaTargetSyncError = ref<string | null>(null);
 
@@ -267,6 +272,46 @@ export async function openAndroidNotificationSettings(): Promise<boolean> {
 	}
 	try {
 		const res = await RockolaServer.openNotificationSettings();
+		return Boolean(res?.opened);
+	} catch {
+		return false;
+	}
+}
+
+export async function refreshRadioPhoneAlertsStatus(): Promise<{ enabled: boolean; granted: boolean }> {
+	if (!isNativeAndroidHost() || typeof RockolaServer.getRadioPhoneAlertsStatus !== 'function') {
+		return { enabled: false, granted: false };
+	}
+	try {
+		const res = await RockolaServer.getRadioPhoneAlertsStatus();
+		radioPhoneAlertsEnabled.value = Boolean(res?.enabled);
+		radioPhoneAlertsGranted.value = Boolean(res?.granted);
+		return { enabled: radioPhoneAlertsEnabled.value, granted: radioPhoneAlertsGranted.value };
+	} catch {
+		return { enabled: radioPhoneAlertsEnabled.value, granted: radioPhoneAlertsGranted.value };
+	}
+}
+
+export async function setRadioPhoneAlertsEnabled(enabled: boolean): Promise<{ enabled: boolean; granted: boolean }> {
+	if (!isNativeAndroidHost() || typeof RockolaServer.setRadioPhoneAlertsEnabled !== 'function') {
+		return { enabled: false, granted: false };
+	}
+	try {
+		const res = await RockolaServer.setRadioPhoneAlertsEnabled({ enabled });
+		radioPhoneAlertsEnabled.value = Boolean(res?.enabled);
+		radioPhoneAlertsGranted.value = Boolean(res?.granted);
+		return { enabled: radioPhoneAlertsEnabled.value, granted: radioPhoneAlertsGranted.value };
+	} catch {
+		return { enabled: radioPhoneAlertsEnabled.value, granted: radioPhoneAlertsGranted.value };
+	}
+}
+
+export async function openAndroidNotificationListenerSettings(): Promise<boolean> {
+	if (!isNativeAndroidHost() || typeof RockolaServer.openNotificationListenerSettings !== 'function') {
+		return false;
+	}
+	try {
+		const res = await RockolaServer.openNotificationListenerSettings();
 		return Boolean(res?.opened);
 	} catch {
 		return false;
