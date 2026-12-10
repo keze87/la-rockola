@@ -28,6 +28,7 @@ from app.domain.radio.linguistics import (
 	apply_rioplatense_tts_phonetics,
 	format_fortune_for_speech,
 )
+from app.domain.radio.phrase_banks.listeners import APODOS_COHOST
 from app.domain.radio.phrase_banks.phone_alerts import (
 	LEAD_INS_AVISO_TELEFONO,
 	MISSED_CALL_ALERT_PHRASES,
@@ -266,11 +267,16 @@ def collect_preload_entries(
 		voice_name = VOICE_NAMES.get(voice, FALLBACK_HOST_NAME)
 		other_voices = [v for v in VOICES if v != voice]
 
-		# 1. Intros (listener_gender siempre 'a'; solo sin cohost + diálogos con otros locutores)
-		intro_pairs: list[tuple[str, str | None, str | None]] = [("a", voice_name, None)]
-		intro_pairs.extend(("a", voice_name, VOICE_NAMES.get(o)) for o in other_voices)
+		# 1. Intros (solo sin cohost + diálogos con otros locutores y apodos de cohost)
+		intro_solo_pairs: list[tuple[str, str | None, str | None]] = [("a", voice_name, None)]
+		intro_duo_pairs: list[tuple[str, str | None, str | None]] = [
+			(resolve_voice_gender(o), voice_name, VOICE_NAMES.get(o)) for o in other_voices
+		]
 		for intro in RADIO_INTROS:
-			for txt in _expand_for_partner_pairs(intro, speaker_gender, intro_pairs):
+			for txt in _expand_for_partner_pairs(intro, speaker_gender, [*intro_solo_pairs, *intro_duo_pairs]):
+				_append("intro", voice, txt)
+		for cohost_intro in APODOS_COHOST:
+			for txt in _expand_for_partner_pairs(cohost_intro, speaker_gender, intro_duo_pairs):
 				_append("intro", voice, txt)
 
 		# 2. Lead-ins (sin género/cohost específico en dialogue.py)

@@ -33,6 +33,7 @@ from app.domain.radio.nlp import (
 	select_radio_phrase,
 	weighted_choice_by_recency,
 )
+from app.domain.radio.phrase_banks.listeners import APODOS_COHOST
 from app.domain.radio.segments import (
 	HOUR_NAMES,
 	LEAD_INS_UNKNOWN,
@@ -207,7 +208,7 @@ def get_all_fortune_reaction_segments() -> list[str]:
 
 def get_all_intro_segments() -> list[str]:
 	res: list[str] = []
-	for intro in RADIO_INTROS:
+	for intro in (*RADIO_INTROS, *APODOS_COHOST):
 		for variant in expand_phrase_variants(intro):
 			if variant not in res:
 				res.append(variant)
@@ -330,6 +331,9 @@ BLOCK_ALIASES: dict[str, str] = {
 	"fortuna": "contenido",
 	"phrase": "contenido",
 }
+
+
+_DEFAULT_GET_INTROS_FOR_FIRST_BLOCK = get_intros_for_first_block
 
 
 def _resolve_block_order(block_order: Sequence[str] | None, valid_keys: list[str]) -> list[str]:
@@ -474,7 +478,16 @@ def build_radio_dialogue_plan(
 	first_block = ordered_keys[0] if ordered_keys else "hora"
 
 	if intro is None:
-		raw_intros = get_intros_for_first_block(first_block, speaker_gender=host_gender, listener_gender="a")
+		raw_intros = get_intros_for_first_block(
+			first_block,
+			speaker_gender=host_gender,
+			listener_gender=cohost_gender if dialogue_mode else "a",
+		)
+		if dialogue_mode and get_intros_for_first_block is _DEFAULT_GET_INTROS_FOR_FIRST_BLOCK:
+			raw_intros = (
+				*raw_intros,
+				*resolve_bank_for_gender(APODOS_COHOST, host_gender, cohost_gender),
+			)
 		neutral_intros = resolve_bank_for_gender(RADIO_INTROS, host_gender, "a")
 		intro_candidates = _filter_with_safe_fallback(raw_intros, ctx, "intro", fallback_pool=neutral_intros)
 		intro = weighted_choice_by_recency(intro_candidates, category="intro", db_path=db_path)

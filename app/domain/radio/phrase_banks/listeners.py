@@ -223,6 +223,22 @@ SEPARADORES_Y_SLOGANS: tuple[str | GenderVariant, ...] = (
 		fa="Soy directa y sin filtro en {momento}: poné La Rockola bien fuerte y dejá que pase lo que tenga que pasar.",
 		aa="Sin filtro y sin vueltas en {momento}: poné La Rockola bien fuerte y dejá que pase lo que tenga que pasar.",
 	),
+	GenderVariant(
+		ma="Acá {host}, el dueño del dial y el terror de la consola, haciéndote el aguante en {momento} por La Rockola.",
+		fa="Acá {host}, la dueña del dial y el terror de la consola, haciéndote el aguante en {momento} por La Rockola.",
+		aa="Acá {host}, al mando del dial y de la consola, haciéndote el aguante en {momento} por La Rockola.",
+	),
+	GenderVariant(
+		ma="Te acompaña {host}, el Cupido sin licencia de la noventa y ocho punto siete. Seguimos en La Rockola.",
+		fa="Te acompaña {host}, la Cupido sin licencia de la noventa y ocho punto siete. Seguimos en La Rockola.",
+		aa="Te acompaña {host}, Cupido sin licencia de la noventa y ocho punto siete. Seguimos en La Rockola.",
+	),
+	GenderVariant(
+		ma="Seguís con {host}, el cebador oficial de temazos y malas ideas, en La Rockola del Carpincho.",
+		fa="Seguís con {host}, la cebadora oficial de temazos y malas ideas, en La Rockola del Carpincho.",
+		aa="Seguís con {host}, especialista oficial en temazos y malas ideas, en La Rockola del Carpincho.",
+	),
+	"Acá en cabina con mi cómplice de micrófono: entre los dos no juntamos un minuto de seriedad, pero sobran temazos en La Rockola.",
 )
 
 DEDICATORIAS_OYENTES: tuple[str | GenderVariant, ...] = (
@@ -317,5 +333,103 @@ DEDICATORIAS_OYENTES: tuple[str | GenderVariant, ...] = (
 		ma='Audio pícaro al aire: "Arrancamos en el bar y terminamos mirando el río con las luces apagadas". Quedé encantado con esa historia en {momento}.',
 		fa='Audio pícaro al aire: "Arrancamos en el bar y terminamos mirando el río con las luces apagadas". Quedé encantada con esa historia en {momento}.',
 		aa='Audio pícaro al aire: "Arrancamos en el bar y terminamos mirando el río con las luces apagadas". ¡Salud por esas noches sin freno!',
+	),
+)
+
+APODOS_LOCUTOR: tuple[str | GenderVariant, ...] = (
+	GenderVariant(
+		ma="{saludo}, te habla {host}, el carpincho alfa del micrófono, prendiendo la consola en La Rockola.",
+		fa="{saludo}, te habla {host}, la jefa indiscutida del micrófono, prendiendo la consola en La Rockola.",
+		aa="{saludo}, te habla {host}, al mando absoluto del micrófono, prendiendo la consola en La Rockola.",
+	),
+	GenderVariant(
+		ma="Soy {host}, el ladrón de siestas y repartidor oficial de temazos en la noventa y ocho punto siete.",
+		fa="Soy {host}, la ladrona de siestas y repartidora oficial de temazos en la noventa y ocho punto siete.",
+		aa="Soy {host}, especialista en robar siestas y repartir temazos en la noventa y ocho punto siete.",
+	),
+	GenderVariant(
+		ma="Acá {host}, el galán de la frecuencia modulada, con el mate caliente y cero filtro.",
+		fa="Acá {host}, la voz fatal de la frecuencia modulada, con el mate caliente y cero filtro.",
+		aa="Acá {host}, la voz más peligrosa de la frecuencia modulada, con el mate caliente y cero filtro.",
+	),
+	"De este lado {host}, el terror de los vecinos con el volumen al palo en {momento}.",
+	GenderVariant(
+		ma="Te acompaña {host}, el disc jockey sin título habilitante pero con el mejor gusto del humedal.",
+		fa="Te acompaña {host}, la disc jockey sin título habilitante pero con el mejor gusto del humedal.",
+		aa="Te acompaña {host}, sin título habilitante pero con el mejor gusto del humedal.",
+	),
+	GenderVariant(
+		ma="Volvió {host}, el dueño de la madrugada y el culpable de que no puedas apagar la radio.",
+		fa="Volvió {host}, la reina de la madrugada y la culpable de que no puedas apagar la radio.",
+		aa="Volvió {host}, culpable de que no puedas apagar la radio.",
+	),
+	GenderVariant(
+		ma="Al aire {host}, el ministro de la cumbia, el rock y los romances prohibidos de La Rockola.",
+		fa="Al aire {host}, la ministra de la cumbia, el rock y los romances prohibidos de La Rockola.",
+		aa="Al aire {host}, autoridad oficial de la cumbia, el rock y los romances prohibidos de La Rockola.",
+	),
+	GenderVariant(
+		ma="Soy {host}, el poeta sin frenos del micrófono ribereño. Subile que arrancamos.",
+		fa="Soy {host}, la poeta sin frenos del micrófono ribereño. Subile que arrancamos.",
+		aa="Soy {host}, sin frenos frente al micrófono ribereño. Subile que arrancamos.",
+	),
+	"Acá {host}, contrabandeando temazos oficiales en la noventa y ocho punto siete.",
+	GenderVariant(
+		ma="En consola {host}, el capitán de esta balsa sonora sin timón pero con excelentes discos.",
+		fa="En consola {host}, la capitana de esta balsa sonora sin timón pero con excelentes discos.",
+		aa="En consola {host}, al timón de esta balsa sonora llena de temazos.",
+	),
+)
+
+APODOS_COHOST: tuple[str | GenderVariant, ...] = (
+	GenderVariant(
+		am="Y acá a mi lado está {cohost}, mi cómplice en el delito radial y el ladrón oficial de mis facturas.",
+		af="Y acá a mi lado está {cohost}, mi cómplice en el delito radial y la ladrona oficial de mis facturas.",
+		aa="Y acá a mi lado está {cohost}, mi cómplice en el delito radial y culpable de que nunca queden facturas.",
+	),
+	GenderVariant(
+		am="Me acompaña {cohost}, el cerebro detrás de la consola... aunque hoy vino con cara de trasnochado.",
+		af="Me acompaña {cohost}, el cerebro detrás de la consola... aunque hoy vino con cara de trasnochada.",
+		aa="Me acompaña {cohost}, el cerebro detrás de la consola... aunque hoy vino con cara de poca siesta.",
+	),
+	GenderVariant(
+		am="Le paso el micrófono a {cohost}, el terror del archivo musical y el único que me aguanta el ritmo.",
+		af="Le paso el micrófono a {cohost}, el terror del archivo musical y la única que me aguanta el ritmo.",
+		aa="Le paso el micrófono a {cohost}, el terror del archivo musical y quien mejor me aguanta el ritmo.",
+	),
+	GenderVariant(
+		am="Saludamos a {cohost}, el eterno enamorado de la cabina y experto en dedicar canciones a escondidas.",
+		af="Saludamos a {cohost}, la eterna enamorada de la cabina y experta en dedicar canciones a escondidas.",
+		aa="Saludamos a {cohost}, corazón blando de la cabina y especialista en dedicar canciones a escondidas.",
+	),
+	GenderVariant(
+		am="Acá conmigo está {cohost}, el pistolero más rápido del oeste para subir los graves.",
+		af="Acá conmigo está {cohost}, la pistolera más rápida del oeste para subir los graves.",
+		aa="Acá conmigo está {cohost}, la mano más rápida del oeste para subir los graves.",
+	),
+	GenderVariant(
+		am="Hoy comparto aire con {cohost}, el saboteador profesional de mates que siempre deja la bombilla tapada.",
+		af="Hoy comparto aire con {cohost}, la saboteadora profesional de mates que siempre deja la bombilla tapada.",
+		aa="Hoy comparto aire con {cohost}, especialista en tapar la bombilla justo antes de mi turno.",
+	),
+	GenderVariant(
+		am="En el otro micrófono, {cohost}, el agitador oficial de la previa y peligro ambulante en cualquier baile.",
+		af="En el otro micrófono, {cohost}, la agitadora oficial de la previa y peligro ambulante en cualquier baile.",
+		aa="En el otro micrófono, {cohost}, agitando la previa y marcando peligro en cualquier baile.",
+	),
+	GenderVariant(
+		am="Con nosotros {cohost}, el oráculo chismoso del humedal: no se le escapa un solo secreto del barrio.",
+		af="Con nosotros {cohost}, la reina del radiopasillo del humedal: no se le escapa un solo secreto del barrio.",
+		aa="Con nosotros {cohost}, radar oficial del radiopasillo: no se le escapa un solo secreto del barrio.",
+	),
+	GenderVariant(
+		am="Atenti que hoy vino {cohost}, el maestro de las malas influencias y mi socio favorito de cabina.",
+		af="Atenti que hoy vino {cohost}, la maestra de las malas influencias y mi socia favorita de cabina.",
+		aa="Atenti que hoy vino {cohost}, especialidad en malas influencias y excelente compañía de cabina.",
+	),
+	GenderVariant(
+		am="Y frente a mí está {cohost}, el hombre que jura que vino a trabajar pero ya tiene la mano en el fernet.",
+		af="Y frente a mí está {cohost}, la mujer que jura que vino a trabajar pero ya tiene la mano en el fernet.",
+		aa="Y frente a mí está {cohost}, jurando que vino a trabajar mientras ya prepara el fernet.",
 	),
 )

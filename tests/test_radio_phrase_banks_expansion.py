@@ -262,3 +262,49 @@ def test_classification_preload_and_validation_with_gender_variants() -> None:
 
 	issues = validate_radio_banks(strict=True)
 	assert issues == [], f"validate_radio_banks reportó errores: {issues}"
+
+
+def test_host_nicknames_and_personal_artist_stories_are_reachable_and_gender_safe() -> None:
+	"""Apodos de locutores/cohost y vivencias personales de artistas deben ser alcanzables y respetar género."""
+	from app.domain.radio.phrase_banks import APODOS_COHOST, APODOS_LOCUTOR
+	from app.domain.radio.preload import collect_preload_entries
+	from app.domain.radio.segments import RADIO_INTROS, get_intros_for_first_block
+	from app.domain.radio.voices import VOICE_ELENA, VOICE_TOMAS
+
+	assert len(APODOS_LOCUTOR) >= 10
+	assert len(APODOS_COHOST) >= 10
+
+	# Apodos del locutor deben estar en RADIO_INTROS (alcanzables en solo y diálogo)
+	for item in APODOS_LOCUTOR:
+		assert item in RADIO_INTROS
+
+	# Apodos de cohost NO deben entrar en intros de modo solo, pero SÍ cuando include_cohost_intros=True
+	solo_intros = get_intros_for_first_block(
+		"contenido", speaker_gender="m", listener_gender="a", include_cohost_intros=False
+	)
+	assert not any("ladrón oficial de mis facturas" in x for x in solo_intros)
+	duo_intros = get_intros_for_first_block(
+		"contenido", speaker_gender="m", listener_gender="f", include_cohost_intros=True
+	)
+	assert any("ladrona oficial de mis facturas" in x for x in duo_intros)
+
+	# Precarga debe incluir ambos apodos con placeholders resueltos y sin fuga de género
+	entries = collect_preload_entries(include_artist_outros=True)
+	intro_elena = [txt for cat, voice, txt in entries if cat == "intro" and voice == VOICE_ELENA]
+	intro_tomas = [txt for cat, voice, txt in entries if cat == "intro" and voice == VOICE_TOMAS]
+	assert any("jefa indiscutida del micrófono" in txt for txt in intro_elena)
+	assert any("carpincho alfa del micrófono" in txt for txt in intro_tomas)
+	assert any(
+		"Y acá a mi lado está Tomás, mi cómplice en el delito radial y el ladrón oficial de mis facturas." == txt
+		for txt in intro_elena
+	)
+	assert not any("{" in txt or "}" in txt for _, _, txt in entries)
+
+	# Vivencias personales de locutores en artistas y género correcto para voces femeninas
+	assert any("Con esta banda me caso" in str(o) for o in OUTROS_BY_ARTIST["la oreja de van gogh"])
+	assert any("Eugenia Quevedo" in str(o) for o in OUTROS_BY_ARTIST["eugenia quevedo"])
+	artist_elena = [txt for cat, voice, txt in entries if cat == "salida_artista" and voice == VOICE_ELENA]
+	assert not any("hecho un poeta" in txt for txt in artist_elena)
+	assert not any("abrazado a desconocidos" in txt for txt in artist_elena)
+	assert not any("sonriendo solo" in txt for txt in artist_elena)
+	assert not any("modo serio de locutor." in txt for txt in artist_elena)
