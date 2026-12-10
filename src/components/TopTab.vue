@@ -116,7 +116,7 @@
 		</div>
 
 		<!-- Acceso al Rewind anual de La Rockola -->
-		<div class="px-4 pb-3">
+		<div class="px-4 pt-3 pb-3">
 			<button
 				type="button"
 				v-bind="{ 'data-testid': 'open-rewind-btn' }"

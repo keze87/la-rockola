@@ -261,7 +261,7 @@
 							{{ isMedleyEnabled ? (isMedleyPlaying ? 'graphic_eq' : 'music_note') : 'volume_off' }}
 						</i>
 						<span class="truncate">
-							{{ isMedleyEnabled ? `Popurrí: ${medleyTrack.title}` : 'Popurrí en silencio' }}
+							{{ isMedleyEnabled ? `${medleyTrack.title}` : 'Popurrí en silencio' }}
 						</span>
 					</button>
 					<span v-else class="text-xs font-semibold tracking-wider text-white/60 uppercase">

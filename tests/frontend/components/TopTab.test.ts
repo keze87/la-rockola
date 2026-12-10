@@ -183,6 +183,7 @@ describe('TopTab.vue', () => {
 		const wrapper = mount(TopTab);
 		const rewindBtn = wrapper.find('[data-testid="open-rewind-btn"]');
 		expect(rewindBtn.exists()).toBe(true);
+		expect(rewindBtn.element.parentElement?.className).toContain('pt-');
 		await rewindBtn.trigger('click');
 		await flushPromises();
 

@@ -211,18 +211,19 @@ class HistoryRepository:
 		return execute_write(sql, (), self.db_path)
 
 	def get_rewind_plays(self, since: float, until: float) -> list[dict[str, Any]]:
-		"""Obtiene reproducciones dentro de [since, until) enriquecidas con metadatos de tracks."""
+		"""Obtiene reproducciones dentro de [since, until) enriquecidas con metadatos de tracks y url_logs."""
 		sql = """
 			SELECT
 				ph.track_id AS track_id,
 				ph.played_at AS played_at,
-				t.path AS path,
-				t.title AS title,
-				t.artist AS artist,
+				COALESCE(t.path, u.url) AS path,
+				COALESCE(t.title, u.title) AS title,
+				COALESCE(t.artist, u.artist) AS artist,
 				t.album AS album,
 				t.duration_str AS duration_str
 			FROM play_history ph
 			LEFT JOIN tracks t ON ph.track_id = t.track_id
+			LEFT JOIN url_logs u ON ph.track_id = u.url
 			WHERE ph.played_at >= ?
 			  AND ph.played_at < ?
 			  AND (ph.track_id NOT LIKE '%radio_announcement.mp3%' OR t.track_id IS NOT NULL)
