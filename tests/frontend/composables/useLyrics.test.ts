@@ -386,4 +386,32 @@ Dialogue: 0,0:02:14.81,0:02:17.31,Default,,0,0,0,,{\\blur3}{\\kf0}A{\\k3} {\\kf1
 		expect(fetchMock).toHaveBeenCalledTimes(2);
 		expect(lyrics.value.map((l) => l.text)).toEqual(['Carga forzada']);
 	});
+
+	it('aborts in-flight /lrc request when switching tracks quickly', async () => {
+		const localTimePos = ref(0);
+		const { lyrics, loadLyrics } = useLyrics({ localTimePos });
+		const signals: AbortSignal[] = [];
+
+		const fetchMock = vi.fn().mockImplementation((url: string, init?: RequestInit) => {
+			if (init?.signal) signals.push(init.signal);
+			if (url.includes('lento.mp3')) {
+				return new Promise(() => {
+					// Simula consulta lenta a LRCLIB que queda pendiente al cambiar de pista
+				});
+			}
+			return Promise.resolve({
+				ok: true,
+				status: 200,
+				text: () => Promise.resolve('[00:02.00] Tema nuevo\n'),
+			} as unknown as Response);
+		});
+		global.fetch = fetchMock;
+
+		void loadLyrics('/music/lento.mp3');
+		await loadLyrics('/music/rapido.mp3');
+
+		expect(signals.length).toBeGreaterThanOrEqual(2);
+		expect(signals[0]?.aborted).toBe(true);
+		expect(lyrics.value.map((l) => l.text)).toEqual(['Tema nuevo']);
+	});
 });

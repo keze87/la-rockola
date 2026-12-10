@@ -153,4 +153,62 @@ describe('RewindModal.vue', () => {
 
 		expect(wrapper.text()).toContain('Todavía está arrancando');
 	});
+
+	it('displays artist photos in top artist slides and falls back to CoverImage on error', async () => {
+		const { clearArtistImageCache } = await import('@/composables/useArtistImage');
+		clearArtistImageCache();
+		localStorage.clear();
+
+		global.fetch = vi.fn().mockImplementation((url: string) => {
+			if (url.startsWith('/rewind')) {
+				return Promise.resolve({
+					ok: true,
+					json: () => Promise.resolve({ status: 'ok', data: sampleRewind }),
+				} as unknown as Response);
+			}
+			if (url.includes('/api/artists/image') && url.includes('Patricio%20Rey')) {
+				return Promise.resolve({
+					ok: true,
+					json: () =>
+						Promise.resolve({
+							artist: 'Patricio Rey',
+							found: true,
+							source: 'deezer',
+							profile_url: 'https://dz/patricio_xl.jpg',
+							backdrop_url: 'https://dz/patricio_xl.jpg',
+							sizes: { xl: 'https://dz/patricio_xl.jpg', medium: 'https://dz/patricio_m.jpg' },
+						}),
+				} as unknown as Response);
+			}
+			return Promise.resolve({
+				ok: true,
+				json: () => Promise.resolve({ found: false }),
+			} as unknown as Response);
+		}) as unknown as typeof fetch;
+
+		const wrapper = mount(RewindModal, {
+			props: { open: true, year: 2026 },
+		});
+		await flushPromises();
+
+		// Slide 1: Artista #1 muestra foto de Deezer
+		await wrapper.find('[data-testid="rewind-next-btn"]').trigger('click');
+		await flushPromises();
+		const heroImg = wrapper.find('[data-testid="rewind-top-artist-img"]');
+		expect(heroImg.exists()).toBe(true);
+		expect(heroImg.attributes('src')).toBe('https://dz/patricio_xl.jpg');
+		expect(heroImg.attributes('referrerpolicy')).toBe('no-referrer');
+
+		// Slide 2: Top Artistas muestra foto para Patricio Rey y fallback CoverImage para Soda Stereo
+		await wrapper.find('[data-testid="rewind-next-btn"]').trigger('click');
+		await flushPromises();
+		const listImgs = wrapper.findAll('[data-testid="rewind-artist-item-img"]');
+		expect(listImgs.length).toBe(1);
+		expect(listImgs[0].attributes('src')).toBe('https://dz/patricio_m.jpg');
+
+		// Si falla la imagen de Deezer, cae a CoverImage
+		await listImgs[0].trigger('error');
+		await flushPromises();
+		expect(wrapper.findAll('[data-testid="rewind-artist-item-img"]').length).toBe(0);
+	});
 });

@@ -6,9 +6,10 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
-from app.api import commands, library, lyrics, media, system
+from app.api import artists, commands, library, lyrics, media, system
 
 api_v1_router = APIRouter(prefix="/api/v1")
+api_v1_router.include_router(artists.router)
 api_v1_router.include_router(commands.router)
 api_v1_router.include_router(library.router)
 api_v1_router.include_router(lyrics.router)
@@ -16,6 +17,7 @@ api_v1_router.include_router(media.router)
 api_v1_router.include_router(system.router)
 
 root_api_router = APIRouter(include_in_schema=False)
+root_api_router.include_router(artists.router, prefix="/api")
 root_api_router.include_router(commands.router)
 root_api_router.include_router(library.router)
 root_api_router.include_router(lyrics.router, prefix="/api")

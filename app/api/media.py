@@ -609,12 +609,48 @@ async def stream_audio(
 	)
 
 
+async def _resolve_remote_lrc_fallback(state: Any, path: str, db_path: Any) -> str | None:
+	"""Resuelve letra sincronizada desde caché SQLite / LRCLIB usando metadatos de la pista."""
+	from app.domain.library.models import get_track_duration_seconds
+	from app.domain.lyrics import service as lyrics_service_mod
+
+	tracks_cache = getattr(state, "tracks_cache", []) if state else []
+	url_metadata = getattr(state, "url_metadata", {}) if state else {}
+	track_info: dict[str, Any] | None = next((t for t in tracks_cache if t.get("path") == path), None)
+	if track_info is None and isinstance(url_metadata, dict):
+		raw_meta = url_metadata.get(path)
+		if isinstance(raw_meta, dict):
+			track_info = raw_meta
+
+	if not track_info:
+		return None
+
+	title = track_info.get("title") or track_info.get("display_title")
+	artist = track_info.get("artist") or track_info.get("display_artist")
+	album = track_info.get("album")
+	raw_duration = track_info.get("duration")
+	if isinstance(raw_duration, (int, float)) and raw_duration > 0:
+		duration_sec = round(raw_duration)
+	else:
+		duration_float = await asyncio.to_thread(get_track_duration_seconds, path, tracks_cache)
+		duration_sec = round(duration_float) if duration_float > 0 else None
+
+	return await lyrics_service_mod.resolve_playback_lrc(
+		title=title,
+		artist=artist,
+		album=album,
+		duration=duration_sec,
+		db_path=db_path,
+	)
+
+
 @router.get("/lrc")
 async def serve_lrc(
 	path: str = Query(..., description="Ruta de la canción para buscar subtítulos (.ass o .lrc)"),
 ) -> Response:
-	"""Sirve la letra sincronizada (.ass prioritario para word-by-word o .lrc de respaldo)."""
-	state = get_container().ensure_orchestrator()
+	"""Sirve la letra sincronizada (.ass prioritario, .lrc local o respaldo en LRCLIB)."""
+	container = get_container()
+	state = container.ensure_orchestrator()
 	is_radio = state.is_radio_announcement(path) if (state and hasattr(state, "is_radio_announcement")) else False
 	path_to_id = getattr(state, "path_to_id", {}) if state else {}
 	tracks_cache = getattr(state, "tracks_cache", []) if state else []
@@ -637,23 +673,32 @@ async def serve_lrc(
 		sibling = await asyncio.to_thread(
 			get_storage_backend(path).read_sibling_lyrics, path, extensions=(".ass", ".lrc")
 		)
-		if sibling is None:
-			return Response(status_code=404)
-		return Response(content=sibling[1], media_type="text/plain; charset=utf-8", headers=headers)
+		if sibling is not None:
+			return Response(content=sibling[1], media_type="text/plain; charset=utf-8", headers=headers)
+	else:
+		# Buscamos subtítulos locales (.ass prioritario para karaoke palabra por palabra, o .lrc de respaldo)
+		from app.infrastructure.media.mixer import resolve_subtitle_path
 
-	# Buscamos subtítulos (.ass prioritario para karaoke palabra por palabra, o .lrc de respaldo)
-	from app.infrastructure.media.mixer import resolve_subtitle_path
+		pre_path = getattr(state, "radio_pregenerated_path", None) if (state and is_radio) else None
+		target_path = await asyncio.to_thread(
+			resolve_subtitle_path, path, fallback_path=pre_path, extensions=(".ass", ".lrc")
+		)
+		if target_path and target_path.exists():
+			return FileResponse(
+				target_path,
+				media_type="text/plain; charset=utf-8",
+				headers=headers,
+			)
 
-	pre_path = getattr(state, "radio_pregenerated_path", None) if (state and is_radio) else None
-	target_path = await asyncio.to_thread(
-		resolve_subtitle_path, path, fallback_path=pre_path, extensions=(".ass", ".lrc")
-	)
-
-	if not target_path or not target_path.exists():
+	if is_radio:
 		return Response(status_code=404)
 
-	return FileResponse(
-		target_path,
+	remote_lrc = await _resolve_remote_lrc_fallback(state, path, getattr(container, "db_path", None))
+	if not remote_lrc:
+		return Response(status_code=404)
+
+	return Response(
+		content=remote_lrc,
 		media_type="text/plain; charset=utf-8",
-		headers=headers,
+		headers={"Cache-Control": "public, max-age=86400, must-revalidate"},
 	)
