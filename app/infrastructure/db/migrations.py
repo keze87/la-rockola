@@ -148,6 +148,40 @@ def _migration_rev_8(conn: sqlite3.Connection) -> None:
 		c.execute("ALTER TABLE tracks ADD COLUMN audio_hash TEXT")
 
 
+def _migration_rev_9(conn: sqlite3.Connection) -> None:
+	"""Rev 9: Tablas de caché persistente para imágenes de artistas (Deezer/TheAudioDB) y letras sincronizadas (LRCLIB)."""
+	c = conn.cursor()
+	c.execute("""
+		CREATE TABLE IF NOT EXISTS artist_images_cache (
+			artist_key TEXT PRIMARY KEY,
+			artist_name TEXT,
+			deezer_checked INTEGER NOT NULL DEFAULT 0,
+			theaudiodb_checked INTEGER NOT NULL DEFAULT 0,
+			picture_small TEXT,
+			picture_medium TEXT,
+			picture_big TEXT,
+			picture_xl TEXT,
+			thumb_url TEXT,
+			fanart_url TEXT,
+			banner_url TEXT,
+			updated_at REAL NOT NULL
+		)
+	""")
+	c.execute("""
+		CREATE TABLE IF NOT EXISTS lyrics_cache (
+			cache_key TEXT PRIMARY KEY,
+			artist TEXT,
+			title TEXT,
+			album TEXT,
+			duration_sec INTEGER,
+			synced_lrc TEXT,
+			source TEXT,
+			status TEXT NOT NULL,
+			updated_at REAL NOT NULL
+		)
+	""")
+
+
 MIGRATIONS: list[tuple[int, Callable[[sqlite3.Connection], None], str]] = [
 	(1, _migration_rev_1, "Tablas iniciales de rockola"),
 	(2, _migration_rev_2, "Columnas mtime y file_size"),
@@ -157,6 +191,7 @@ MIGRATIONS: list[tuple[int, Callable[[sqlite3.Connection], None], str]] = [
 	(6, _migration_rev_6, "Estado persistente e historial de frases del locutor radial"),
 	(7, _migration_rev_7, "Caché persistente de miniaturas de carátulas 128px"),
 	(8, _migration_rev_8, "Columna audio_hash para caché de duplicados"),
+	(9, _migration_rev_9, "Caché persistente de imágenes de artistas y letras sincronizadas"),
 ]
 
 

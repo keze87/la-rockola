@@ -5,6 +5,7 @@ Maneja autenticación JWT, caché en disco y conversión de respuestas a ASS.
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import hashlib
 import json
@@ -20,6 +21,12 @@ import httpx
 
 from app.core.config import get_config_path, get_settings, load_config, save_config
 from app.domain.lyrics.converter import LyricsAssConverter
+from app.domain.lyrics.lrclib_client import (
+	LrcLibClient,
+	build_lyrics_cache_key,
+	is_valid_lyrics_query,
+)
+from app.infrastructure.db.repositories import LyricsCacheRepository
 
 logger = logging.getLogger("RockolaCarpincho")
 
@@ -326,6 +333,7 @@ class BetterLyricsService:
 
 
 _global_lyrics_service: BetterLyricsService | None = None
+_in_flight_lrc: dict[tuple[int, str], asyncio.Task[str | None]] = {}
 
 
 def get_lyrics_service() -> BetterLyricsService:
@@ -334,3 +342,108 @@ def get_lyrics_service() -> BetterLyricsService:
 	if _global_lyrics_service is None:
 		_global_lyrics_service = BetterLyricsService()
 	return _global_lyrics_service
+
+
+async def _fetch_and_cache_playback_lrc(
+	*,
+	cache_key: str,
+	title: str,
+	artist: str,
+	album: str | None,
+	duration_sec: int | None,
+	db_path: Path | str | None,
+	lrclib_client: LrcLibClient | None,
+) -> str | None:
+	repo = LyricsCacheRepository(db_path) if db_path else None
+	if repo is not None:
+		cached = await asyncio.to_thread(repo.get, cache_key)
+		if cached is not None:
+			if cached.get("status") == "found" and cached.get("synced_lrc"):
+				return str(cached["synced_lrc"])
+			return None
+
+	client = lrclib_client or LrcLibClient()
+	result, is_transient_error = await client.fetch_synced_lyrics_with_status(
+		title=title,
+		artist=artist,
+		album=album,
+		duration=duration_sec,
+	)
+	if is_transient_error:
+		return None
+
+	if result is not None and result.synced_lyrics:
+		if repo is not None:
+			await asyncio.to_thread(
+				repo.upsert,
+				cache_key,
+				artist=artist,
+				title=title,
+				album=album,
+				duration_sec=duration_sec,
+				synced_lrc=result.synced_lyrics,
+				source="lrclib",
+				status="found",
+			)
+		return result.synced_lyrics
+
+	if repo is not None:
+		await asyncio.to_thread(
+			repo.upsert,
+			cache_key,
+			artist=artist,
+			title=title,
+			album=album,
+			duration_sec=duration_sec,
+			synced_lrc=None,
+			source="lrclib",
+			status="not_found",
+		)
+	return None
+
+
+async def resolve_playback_lrc(
+	title: str | None,
+	artist: str | None,
+	*,
+	album: str | None = None,
+	duration: int | None = None,
+	db_path: Path | str | None = None,
+	lrclib_client: LrcLibClient | None = None,
+) -> str | None:
+	"""
+	Resuelve la letra sincronizada (.lrc) para reproducción automática usando SQLite y LRCLIB.
+	Solo devuelve letras con marcas de tiempo (omite plainLyrics) y no cachea fallos de red transitorios.
+	"""
+	if not is_valid_lyrics_query(title, artist):
+		return None
+
+	clean_title = str(title).strip()
+	clean_artist = str(artist).strip()
+	clean_album = str(album).strip() if album and str(album).strip() else None
+	duration_sec = round(duration) if duration and duration > 0 else None
+	cache_key = build_lyrics_cache_key(clean_artist, clean_title, duration_sec)
+
+	loop_id = id(asyncio.get_running_loop())
+	flight_key = (loop_id, cache_key)
+	existing = _in_flight_lrc.get(flight_key)
+	if existing is not None and not existing.done():
+		return await asyncio.shield(existing)
+
+	task = asyncio.create_task(
+		_fetch_and_cache_playback_lrc(
+			cache_key=cache_key,
+			title=clean_title,
+			artist=clean_artist,
+			album=clean_album,
+			duration_sec=duration_sec,
+			db_path=db_path,
+			lrclib_client=lrclib_client,
+		)
+	)
+	_in_flight_lrc[flight_key] = task
+	try:
+		return await task
+	finally:
+		if _in_flight_lrc.get(flight_key) is task:
+			_in_flight_lrc.pop(flight_key, None)

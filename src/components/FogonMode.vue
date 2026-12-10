@@ -2,6 +2,7 @@
 	import { computed, nextTick, onUnmounted, ref, watch } from 'vue';
 	import { useLyrics, type LyricSyllable, type LyricLine } from '../composables/useLyrics';
 	import { useCover } from '../composables/useCover';
+	import { useArtistImage } from '../composables/useArtistImage';
 	import { usePlaybackControls } from '../composables/usePlaybackControls';
 	import { usePlayer } from '../composables/usePlayer';
 	import {
@@ -323,6 +324,24 @@
 
 		return { title: 'Silencio estampa', artist: 'Nadie', isComing: false };
 	});
+
+	const fogonBackdropArtist = computed(() => {
+		if (!isFogonMode.value || isSynthesizingRadio.value || isPlayingRadioAnnouncement.value) return null;
+		return currentTrackInfo.value.artist || null;
+	});
+
+	const { backdropUrl: artistBackdropUrl, onImageError: onArtistBackdropError } = useArtistImage(
+		fogonBackdropArtist,
+		{ includeFanart: true }
+	);
+
+	const fogonBackdropUrl = computed(() => artistBackdropUrl.value || currentCoverUrl.value);
+
+	function onBackdropImgError() {
+		if (artistBackdropUrl.value) {
+			onArtistBackdropError();
+		}
+	}
 
 	const playPauseIcon = computed(() => (isPlaying.value ? 'pause' : 'play_arrow'));
 	const muteIcon = computed(() => (serverMuted.value || volume.value == 0 ? 'volume_off' : 'volume_down'));
@@ -666,12 +685,19 @@
 			:class="[{ 'cursor-none [&_*]:cursor-none': isCursorInactive }, { 'is-android-pip': isAndroidPipMode }]"
 			:style="fogonSwipeStyle"
 		>
-			<!-- Fondo ambiental dinámico estilo Apple Music -->
+			<!-- Fondo ambiental dinámico estilo Apple Music (prioriza fanart/foto del artista con fallback a carátula) -->
 			<div class="pointer-events-none absolute inset-0 z-0 overflow-hidden" aria-hidden="true">
-				<div
-					v-if="currentCoverUrl"
-					class="absolute inset-0 scale-[1.4] bg-cover bg-center opacity-[0.34] blur-[64px] saturate-150 transition-all duration-700"
-					:style="{ backgroundImage: `url('${currentCoverUrl}')` }"
+				<img
+					v-if="fogonBackdropUrl"
+					v-bind="{ 'data-testid': 'fogon-backdrop-img' }"
+					:src="fogonBackdropUrl"
+					alt=""
+					aria-hidden="true"
+					referrerpolicy="no-referrer"
+					decoding="async"
+					fetchpriority="low"
+					class="h-full w-full scale-[1.4] object-cover opacity-[0.34] blur-[64px] saturate-150 transition-all duration-700"
+					@error="onBackdropImgError"
 				/>
 				<div
 					class="absolute inset-0 bg-[linear-gradient(180deg,rgba(18,14,11,0.55)_0%,rgba(18,14,11,0.82)_55%,rgba(18,14,11,0.96)_100%)]"

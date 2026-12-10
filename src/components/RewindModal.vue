@@ -1,6 +1,12 @@
 <script setup lang="ts">
 	import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 	import { useApi } from '../composables/useApi';
+	import {
+		fetchArtistImage,
+		markArtistResultBroken,
+		pickArtistProfileUrl,
+		type ArtistImageResult,
+	} from '../composables/useArtistImage';
 	import { useRewindMedley } from '../composables/useRewindMedley';
 	import { registerOpenModal, unregisterOpenModal } from '../stores/useUiStore';
 	import CoverImage from './ui/CoverImage.vue';
@@ -44,11 +50,53 @@
 	const rewindData = ref<RewindData | null>(null);
 	const activeSlide = ref(0);
 	const isActive = computed(() => props.open);
+	const artistImagesMap = ref<Record<string, ArtistImageResult>>({});
+	let artistImagesAbort: AbortController | null = null;
 
 	const topTracksList = computed(() => rewindData.value?.top_tracks ?? []);
 	const topArtistsList = computed(() => rewindData.value?.top_artists ?? []);
 	const hasContent = computed(() => (rewindData.value?.total_plays ?? 0) > 0);
 	const maxArtistPlays = computed(() => Math.max(1, topArtistsList.value[0]?.play_count ?? 1));
+
+	function getArtistPhotoUrl(artistName: string, preferredSize: 'medium' | 'xl'): string | null {
+		return pickArtistProfileUrl(artistImagesMap.value[artistName] ?? null, preferredSize);
+	}
+
+	const topArtistHeroUrl = computed(() => {
+		const hero = topArtistsList.value[0];
+		return hero ? getArtistPhotoUrl(hero.artist, 'xl') : null;
+	});
+
+	async function loadTopArtistImages() {
+		if (artistImagesAbort) {
+			artistImagesAbort.abort();
+			artistImagesAbort = null;
+		}
+		const artists = topArtistsList.value.slice(0, 5);
+		if (!artists.length) return;
+
+		const controller = new AbortController();
+		artistImagesAbort = controller;
+
+		await Promise.all(
+			artists.map(async (item) => {
+				try {
+					const data = await fetchArtistImage(item.artist, {
+						includeFanart: false,
+						signal: controller.signal,
+					});
+					if (data && !controller.signal.aborted) {
+						artistImagesMap.value = {
+							...artistImagesMap.value,
+							[item.artist]: data,
+						};
+					}
+				} catch {
+					// Fallback silencioso a CoverImage del tema
+				}
+			})
+		);
+	}
 	const peakMonthName = computed(() => {
 		const month = rewindData.value?.peak_month?.month;
 		if (!month || month < 1 || month > 12) return 'Todo el año';
@@ -75,6 +123,9 @@
 		try {
 			const res = await api.getRewind(props.year);
 			rewindData.value = res.data ?? null;
+			if (rewindData.value?.top_artists?.length) {
+				void loadTopArtistImages();
+			}
 		} catch (err) {
 			console.error('Error cargando Rewind anual:', err);
 			errorMessage.value = 'Se cortó la transmisión cargando tu Rewind.';
@@ -190,6 +241,10 @@
 	});
 
 	onBeforeUnmount(() => {
+		if (artistImagesAbort) {
+			artistImagesAbort.abort();
+			artistImagesAbort = null;
+		}
 		stopMedley();
 		unregisterOpenModal('rewind-modal');
 	});
@@ -366,7 +421,18 @@
 
 					<template v-if="topArtistsList[0]">
 						<div class="flex justify-center">
+							<img
+								v-if="topArtistHeroUrl"
+								v-bind="{ 'data-testid': 'rewind-top-artist-img' }"
+								:src="topArtistHeroUrl"
+								:alt="topArtistsList[0].artist"
+								referrerpolicy="no-referrer"
+								decoding="async"
+								class="h-40 w-40 rounded-3xl border border-white/20 object-cover shadow-2xl"
+								@error="markArtistResultBroken(artistImagesMap[topArtistsList[0].artist])"
+							/>
 							<CoverImage
+								v-else
 								:path="topArtistsList[0].cover_path"
 								size="h-40 w-40 shadow-2xl border border-white/20"
 								rounded="rounded-3xl"
@@ -407,7 +473,19 @@
 								<span class="w-5 text-sm font-black text-[var(--accent-primary)] tabular-nums">
 									#{{ idx + 1 }}
 								</span>
+								<img
+									v-if="getArtistPhotoUrl(artist.artist, 'medium')"
+									v-bind="{ 'data-testid': 'rewind-artist-item-img' }"
+									:src="getArtistPhotoUrl(artist.artist, 'medium')!"
+									:alt="artist.artist"
+									referrerpolicy="no-referrer"
+									decoding="async"
+									loading="lazy"
+									class="h-10 w-10 shrink-0 rounded-lg object-cover"
+									@error="markArtistResultBroken(artistImagesMap[artist.artist])"
+								/>
 								<CoverImage
+									v-else
 									:path="artist.cover_path"
 									size="h-10 w-10 shrink-0"
 									rounded="rounded-lg"

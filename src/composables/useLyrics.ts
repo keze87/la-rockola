@@ -17,6 +17,7 @@ export interface LyricLine {
 const lyrics = ref<LyricLine[]>([]);
 let currentLoadedPath: string | null = null;
 let currentFetchPromise: Promise<void> | null = null;
+let currentAbortController: AbortController | null = null;
 
 /**
  * Parsea el tiempo del subtítulo ASS (h:mm:ss.cs o hh:mm:ss.cs) a segundos con coma.
@@ -321,20 +322,31 @@ export function useLyrics(player: { localTimePos: Ref<number> }) {
 			return;
 		}
 
+		if (currentAbortController) {
+			currentAbortController.abort();
+			currentAbortController = null;
+		}
+
 		currentLoadedPath = path;
 		lyrics.value = []; // Limpiamos al toque al cambiar de tema
 		if (!path || path.startsWith('http')) return;
+
+		const controller = new AbortController();
+		currentAbortController = controller;
 
 		const fetchTask = (async () => {
 			try {
 				const query = isRadio
 					? `/lrc?path=${encodeURIComponent(path)}&_t=${Date.now()}`
 					: `/lrc?path=${encodeURIComponent(path)}`;
-				const res = await fetch(apiUrl(query), isRadio ? { cache: 'no-store' } : undefined);
+				const fetchOptions: RequestInit = isRadio
+					? { cache: 'no-store', signal: controller.signal }
+					: { signal: controller.signal };
+				const res = await fetch(apiUrl(query), fetchOptions);
 
 				if (res.ok && typeof res.text === 'function') {
 					const text = await res.text();
-					if (currentLoadedPath === path) {
+					if (currentLoadedPath === path && !controller.signal.aborted) {
 						if (isAssFormat(text)) {
 							lyrics.value = parseAss(text);
 						} else {
@@ -346,11 +358,17 @@ export function useLyrics(player: { localTimePos: Ref<number> }) {
 					currentLoadedPath = null;
 				}
 			} catch (err) {
+				if ((err as { name?: string })?.name === 'AbortError') {
+					return;
+				}
 				console.error('Pifió buscando las lyrics, maestro:', err);
 				if (currentLoadedPath === path) {
 					currentLoadedPath = null;
 				}
 			} finally {
+				if (currentAbortController === controller) {
+					currentAbortController = null;
+				}
 				if (currentLoadedPath === path) {
 					currentFetchPromise = null;
 				}

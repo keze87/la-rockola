@@ -1110,4 +1110,43 @@ Dialogue: 0,0:00:01.00,0:00:05.00,Default,,0,0,0,,{\\kf100}Letra {\\kf100}animad
 			isNativeSpy.mockRestore();
 		}
 	});
+
+	it('uses artist backdrop photo as blurred background and falls back to track cover on error', async () => {
+		const { flushPromises } = await import('@vue/test-utils');
+		const { clearArtistImageCache } = await import('@/composables/useArtistImage');
+		clearArtistImageCache();
+		localStorage.clear();
+
+		global.fetch = vi.fn().mockImplementation((url: string) => {
+			if (url.includes('/api/artists/image')) {
+				return Promise.resolve({
+					ok: true,
+					json: () =>
+						Promise.resolve({
+							artist: 'Sui Generis',
+							found: true,
+							source: 'deezer+theaudiodb',
+							profile_url: 'https://dz/sui_xl.jpg',
+							backdrop_url: 'https://tadb/sui_fanart.jpg',
+							sizes: { xl: 'https://dz/sui_xl.jpg' },
+							fanart_url: 'https://tadb/sui_fanart.jpg',
+						}),
+				} as unknown as Response);
+			}
+			return Promise.resolve({ ok: false, status: 404 } as unknown as Response);
+		}) as unknown as typeof fetch;
+
+		const wrapper = mount(FogonMode);
+		await flushPromises();
+
+		const backdropImg = wrapper.find('[data-testid="fogon-backdrop-img"]');
+		expect(backdropImg.exists()).toBe(true);
+		expect(backdropImg.attributes('src')).toBe('https://tadb/sui_fanart.jpg');
+		expect(backdropImg.attributes('referrerpolicy')).toBe('no-referrer');
+
+		// Al fallar la carga de la imagen externa, cae automáticamente a la carátula del tema
+		await backdropImg.trigger('error');
+		await flushPromises();
+		expect(backdropImg.attributes('src')).toContain('/cover?path=');
+	});
 });

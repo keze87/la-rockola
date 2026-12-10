@@ -288,3 +288,169 @@ class CoverThumbRepository:
 			(path, mtime, file_size, thumb_blob, mime_type),
 			self.db_path,
 		)
+
+
+DEFAULT_METADATA_HIT_TTL = 30 * 86400.0
+DEFAULT_ARTIST_MISS_TTL = 7 * 86400.0
+DEFAULT_LYRICS_MISS_TTL = 3 * 86400.0
+
+
+class ArtistImageCacheRepository:
+	"""Caché persistente de URLs de fotos y fanart de artistas en SQLite."""
+
+	def __init__(self, db_path: Path | str | None = None) -> None:
+		self.db_path = db_path
+
+	def get(
+		self,
+		artist_key: str,
+		*,
+		max_age_hit: float = DEFAULT_METADATA_HIT_TTL,
+		max_age_miss: float = DEFAULT_ARTIST_MISS_TTL,
+		now: float | None = None,
+	) -> dict[str, Any] | None:
+		"""Recupera el registro de imágenes del artista si sigue vigente según su TTL."""
+		rows = execute_query(
+			"SELECT * FROM artist_images_cache WHERE artist_key = ?",
+			(artist_key,),
+			self.db_path,
+		)
+		if not rows:
+			return None
+		row = dict(rows[0])
+		has_url = any(
+			bool(row.get(col))
+			for col in (
+				"picture_small",
+				"picture_medium",
+				"picture_big",
+				"picture_xl",
+				"thumb_url",
+				"fanart_url",
+				"banner_url",
+			)
+		)
+		ttl = max_age_hit if has_url else max_age_miss
+		ref_now = time.time() if now is None else now
+		updated_at = float(row.get("updated_at") or 0.0)
+		if (ref_now - updated_at) > ttl:
+			return None
+
+		row["deezer_checked"] = bool(row.get("deezer_checked"))
+		row["theaudiodb_checked"] = bool(row.get("theaudiodb_checked"))
+		return row
+
+	def upsert(
+		self,
+		artist_key: str,
+		*,
+		artist_name: str,
+		deezer_checked: bool = False,
+		theaudiodb_checked: bool = False,
+		picture_small: str | None = None,
+		picture_medium: str | None = None,
+		picture_big: str | None = None,
+		picture_xl: str | None = None,
+		thumb_url: str | None = None,
+		fanart_url: str | None = None,
+		banner_url: str | None = None,
+		updated_at: float | None = None,
+	) -> None:
+		"""Guarda o fusiona URLs de Deezer y TheAudioDB sin pisar datos previos de otro proveedor."""
+		ts = time.time() if updated_at is None else float(updated_at)
+		sql = """
+			INSERT INTO artist_images_cache (
+				artist_key, artist_name, deezer_checked, theaudiodb_checked,
+				picture_small, picture_medium, picture_big, picture_xl,
+				thumb_url, fanart_url, banner_url, updated_at
+			)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+			ON CONFLICT(artist_key) DO UPDATE SET
+				artist_name = COALESCE(NULLIF(excluded.artist_name, ''), artist_images_cache.artist_name),
+				deezer_checked = MAX(artist_images_cache.deezer_checked, excluded.deezer_checked),
+				theaudiodb_checked = MAX(artist_images_cache.theaudiodb_checked, excluded.theaudiodb_checked),
+				picture_small = COALESCE(excluded.picture_small, artist_images_cache.picture_small),
+				picture_medium = COALESCE(excluded.picture_medium, artist_images_cache.picture_medium),
+				picture_big = COALESCE(excluded.picture_big, artist_images_cache.picture_big),
+				picture_xl = COALESCE(excluded.picture_xl, artist_images_cache.picture_xl),
+				thumb_url = COALESCE(excluded.thumb_url, artist_images_cache.thumb_url),
+				fanart_url = COALESCE(excluded.fanart_url, artist_images_cache.fanart_url),
+				banner_url = COALESCE(excluded.banner_url, artist_images_cache.banner_url),
+				updated_at = excluded.updated_at
+		"""
+		execute_write(
+			sql,
+			(
+				artist_key,
+				artist_name,
+				1 if deezer_checked else 0,
+				1 if theaudiodb_checked else 0,
+				picture_small,
+				picture_medium,
+				picture_big,
+				picture_xl,
+				thumb_url,
+				fanart_url,
+				banner_url,
+				ts,
+			),
+			self.db_path,
+		)
+
+
+class LyricsCacheRepository:
+	"""Caché persistente en SQLite de letras sincronizadas (.lrc) obtenidas de LRCLIB."""
+
+	def __init__(self, db_path: Path | str | None = None) -> None:
+		self.db_path = db_path
+
+	def get(
+		self,
+		cache_key: str,
+		*,
+		max_age_hit: float = DEFAULT_METADATA_HIT_TTL,
+		max_age_miss: float = DEFAULT_LYRICS_MISS_TTL,
+		now: float | None = None,
+	) -> dict[str, Any] | None:
+		"""Recupera la letra sincronizada cacheada si no venció su TTL."""
+		rows = execute_query(
+			"SELECT cache_key, artist, title, album, duration_sec, synced_lrc, source, status, updated_at "
+			"FROM lyrics_cache WHERE cache_key = ?",
+			(cache_key,),
+			self.db_path,
+		)
+		if not rows:
+			return None
+		row = dict(rows[0])
+		is_hit = row.get("status") == "found" and bool(row.get("synced_lrc"))
+		ttl = max_age_hit if is_hit else max_age_miss
+		ref_now = time.time() if now is None else now
+		updated_at = float(row.get("updated_at") or 0.0)
+		if (ref_now - updated_at) > ttl:
+			return None
+		return row
+
+	def upsert(
+		self,
+		cache_key: str,
+		*,
+		artist: str,
+		title: str,
+		album: str | None = None,
+		duration_sec: int | None = None,
+		synced_lrc: str | None = None,
+		source: str = "lrclib",
+		status: str = "found",
+		updated_at: float | None = None,
+	) -> None:
+		"""Guarda o actualiza una letra sincronizada (o un miss cacheado) en SQLite."""
+		ts = time.time() if updated_at is None else float(updated_at)
+		execute_write(
+			"""
+			INSERT OR REPLACE INTO lyrics_cache
+			(cache_key, artist, title, album, duration_sec, synced_lrc, source, status, updated_at)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+			""",
+			(cache_key, artist, title, album, duration_sec, synced_lrc, source, status, ts),
+			self.db_path,
+		)
