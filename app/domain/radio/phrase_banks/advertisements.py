@@ -57,6 +57,22 @@ AVISOS_PARROQUIALES_Y_EXTRAVIOS: tuple[str | GenderVariant, ...] = (
 		fa="Aviso de la capilla: el sacristán me confirmó que el sábado hay locro a beneficio del salón comunal. Ya estoy ansiosa por el menú.",
 		aa="Aviso de la capilla: el sacristán confirmó que el sábado hay locro a beneficio del salón comunal. El menú promete mucho.",
 	),
+	"Extravío comprometedor en el juncal: apareció un conjunto de encaje negro talle noventa enganchado en una rama de sauce frente al mirador. Se devuelve con absoluta discreción y cero preguntas.",
+	"Aviso parroquial sin filtros: se solicita al dueño de una camioneta blanca que deje de estacionar atrás de la capilla después de medianoche, porque los amortiguadores no dejan dormir al sacristán.",
+	"Objeto hallado en la costa: encontraron un par de esposas de peluche rosa y una botella vacía de fernet adentro de una canoa a la deriva. Reclamar en la cabina de La Rockola.",
+	"Urgente del barrio: alguien olvidó unos calzoncillos de leopardo arriba del capó del Renault 12 de Romina. Si no los retiran antes del mediodía, salen sorteados al aire.",
+	"Hallazgo nocturno en el muelle dos: apareció una bata de raso bordó y dos copas de champán todavía frescas arriba de las tablas. Se devuelven sin mirar a nadie a los ojos.",
+	"Aviso reservado de la comisión vecinal: el dueño de la lancha amarilla que dejó una fusta y una máscara de terciopelo en el embarcadero puede pasar a retirarlas por ventanilla lateral.",
+	"Extravío de madrugada en el camping: quedó olvidado un vestido rojo escotado doblado arriba de un tronco junto al arroyo. La dueña probablemente volvió en remera prestada.",
+	GenderVariant(
+		mm="Aviso urgente del bañado: apareció un portaligas negro atrás de la garita y yo quedé colorado de solo verlo. Si es de alguien conocido, avisame bajito, compadre.",
+		mf="Aviso urgente del bañado: apareció un portaligas negro atrás de la garita y yo quedé colorado de solo verlo. Si es de alguien conocida, avisame bajito, comadre.",
+		fm="Aviso urgente del bañado: apareció un portaligas negro atrás de la garita y yo quedé colorada de solo verlo. Si es de alguien conocido, avisame bajito, compadre.",
+		ff="Aviso urgente del bañado: apareció un portaligas negro atrás de la garita y yo quedé colorada de solo verlo. Si es de alguien conocida, avisame bajito, comadre.",
+		ma="Aviso urgente del bañado: apareció un portaligas negro atrás de la garita y yo quedé colorado de solo verlo. Se guarda bajo llave en cabina.",
+		fa="Aviso urgente del bañado: apareció un portaligas negro atrás de la garita y yo quedé colorada de solo verlo. Se guarda bajo llave en cabina.",
+		aa="Aviso urgente del bañado: apareció un portaligas negro atrás de la garita. Se guarda bajo llave en cabina con total discreción.",
+	),
 )
 
 CARPINCHO_ADS: tuple[str | GenderVariant, ...] = (
@@ -137,6 +153,20 @@ CARPINCHO_ADS: tuple[str | GenderVariant, ...] = (
 		ma="Aviso comercial: Gomería El Bache Feliz. Yo, medio despistado, pinché dos veces en el mismo camino y ellos me salvaron. Pasá a verlos.",
 		fa="Aviso comercial: Gomería El Bache Feliz. Yo, medio despistada, pinché dos veces en el mismo camino y ellos me salvaron. Pasá a verlos.",
 		aa="Aviso comercial: Gomería El Bache Feliz. Si sos de los que pinchan dos veces en el mismo camino, ellos te salvan. Pasá a verlos.",
+	),
+	"Publicidad: Telo Flotante El Camalote. Espejos en el techo, cama de agua y amarre discreto entre los juncos. Turnos de dos horas o pernocte sin pedir documento.",
+	"Espacio publicitario: Aceites Calientes Piel de Carpincho, con aroma a vainilla y fernet. Para masajes que empiezan en la espalda y terminan donde vos quieras.",
+	"Aviso comercial: Academia Nocturna Perreo Sin Freno. Clases intensivas de RKT, roce contra la pared y movimientos prohibidos. Primera clase a puerta cerrada.",
+	"Publicidad: Preservativos El Yacaré. Resistentes a cualquier sudestada, con textura ribereña y sabor a menta criolla. Que la única crecida sea la del río.",
+	"Espacio publicitario: Lencería La Nutria Traviesa. Encajes, transparencias y conjuntos que duran puestos menos que un hielo en enero.",
+	"Publicidad: Cabañas A Escondidas del Arroyo. Cortinas blackout, jacuzzis con espuma tibia y prohibición expresa de mirar el reloj hasta el otro día.",
+	"Espacio publicitario: Gel Lubricante Sudestada Ardiente. Calentamiento instantáneo para noches largas en la isla o tardes sin ropa.",
+	"Aviso comercial: Sex Shop El Bigote Curioso. Juguetes recargables a prueba de agua, plumas y velas de cera tibia para salir de la rutina en {momento}.",
+	"Publicidad: Tragos Afrodisíacos El Ceibo Prohibido. Gin con frutos rojos, jengibre y el toque secreto que derrite la timidez antes del segundo sorbo.",
+	GenderVariant(
+		ma="Espacio publicitario: Moteles Ribereños Sin Testigos. Confieso que quedé encantado con el espejo sobre la cama y el hielo en la frapera. Reservá sin dar el nombre.",
+		fa="Espacio publicitario: Moteles Ribereños Sin Testigos. Confieso que quedé encantada con el espejo sobre la cama y el hielo en la frapera. Reservá sin dar el nombre.",
+		aa="Espacio publicitario: Moteles Ribereños Sin Testigos. Espejo sobre la cama, luz roja y hielo en la frapera. Reservá sin dar el nombre.",
 	),
 	*AVISOS_PARROQUIALES_Y_EXTRAVIOS,
 )
