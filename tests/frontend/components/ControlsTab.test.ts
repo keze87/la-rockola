@@ -764,4 +764,73 @@ describe('ControlsTab.vue', () => {
 			store.hasHostAudio.value = origHostAudio;
 		}
 	});
+
+	it('mantiene apagado el switch de avisos de WhatsApp si no se otorgó el permiso y lo activa al volver con permiso', async () => {
+		const androidHost = await import('@/composables/useAndroidHost');
+		const store = await import('@/stores/useServerConnectionStore');
+		const isNativeSpy = vi.spyOn(androidHost, 'isNativeAndroidHost').mockReturnValue(true);
+		const refreshSpy = vi
+			.spyOn(androidHost, 'refreshRadioPhoneAlertsStatus')
+			.mockResolvedValue({ enabled: false, granted: false });
+		const setEnabledSpy = vi.spyOn(androidHost, 'setRadioPhoneAlertsEnabled').mockImplementation(async () => {
+			androidHost.radioPhoneAlertsEnabled.value = false;
+			androidHost.radioPhoneAlertsGranted.value = false;
+			return { enabled: false, granted: false };
+		});
+		const openSettingsSpy = vi
+			.spyOn(androidHost, 'openAndroidNotificationListenerSettings')
+			.mockResolvedValue(true);
+
+		store.resetServerConnectionStore();
+		store.setHostMode();
+		hasEdgeTts.value = true;
+		androidHost.radioPhoneAlertsEnabled.value = true;
+		androidHost.radioPhoneAlertsGranted.value = false;
+
+		try {
+			const wrapper = mount(ControlsTab);
+			await flushPromises();
+
+			const phoneToggle = wrapper
+				.findAllComponents({ name: 'ToggleRow' })
+				.find((c) => c.props('title') === 'Avisos de WhatsApp y llamadas');
+			expect(phoneToggle).toBeDefined();
+			// Aunque enabled estuviera en true, sin permiso el switch debe verse apagado
+			expect(phoneToggle!.props('modelValue')).toBe(false);
+
+			// Al tocar el switch sin permiso, abre Ajustes y sigue apagado
+			await phoneToggle!.vm.$emit('update:modelValue', true);
+			await flushPromises();
+			expect(openSettingsSpy).toHaveBeenCalledTimes(1);
+			expect(phoneToggle!.props('modelValue')).toBe(false);
+
+			// Al volver de Ajustes con el permiso otorgado, activa el switch automáticamente
+			refreshSpy.mockImplementation(async () => {
+				androidHost.radioPhoneAlertsEnabled.value = false;
+				androidHost.radioPhoneAlertsGranted.value = true;
+				return { enabled: false, granted: true };
+			});
+			setEnabledSpy.mockImplementation(async (enabled: boolean) => {
+				androidHost.radioPhoneAlertsEnabled.value = enabled;
+				androidHost.radioPhoneAlertsGranted.value = true;
+				return { enabled, granted: true };
+			});
+
+			Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
+			document.dispatchEvent(new Event('visibilitychange'));
+			await flushPromises();
+
+			expect(setEnabledSpy).toHaveBeenLastCalledWith(true);
+			expect(phoneToggle!.props('modelValue')).toBe(true);
+			wrapper.unmount();
+		} finally {
+			store.resetServerConnectionStore();
+			androidHost.radioPhoneAlertsEnabled.value = false;
+			androidHost.radioPhoneAlertsGranted.value = false;
+			isNativeSpy.mockRestore();
+			refreshSpy.mockRestore();
+			setEnabledSpy.mockRestore();
+			openSettingsSpy.mockRestore();
+		}
+	});
 });

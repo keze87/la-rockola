@@ -1,5 +1,5 @@
 import { isNativeAndroidHost } from '../useAndroidHost';
-import { saveUiState, syncBackendBootId } from '../useUiPersistence';
+import { syncBackendBootId } from '../useUiPersistence';
 import { applyLibrarySort } from './useLibrary';
 import { clearSnapshotHydrationFlag, saveBootSnapshot } from './useLocalSnapshot';
 import {
@@ -61,11 +61,7 @@ import type { PlayerState, Track } from '../../types';
 
 export function applyServerState(state: PlayerState): void {
 	if (typeof state.boot_id === 'string' && state.boot_id.trim() !== '') {
-		const bootChanged = syncBackendBootId(state.boot_id);
-		if (bootChanged && (urlParams.vibra !== undefined || activeSort.value === 'shuffle')) {
-			applyLibrarySort('shuffle', false);
-			saveUiState();
-		}
+		syncBackendBootId(state.boot_id);
 	}
 
 	const trackChanged = state.current_track !== undefined && state.current_track !== currentTrackPath.value;
