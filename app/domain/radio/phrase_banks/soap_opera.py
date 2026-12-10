@@ -93,4 +93,6 @@ NOVELA_VECINAL: tuple[str | GenderVariant, ...] = (
 		fa="No quiero quemarte el final de la novela, pero te confieso sorprendida que Pocho dejó el mameluco tirado en la pieza de Gladys.",
 		aa="Capítulo sin filtro: cuentan que Pocho dejó el mameluco tirado en la pieza de Gladys y salió corriendo en calzoncillos.",
 	),
+	"Nuevo capítulo en la esquina de la gomería: Cacho juró que no iba a fiar más cámaras parchadas, pero le bastó ver entrar a Doña Gladys con biscochuelo para abrir la libreta.",
+	"Tensión en la ribera: Romualdo, el comisario jubilado, apareció con una libreta de actas en el muelle de Pocho buscando al responsable de haber pintado su bote de color fucsia.",
 )

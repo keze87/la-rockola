@@ -64,6 +64,8 @@ AVISOS_PARROQUIALES_Y_EXTRAVIOS: tuple[str | GenderVariant, ...] = (
 	"Hallazgo nocturno en el muelle dos: apareció una bata de raso bordó y dos copas de champán todavía frescas arriba de las tablas. Se devuelven sin mirar a nadie a los ojos.",
 	# "Aviso reservado de la comisión vecinal: el dueño de la lancha amarilla que dejó una fusta y una máscara de terciopelo en el embarcadero puede pasar a retirarlas por ventanilla lateral.",
 	"Extravío de madrugada en el camping: quedó olvidado un vestido rojo escotado doblado arriba de un tronco junto al arroyo. La dueña probablemente volvió en remera prestada.",
+	"Edicto de Catastro Ribereño: se intima al propietario del pontón sin patente amarrado frente a la escuela a regularizar su eslora antes de la próxima sudestada.",
+	"Acta del Concejo Deliberante: por unanimidad se declara de interés comunal la reposición del timbre de la secretaría, extraviado durante la última asamblea de consorcio.",
 	# GenderVariant(
 	# 	mm="Aviso urgente del bañado: apareció un portaligas negro atrás de la garita y yo quedé colorado de solo verlo. Si es de alguien conocido, avisame bajito, compadre.",
 	# 	mf="Aviso urgente del bañado: apareció un portaligas negro atrás de la garita y yo quedé colorado de solo verlo. Si es de alguien conocida, avisame bajito, comadre.",
@@ -163,6 +165,11 @@ CARPINCHO_ADS: tuple[str | GenderVariant, ...] = (
 	# "Espacio publicitario: Gel Lubricante Sudestada Ardiente. Calentamiento instantáneo para noches largas en la isla o tardes sin ropa.",
 	# "Aviso comercial: Sex Shop El Bigote Curioso. Juguetes recargables a prueba de agua, plumas y velas de cera tibia para salir de la rutina en {momento}.",
 	"Publicidad: Tragos Afrodisíacos El Ceibo Prohibido. Gin con frutos rojos, jengibre y el toque secreto que derrite la timidez antes del segundo sorbo.",
+	"Aviso comercial: Gestoría Náutica El Timón Torcido. Renovamos permisos de amarre, habilitaciones vencidas y excusas ante Prefectura sin hacer preguntas.",
+	"Espacio publicitario: Imprenta El Folleto Veloz. Edictos municipales, boletas de quermés y talonarios de rifa con numeración duplicada a pedido.",
+	"Publicidad: Relojería Don Segundo. Arreglamos relojes de pared que atrasan media hora y despertadores que solo suenan los domingos.",
+	"Aviso comercial: Tintorería La Espuma Mansa. Sacamos manchas de tuco, grasa de motor fuera de borda y recuerdos de sobremesas largas.",
+	"Espacio publicitario: Sodería El Sifón Bravo. Reparto en lancha los martes y viernes; si devolvés el envase sano te regalan un calendario del pueblo.",
 	# GenderVariant(
 	# 	ma="Espacio publicitario: Moteles Ribereños Sin Testigos. Confieso que quedé encantado con el espejo sobre la cama y el hielo en la frapera. Reservá sin dar el nombre.",
 	# 	fa="Espacio publicitario: Moteles Ribereños Sin Testigos. Confieso que quedé encantada con el espejo sobre la cama y el hielo en la frapera. Reservá sin dar el nombre.",
