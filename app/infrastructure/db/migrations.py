@@ -182,6 +182,11 @@ def _migration_rev_9(conn: sqlite3.Connection) -> None:
 	""")
 
 
+def _migration_rev_10(conn: sqlite3.Connection) -> None:
+	"""Rev 10: Elimina la tabla huérfana tts_cache de rockola.db tras unificar en tts_cache.db."""
+	conn.execute("DROP TABLE IF EXISTS tts_cache")
+
+
 MIGRATIONS: list[tuple[int, Callable[[sqlite3.Connection], None], str]] = [
 	(1, _migration_rev_1, "Tablas iniciales de rockola"),
 	(2, _migration_rev_2, "Columnas mtime y file_size"),
@@ -192,6 +197,7 @@ MIGRATIONS: list[tuple[int, Callable[[sqlite3.Connection], None], str]] = [
 	(7, _migration_rev_7, "Caché persistente de miniaturas de carátulas 128px"),
 	(8, _migration_rev_8, "Columna audio_hash para caché de duplicados"),
 	(9, _migration_rev_9, "Caché persistente de imágenes de artistas y letras sincronizadas"),
+	(10, _migration_rev_10, "Eliminación de tabla huérfana tts_cache en rockola.db"),
 ]
 
 

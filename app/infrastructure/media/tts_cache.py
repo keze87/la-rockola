@@ -288,10 +288,13 @@ def prune_tts_cache_db(
 		return 0
 
 	eviction_order = """
-		CASE WHEN use_count > 1 THEN 1 ELSE 0 END ASC,
-		CASE WHEN category = 'salida_artista' THEN 0 ELSE 1 END ASC,
-		last_used ASC,
-		use_count ASC
+		(
+			last_used
+			+ (MIN(MAX(use_count - 1, 0), 10) * 604800.0)
+			- (CASE WHEN category = 'salida_artista' AND use_count <= 1 THEN 1209600.0 ELSE 0.0 END)
+		) ASC,
+		use_count ASC,
+		last_used ASC
 	"""
 
 	deleted_count = 0

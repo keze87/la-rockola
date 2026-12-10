@@ -489,3 +489,72 @@ def test_purge_unreachable_tts_cache_removes_dead_preloads_but_keeps_dynamic_ent
 	with sqlite3.connect(db_path) as conn:
 		keys = {r[0] for r in conn.execute("SELECT cache_key FROM tts_cache").fetchall()}
 	assert keys == {live_key, clima_key}
+
+
+def test_prune_tts_cache_db_protects_fresh_entries_over_stale_low_reuse(tmp_path: Path) -> None:
+	"""Una frase recién creada (use_count=1) no debe podarse antes que una vieja con use_count=2."""
+	import time
+
+	from app.infrastructure.media.tts_cache import prune_tts_cache_db
+
+	db_path = tmp_path / "tts_cache.db"
+	init_tts_cache_db(db_path)
+	now = time.time()
+	with sqlite3.connect(db_path) as conn:
+		rows = [
+			# Vieja de hace 180 días aunque tenga use_count=2
+			(
+				get_cache_key("intro", "es-AR-TomasNeural", "Frase fósil"),
+				"intro",
+				"es-AR-TomasNeural",
+				"Frase fósil",
+				b"A" * 500,
+				1.0,
+				now - 180 * 86400,
+				now - 180 * 86400,
+				2,
+			),
+			# Recién generada hoy con use_count=1
+			(
+				get_cache_key("salida_artista", "es-AR-TomasNeural", "Artista recién escuchado"),
+				"salida_artista",
+				"es-AR-TomasNeural",
+				"Artista recién escuchado",
+				b"B" * 500,
+				1.0,
+				now - 60,
+				now - 60,
+				1,
+			),
+		]
+		conn.executemany(
+			"INSERT INTO tts_cache (cache_key, category, voice, text, audio_blob, duration, created_at, last_used, use_count) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+			rows,
+		)
+		conn.commit()
+
+	deleted = prune_tts_cache_db(max_entries=1, db_path=db_path)
+	assert deleted == 1
+	with sqlite3.connect(db_path) as conn:
+		remaining = [r[0] for r in conn.execute("SELECT text FROM tts_cache").fetchall()]
+	assert remaining == ["Artista recién escuchado"]
+
+
+def test_migration_rev_10_drops_legacy_tts_cache_from_rockola_db(tmp_path: Path) -> None:
+	"""apply_migrations debe eliminar la tabla huérfana tts_cache de rockola.db sin migrarla."""
+	from app.infrastructure.db.migrations import apply_migrations, get_current_schema_version
+
+	db_path = tmp_path / "rockola.db"
+	apply_migrations(db_path)
+	with sqlite3.connect(db_path) as conn:
+		conn.execute("CREATE TABLE IF NOT EXISTS tts_cache (cache_key TEXT PRIMARY KEY, text TEXT)")
+		conn.execute("INSERT INTO tts_cache (cache_key, text) VALUES ('k1', 'huérfana')")
+		conn.execute("DELETE FROM schema_version WHERE version >= 10")
+		conn.commit()
+
+	version = apply_migrations(db_path)
+	assert version >= 10
+	assert get_current_schema_version(db_path) >= 10
+	with sqlite3.connect(db_path) as conn:
+		tbl = conn.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='tts_cache'").fetchone()
+	assert tbl is None
