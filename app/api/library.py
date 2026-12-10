@@ -8,7 +8,7 @@ import asyncio
 import logging
 from typing import Any
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Query
 
 from app.core.container import get_container
 from app.domain.playback.orchestrator import broadcast_state
@@ -112,3 +112,12 @@ async def scan_library(dir: str | None = None, dir2: str | None = None, silent: 
 		state.start_background_mood_analysis()
 
 	return {"status": "ok", "data": getattr(state, "tracks_cache", [])}
+
+
+@router.get("/rewind")
+async def get_rewind(year: int | None = Query(default=None, ge=2000, le=2100)) -> dict[str, Any]:
+	"""Devuelve las estadísticas anuales estilo Rewind desde el 1° de enero del año pedido."""
+	state = get_container().ensure_orchestrator()
+	if not state:
+		return {"status": "ok", "data": None}
+	return {"status": "ok", "data": state.get_rewind_stats(year=year)}

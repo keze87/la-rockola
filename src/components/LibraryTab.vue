@@ -2,13 +2,11 @@
 	import { computed, onMounted, watch } from 'vue';
 	import { useVirtualList } from '@vueuse/core';
 	import { isNativeAndroidHost, pickAndApplyMusicFolder } from '../composables/useAndroidHost';
-	import { useContextMenu } from '../composables/useContextMenu';
 	import { useFloatingScrollThumb } from '../composables/useFloatingScrollThumb';
-	import { usePlaybackControls } from '../composables/usePlaybackControls';
 	import { usePlayer } from '../composables/usePlayer';
 	import { favorites } from '../composables/player/state';
 	import { usePullToRefresh } from '../composables/usePullToRefresh';
-	import { useRowSwipe } from '../composables/useRowSwipe';
+	import { useTrackListSwipe } from '../composables/useTrackListSwipe';
 	import { restoreTabScroll, saveTabScrollDebounced } from '../composables/useUiPersistence';
 	import {
 		isHostMode,
@@ -16,13 +14,12 @@
 		libraryFolderStatus,
 		localMusicDir,
 	} from '../stores/useServerConnectionStore';
-	import LibraryRow from './ui/LibraryRow.vue';
+	import SwipeLibraryRow from './ui/SwipeLibraryRow.vue';
 
 	// Traemos los datos del store global
 	const {
 		currentTrackPath,
 		filteredTracks,
-		getTrackInfo,
 		handleLibraryClick,
 		handleScroll,
 		haptic,
@@ -34,34 +31,15 @@
 		queueIndex,
 		scanStatus,
 		showFavoritesOnly,
-		toggleFavorite,
-		toggleQueue,
 	} = usePlayer();
-	const { openCtxMenu } = useContextMenu();
-	const { insertQueueItem } = usePlaybackControls();
 
 	const {
 		swipeOffsets,
-		touchStart: libraryTouchStart,
-		touchMove: libraryTouchMove,
-		touchEnd: libraryTouchEnd,
-		cancelTouch: cancelLibraryTouch,
-	} = useRowSwipe<string>({
-		haptic,
-		onLongPress: (e, path) => {
-			openCtxMenu(e, getTrackInfo(path), 'library', null);
-		},
-		onSwipeLeft: async (path) => {
-			if (queueIndex(path) !== -1) {
-				await toggleQueue(path, true);
-			} else {
-				await insertQueueItem(path, 0);
-			}
-		},
-		onSwipeRight: async (path) => {
-			await toggleFavorite(path);
-		},
-	});
+		trackTouchStart: libraryTouchStart,
+		trackTouchMove: libraryTouchMove,
+		trackTouchEnd: libraryTouchEnd,
+		cancelTrackTouch: cancelLibraryTouch,
+	} = useTrackListSwipe({ showQueueToast: true });
 
 	// Pull-to-refresh estilo Material cuando el listado está arriba
 	const {
@@ -318,78 +296,22 @@
 						currentTrackPath === item.data.path && isPaused,
 						queueIndex(item.data.path),
 						historyPathsSet.has(item.data.path),
+						favorites.includes(item.data.path),
 						swipeOffsets.get(item.data.path) ?? 0,
 					]"
-					class="relative h-[72px] overflow-hidden"
 				>
-					<!-- Fondo fijo estilo Gmail revelado detrás de la fila al deslizar -->
-					<div
-						v-if="swipeOffsets.has(item.data.path)"
-						class="pointer-events-none absolute inset-0 flex items-center justify-between bg-[var(--bg-elevated)] px-5"
-						aria-hidden="true"
-					>
-						<div class="flex items-center">
-							<span
-								v-if="(swipeOffsets.get(item.data.path) ?? 0) > 0"
-								:class="[
-									'swipe-favorite-indicator inline-flex h-10 w-10 items-center justify-center rounded-full transition-all duration-150',
-									(swipeOffsets.get(item.data.path) ?? 0) >= 80
-										? 'swipe-favorite-ready scale-110 bg-[var(--accent-primary)] text-[#120e0b] shadow-sm'
-										: 'scale-90 bg-[var(--bg-surface)] text-[var(--text-secondary)]',
-								]"
-							>
-								<i class="material-icons !text-[20px]">
-									{{ favorites.includes(item.data.path) ? 'heart_broken' : 'favorite' }}
-								</i>
-							</span>
-						</div>
-						<div class="flex items-center">
-							<span
-								v-if="(swipeOffsets.get(item.data.path) ?? 0) < 0"
-								:class="[
-									'inline-flex h-10 w-10 items-center justify-center rounded-full transition-all duration-150',
-									queueIndex(item.data.path) !== -1
-										? [
-												'swipe-queue-remove-indicator',
-												(swipeOffsets.get(item.data.path) ?? 0) <= -80
-													? 'swipe-queue-remove-ready scale-110 bg-[var(--accent-danger)] text-[#120e0b] shadow-sm'
-													: 'scale-90 bg-[var(--bg-surface)] text-[var(--text-secondary)]',
-											]
-										: [
-												'swipe-next-indicator',
-												(swipeOffsets.get(item.data.path) ?? 0) <= -80
-													? 'swipe-next-ready scale-110 bg-[var(--accent-primary)] text-[#120e0b] shadow-sm'
-													: 'scale-90 bg-[var(--bg-surface)] text-[var(--text-secondary)]',
-											],
-								]"
-							>
-								<i class="material-icons !text-[20px]">
-									{{ queueIndex(item.data.path) !== -1 ? 'delete' : 'playlist_play' }}
-								</i>
-							</span>
-						</div>
-					</div>
-
-					<LibraryRow
-						class="library-swipe-row bg-[var(--bg-canvas)]"
+					<SwipeLibraryRow
 						:track="item.data"
 						:is-current="currentTrackPath === item.data.path"
 						:is-paused="isPaused"
 						:queue-position="queueIndex(item.data.path)"
 						:has-played="historyPathsSet.has(item.data.path)"
-						:context-menu-only="true"
+						:is-favorite="favorites.includes(item.data.path)"
+						:swipe-offset="swipeOffsets.get(item.data.path) ?? 0"
 						:lazy-cover="true"
-						:style="
-							swipeOffsets.has(item.data.path)
-								? {
-										transform: `translateX(${swipeOffsets.get(item.data.path)}px)`,
-										transition: 'none',
-									}
-								: undefined
-						"
 						@click="handleLibraryClick(item.data)"
-						@touchstart.passive="libraryTouchStart($event, item.data.path)"
-						@touchmove.passive="libraryTouchMove($event, item.data.path)"
+						@touchstart="libraryTouchStart($event, item.data.path)"
+						@touchmove="libraryTouchMove($event, item.data.path)"
 						@touchend="libraryTouchEnd($event, item.data.path)"
 						@touchcancel="cancelLibraryTouch(item.data.path)"
 					/>

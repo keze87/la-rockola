@@ -1,13 +1,40 @@
 <script setup lang="ts">
-	import { onMounted, ref } from 'vue';
+	import { computed, onMounted, ref } from 'vue';
 	import { usePlayer } from '../composables/usePlayer';
-	import { useContextMenuBindings } from '../composables/useContextMenu';
 	import { usePullToRefresh } from '../composables/usePullToRefresh';
+	import { useTrackListSwipe } from '../composables/useTrackListSwipe';
 	import { restoreTabScroll, saveTabScrollDebounced } from '../composables/useUiPersistence';
-	import FavoritableCover from './ui/FavoritableCover.vue';
+	import RewindModal from './RewindModal.vue';
+	import SwipeLibraryRow from './ui/SwipeLibraryRow.vue';
 
-	const { topPlayedState, getTrackInfo, toggleQueue, handleScroll, loadLibrary, haptic, isScanning } = usePlayer();
+	const {
+		currentTrackPath,
+		favorites,
+		getTrackInfo,
+		handleLibraryClick,
+		handleScroll,
+		haptic,
+		historyState,
+		isPaused,
+		isScanning,
+		loadLibrary,
+		queueIndex,
+		topPlayedState,
+	} = usePlayer();
+
 	const sectionRef = ref<HTMLElement | null>(null);
+	const isRewindOpen = ref(false);
+	const currentYear = new Date().getFullYear();
+
+	const historyPathsSet = computed(() => new Set(historyState.value));
+
+	const {
+		swipeOffsets,
+		trackTouchStart: topTouchStart,
+		trackTouchMove: topTouchMove,
+		trackTouchEnd: topTouchEnd,
+		cancelTrackTouch: cancelTopTouch,
+	} = useTrackListSwipe({ showQueueToast: false });
 
 	const {
 		pullThreshold: PULL_THRESHOLD,
@@ -25,6 +52,7 @@
 	});
 
 	function onTabScroll(e: Event) {
+		cancelTopTouch();
 		const target = e.target as HTMLElement;
 		if (target) {
 			handleScroll(target.scrollTop);
@@ -86,55 +114,60 @@
 				</svg>
 			</div>
 		</div>
+
+		<!-- Acceso al Rewind anual de La Rockola -->
+		<div class="px-4 pb-3">
+			<button
+				type="button"
+				v-bind="{ 'data-testid': 'open-rewind-btn' }"
+				class="tap-feedback flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl border border-[var(--accent-primary)]/30 bg-[linear-gradient(135deg,rgba(232,126,36,0.22)_0%,rgba(28,22,18,0.95)_100%)] px-4 py-3 text-left shadow-sm transition-transform active:scale-[0.99]"
+				@click="isRewindOpen = true"
+			>
+				<div class="flex min-w-0 items-center gap-3">
+					<span
+						class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-primary)] text-[#120e0b] shadow"
+					>
+						<i class="material-icons !text-[22px]">auto_awesome</i>
+					</span>
+					<div class="min-w-0">
+						<div class="truncate text-sm font-extrabold text-[var(--text-primary)]">
+							Rewind {{ currentYear }} · Tu año en La Rockola
+						</div>
+						<div class="truncate text-xs text-[var(--text-secondary)]">
+							Artistas y temazos más escuchados desde el 1° de enero
+						</div>
+					</div>
+				</div>
+				<i class="material-icons shrink-0 !text-xl text-[var(--accent-primary)]">play_circle_filled</i>
+			</button>
+		</div>
+
 		<ul v-if="topPlayedState.length > 0" class="flex flex-col">
-			<li
+			<SwipeLibraryRow
 				v-for="(t, i) in topPlayedState"
 				:key="t.path"
-				:class="[
-					'tap-feedback relative flex min-h-[72px] cursor-pointer items-center gap-3 px-4 py-3 transition-colors select-none hover:bg-[var(--bg-surface-hover)]',
-					i >= 10 ? 'deferred-row' : '',
-				]"
-				@click="toggleQueue(t.path)"
-				v-on="useContextMenuBindings(() => getTrackInfo(t.path), 'library')"
-			>
-				<div
-					class="hidden w-8 shrink-0 text-center text-base font-bold text-[var(--accent-primary)] tabular-nums sm:block"
-				>
-					#{{ i + 1 }}
-				</div>
-
-				<FavoritableCover
-					:track="t"
-					size="h-12 w-12"
-					rounded="rounded-[var(--radius-sm)]"
-					icon-size="!text-3xl"
-				/>
-
-				<div class="min-w-0 flex-1 overflow-hidden">
-					<div class="truncate text-[15px] font-semibold text-[var(--text-primary)]">
-						{{ getTrackInfo(t.path).display_title }}
-					</div>
-					<div class="truncate text-[13px] text-[var(--text-secondary)] tabular-nums">
-						{{ getTrackInfo(t.path).display_artist }} •
-						{{ t.count === 1 ? 'Sonó 1 vez' : `Sonó ${t.count} veces` }}
-					</div>
-				</div>
-
-				<span
-					class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--accent-primary)] transition-colors hover:bg-[var(--accent-primary-soft)]"
-					aria-hidden="true"
-				>
-					<i class="material-icons !text-[22px]">playlist_add</i>
-				</span>
-
-				<div
-					class="pointer-events-none absolute right-0 bottom-0 left-[76px] h-[0.5px] bg-[var(--hairline)] sm:left-[120px]"
-					aria-hidden="true"
-				/>
-			</li>
+				tag="li"
+				:class="[i >= 10 ? 'deferred-row' : '']"
+				:track="getTrackInfo(t.path)"
+				:is-current="currentTrackPath === t.path"
+				:is-paused="isPaused"
+				:queue-position="queueIndex(t.path)"
+				:has-played="historyPathsSet.has(t.path)"
+				:is-favorite="favorites.includes(t.path)"
+				:swipe-offset="swipeOffsets.get(t.path) ?? 0"
+				:rank="i + 1"
+				:play-count="t.count"
+				@click="handleLibraryClick(getTrackInfo(t.path))"
+				@touchstart="topTouchStart($event, t.path)"
+				@touchmove="topTouchMove($event, t.path)"
+				@touchend="topTouchEnd($event, t.path)"
+				@touchcancel="cancelTopTouch(t.path)"
+			/>
 		</ul>
 		<div v-else class="p-8 text-center font-medium text-[var(--text-secondary)]">
 			Todavía no sonó nada, maestro.
 		</div>
+
+		<RewindModal :open="isRewindOpen" :year="currentYear" @close="isRewindOpen = false" />
 	</section>
 </template>

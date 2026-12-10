@@ -1,5 +1,5 @@
 import { ref } from 'vue';
-import type { ApiResponse, CommandName, CommandPayloads, PlayerState, Track } from '../types';
+import type { ApiResponse, CommandName, CommandPayloads, PlayerState, RewindData, Track } from '../types';
 
 let apiOrigin = '';
 export const apiOriginRef = ref('');
@@ -92,6 +92,7 @@ export function useApi() {
 
 		// Le indica a TypeScript que la propiedad 'data' contiene un arreglo de pistas
 		getLibrary: () => get<Track[]>('/library'),
+		getRewind: (year?: number) => get<RewindData>(year ? `/rewind?year=${year}` : '/rewind'),
 		getState: () => get<PlayerState>('/state'),
 		hideMpv: () => post('/mpv/hide'),
 		scanLibrary: () => get<Track[]>('/scan'),

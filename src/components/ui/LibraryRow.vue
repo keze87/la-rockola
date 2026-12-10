@@ -26,6 +26,8 @@
 				index?: number | null;
 				contextMenuOnly?: boolean;
 				lazyCover?: boolean;
+				rank?: number | null;
+				playCount?: number | null;
 			} & /* @vue-ignore */ HTMLAttributes
 		>(),
 		{
@@ -34,6 +36,8 @@
 			index: null,
 			contextMenuOnly: false,
 			lazyCover: false,
+			rank: null,
+			playCount: null,
 		}
 	);
 
@@ -122,6 +126,12 @@
 		<div class="flex min-w-0 flex-1 flex-col justify-center min-[720px]:contents">
 			<div class="flex min-w-0 items-center gap-2 min-[720px]:px-4">
 				<span
+					v-if="rank != null"
+					class="shrink-0 text-xs font-extrabold text-[var(--accent-primary)] tabular-nums"
+				>
+					#{{ rank }}
+				</span>
+				<span
 					class="truncate text-[15px] font-semibold min-[720px]:font-medium"
 					:class="isCurrent ? 'text-[var(--accent-primary)]' : 'text-[var(--text-primary)]'"
 				>
@@ -138,7 +148,10 @@
 			</div>
 
 			<div class="truncate text-[13px] text-[var(--text-secondary)] min-[720px]:px-4 min-[720px]:text-[14px]">
-				{{ track.display_artist || track.artist || 'Vaya uno a saber' }}
+				{{
+					(track.display_artist || track.artist || 'Vaya uno a saber') +
+					(playCount != null ? ` • ${playCount === 1 ? 'Sonó 1 vez' : `Sonó ${playCount} veces`}` : '')
+				}}
 			</div>
 		</div>
 

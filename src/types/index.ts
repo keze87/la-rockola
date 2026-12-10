@@ -114,4 +114,41 @@ export interface CommandPayloads {
 	set_default_sort: { sort: 'time' | 'artist' | 'mood' | 'shuffle' };
 }
 
+export interface RewindTrackItem {
+	path: string;
+	title: string;
+	artist: string;
+	album: string;
+	duration: string;
+	play_count: number;
+	available: boolean;
+	is_favorite: boolean;
+}
+
+export interface RewindArtistItem {
+	artist: string;
+	play_count: number;
+	track_count: number;
+	top_track_title: string;
+	cover_path: string;
+}
+
+export interface RewindPeakMonth {
+	month: number;
+	plays: number;
+}
+
+export interface RewindData {
+	year: number;
+	since_iso: string;
+	total_plays: number;
+	total_minutes: number;
+	unique_tracks: number;
+	unique_artists: number;
+	peak_month: RewindPeakMonth | null;
+	favorites_in_top_count: number;
+	top_tracks: RewindTrackItem[];
+	top_artists: RewindArtistItem[];
+}
+
 export type CommandName = keyof CommandPayloads;
