@@ -43,6 +43,12 @@ RAIN_DESCRIPTIONS: dict[tuple[bool, bool], tuple[str | GenderVariant, ...]] = {
 			af="Sin lluvia a la vista, comadre: aprovechá el día, que el mate ya está listo.",
 			aa="Sin lluvia a la vista: aprovechá el día, que el mate ya está listo.",
 		),
+		"Ni una gota en el cielo y el calor apretando fuerte: clima ideal para andar con lo mínimo y dejar que suba la temperatura.",
+		GenderVariant(
+			ma="Cero lluvia hoy y mañana: yo ya ando tentado de escaparme sin horarios hacia la orilla.",
+			fa="Cero lluvia hoy y mañana: yo ya ando tentada de escaparme sin horarios hacia la orilla.",
+			aa="Cero lluvia hoy y mañana: aire tibio y cero excusas para quedarse adentro.",
+		),
 	),
 	(True, False): (
 		"Atenti que hoy se esperan lluvias y chaparrones, pero mañana ya zafamos y mejora la cosa.",
@@ -61,6 +67,8 @@ RAIN_DESCRIPTIONS: dict[tuple[bool, bool], tuple[str | GenderVariant, ...]] = {
 			af="Hoy llueve, comadre, así que a quedarse con las medias secas puestas; mañana mejora el panorama.",
 			aa="Hoy llueve, así que a quedarse con las medias secas puestas; mañana mejora el panorama.",
 		),
+		"Hoy llueve con ganas: excusa perfecta para encerrarse a puerta cerrada, tirar la ropa al piso y no salir de la cama hasta mañana.",
+		"Chubascos de hoy que piden sábanas calientes, copa llena y cero apuro por mirar la hora.",
 	),
 	(False, True): (
 		"Hoy zafamos del agua, pero andá aprontando el paraguas porque mañana se vienen las lluvias.",
@@ -79,6 +87,8 @@ RAIN_DESCRIPTIONS: dict[tuple[bool, bool], tuple[str | GenderVariant, ...]] = {
 			af="Hoy el cielo da tregua, comadre, pero mañana vuelve el agua: conviene dejar el paraguas junto a la puerta.",
 			aa="Hoy el cielo da tregua, pero mañana vuelve el agua: conviene dejar el paraguas junto a la puerta.",
 		),
+		"Seco por hoy, pasado por agua mañana: noche ideal para portarse mal hoy y recuperarse en la cama mañana.",
+		"Hoy zafamos de la lluvia, pero mañana se larga con ganas: aprovechá esta noche antes de quedar encerrado.",
 	),
 	(True, True): (
 		"Se vienen lluvias tanto para hoy como para mañana, ¡clima soñado para andar chapoteando en el agua!",
@@ -97,6 +107,8 @@ RAIN_DESCRIPTIONS: dict[tuple[bool, bool], tuple[str | GenderVariant, ...]] = {
 			af="Llueve hoy y mañana, comadre: ideal para prepararse con manta, mate y radio prendida.",
 			aa="Llueve hoy y mañana: ideal para prepararse con manta, mate y radio prendida.",
 		),
+		"Dos días seguidos de lluvia sin tregua: pronóstico oficial de sábanas revueltas, piel con piel y cero ganas de vestirse.",
+		"Agua hoy y agua mañana sin descanso: mejor apagar el teléfono, bajar las persianas y quedarse a puerta cerrada.",
 	),
 }
 
@@ -378,6 +390,8 @@ WEATHER_DESC_PHRASES: dict[str, tuple[str | GenderVariant, ...]] = {
 			af="Solazo sobre toda la zona, comadre. Conviene salir con la gorra puesta y el mate en la mano.",
 			aa="Solazo sobre toda la zona. Conviene salir con la gorra puesta y el mate en la mano.",
 		),
+		"Solazo al rojo vivo que derrite hasta las ganas de andar vestido: ideal para sacarse todo y perderse en la orilla.",
+		"Sol que quema la piel y enciende la tarde: perfecto para tirarse al agua sin nada puesto y volver tarde.",
 	),
 	"partly_cloudy": (
 		"Cielo parcialmente nublado, con el sol jugando a las escondidas entre las nubes.",
@@ -504,6 +518,8 @@ WEATHER_DESC_PHRASES: dict[str, tuple[str | GenderVariant, ...]] = {
 			fa="Tormenta eléctrica en la zona: yo, medio asustada con tanto trueno, ya desenchufé todo menos la radio.",
 			aa="Tormenta eléctrica en la zona: con tanto trueno, lo mejor es desenchufar todo menos la radio.",
 		),
+		"Tormenta eléctrica rugiendo afuera y los vidrios empañados adentro: clima perfecto para portarse mal sin que nadie escuche.",
+		"Rayos afuera y chispas adentro: cuando tiemblan los vidrios por los truenos, nadie pregunta qué pasa bajo las frazadas.",
 	),
 	"snow": (
 		"Cae nieve sobre la zona, una postal blanca impensada para los carpinchos.",
@@ -593,6 +609,8 @@ WEATHER_DESC_PHRASES: dict[str, tuple[str | GenderVariant, ...]] = {
 		"Noche despejada con miles de estrellas visibles, ideal para mirar el cielo y escuchar música bajita.",
 		"Cielo limpio y luna a la vista, una noche tranquila de esas que invitan a la charla en la vereda.",
 		"Sin una nube sobre el horizonte, noche clara con el cielo lleno de luces lejanas.",
+		"Noche estrellada, aire tibio y cero testigos en la costa: ideal para escaparse sin ropa hasta el río.",
+		"Cielo abierto, brisa tibia y silencio cómplice en la ribera: noche hecha a medida para perder la compostura.",
 	),
 	"default": (
 		"Tiempo característico de humedal en la zona, ideal para acompañar con buena música.",

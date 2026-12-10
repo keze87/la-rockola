@@ -42,26 +42,40 @@ from app.infrastructure.weather.client import describir_lluvias, get_all_rain_de
 
 
 def test_new_phrases_added_to_all_banks() -> None:
-	"""Verifica que todos los bancos incorporen las nuevas frases y variantes de género."""
-	assert len(AVISOS_PARROQUIALES_Y_EXTRAVIOS) >= 40
-	assert len(CARPINCHO_ADS) >= 90
-	assert len(CARPINCHO_SABIDURIA) >= 128
-	assert len(CHISMES_CARPINCHOS) >= 44
-	assert len(NOVELA_VECINAL) >= 49
-	assert len(TRANSITO_FLUVIAL_Y_CAMINOS) >= 34
-	assert len(ALERTAS_INCOMODIDAD_CRIOLLA) >= 39
-	assert len(SEPARADORES_Y_SLOGANS) >= 40
-	assert len(DEDICATORIAS_OYENTES) >= 42
+	"""Verifica que todos los bancos incorporen las nuevas frases sin filtros, sin duplicados y con variantes de género."""
+	assert len(AVISOS_PARROQUIALES_Y_EXTRAVIOS) >= 50
+	assert len(CARPINCHO_ADS) >= 126
+	assert len(CARPINCHO_SABIDURIA) >= 150
+	assert len(CHISMES_CARPINCHOS) >= 60
+	assert len(NOVELA_VECINAL) >= 70
+	assert len(TRANSITO_FLUVIAL_Y_CAMINOS) >= 43
+	assert len(ALERTAS_INCOMODIDAD_CRIOLLA) >= 48
+	assert len(SEPARADORES_Y_SLOGANS) >= 54
+	assert len(DEDICATORIAS_OYENTES) >= 76
 
 	for key in ((False, False), (True, False), (False, True), (True, True)):
-		assert len(RAIN_DESCRIPTIONS[key]) >= 10, f"Faltan frases en RAIN_DESCRIPTIONS[{key}]"
+		assert len(RAIN_DESCRIPTIONS[key]) >= 14, f"Faltan frases en RAIN_DESCRIPTIONS[{key}]"
 
 	for cond, phrases in WEATHER_DESC_PHRASES.items():
-		assert len(phrases) >= 4, f"Faltan frases en WEATHER_DESC_PHRASES[{cond}]"
+		assert len(phrases) >= 9, f"Faltan frases en WEATHER_DESC_PHRASES[{cond}]"
 
-	# Artistas principales tienen al menos 5 outros (3 originales + 2 nuevos)
-	for artist in ("epica", "charly garcia", "soda stereo", "gilda", "sandro", "shakira"):
-		assert len(OUTROS_BY_ARTIST[artist]) >= 5, f"Faltan outros para {artist}"
+	# Artistas principales tienen al menos 6 outros y variedad picante/sin filtros
+	for artist in ("epica", "charly garcia", "soda stereo", "gilda", "sandro", "shakira", "luis miguel", "dua lipa"):
+		assert len(OUTROS_BY_ARTIST[artist]) >= 6, f"Faltan outros para {artist}"
+
+	total_outros = sum(len(bank) for bank in OUTROS_BY_ARTIST.values())
+	assert total_outros >= 2200, f"Falta variedad global en OUTROS_BY_ARTIST ({total_outros})"
+
+	# Cobertura de frases atrevidas / sin filtros en los bancos nuevos
+	all_ads_text = " ".join(str(x) for x in CARPINCHO_ADS).lower()
+	assert "telo flotante el camalote" in all_ads_text
+	assert "lencería la nutria traviesa" in all_ads_text
+
+	all_gossip_text = " ".join(str(x) for x in CHISMES_CARPINCHOS).lower()
+	assert "club nocturno flotante" in all_gossip_text
+
+	all_fortunes_text = " ".join(str(x) for x in CARPINCHO_SABIDURIA).lower()
+	assert "sábanas en el piso" in all_fortunes_text
 
 	# Nuevos artistas/bandas agregados desde la biblioteca y sus alias
 	from app.domain.radio.phrase_banks.artists import resolve_outro_artist_key
