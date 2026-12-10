@@ -13,7 +13,11 @@ from app.domain.radio.phrase_banks.artists import (
 	normalize_artist_key,  # noqa: F401
 	resolve_outro_artist_key,
 )
-from app.domain.radio.phrase_banks.listeners import SEPARADORES_Y_SLOGANS
+from app.domain.radio.phrase_banks.listeners import (
+	APODOS_COHOST,
+	APODOS_LOCUTOR,
+	SEPARADORES_Y_SLOGANS,
+)
 from app.domain.radio.phrase_banks.phone_alerts import (
 	LEAD_INS_AVISO_TELEFONO,
 	REACCIONES_AVISO_TELEFONO,
@@ -152,7 +156,7 @@ BASE_RADIO_INTROS: tuple[str | GenderVariant, ...] = (
 	"Acá {host} desde los pilotes del estudio, sintonizando la frecuencia justa para tu día.",
 	"Por acá {host}, transmitiendo en vivo para que no te falte una buena melodía en la jornada.",
 )
-RADIO_INTROS: tuple[str | GenderVariant, ...] = (*BASE_RADIO_INTROS, *SEPARADORES_Y_SLOGANS)
+RADIO_INTROS: tuple[str | GenderVariant, ...] = (*BASE_RADIO_INTROS, *SEPARADORES_Y_SLOGANS, *APODOS_LOCUTOR)
 
 
 LEAD_INS_FORTUNA_REFLEXIVA: tuple[str, ...] = (
@@ -579,13 +583,11 @@ def get_intros_for_first_block(
 	first_block: str | None = None,
 	speaker_gender: str | None = None,
 	listener_gender: str = "a",
+	include_cohost_intros: bool = False,
 ) -> tuple[str, ...] | tuple[str | GenderVariant, ...]:
 	"""Devuelve el banco de intros filtrando las que presuponen que el primer bloque sea la hora, y opcionalmente resuelve género."""
-	raw = (
-		RADIO_INTROS
-		if first_block in (None, "hora")
-		else tuple(i for i in RADIO_INTROS if i not in INTROS_REQUIRING_HORA_FIRST)
-	)
+	pool: tuple[str | GenderVariant, ...] = (*RADIO_INTROS, *APODOS_COHOST) if include_cohost_intros else RADIO_INTROS
+	raw = pool if first_block in (None, "hora") else tuple(i for i in pool if i not in INTROS_REQUIRING_HORA_FIRST)
 	if speaker_gender is not None:
 		return tuple(resolve_bank_for_gender(raw, speaker_gender, listener_gender))
 	return raw

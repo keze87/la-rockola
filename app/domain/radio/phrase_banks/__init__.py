@@ -24,6 +24,8 @@ from app.domain.radio.phrase_banks.gossip import (
 )
 from app.domain.radio.phrase_banks.listeners import (
 	ALERTAS_INCOMODIDAD_CRIOLLA,
+	APODOS_COHOST,
+	APODOS_LOCUTOR,
 	DEDICATORIAS_OYENTES,
 	SEPARADORES_Y_SLOGANS,
 	TRANSITO_FLUVIAL_Y_CAMINOS,
@@ -47,6 +49,8 @@ from app.domain.radio.phrase_banks.weather import (
 
 __all__ = [
 	"ALERTAS_INCOMODIDAD_CRIOLLA",
+	"APODOS_COHOST",
+	"APODOS_LOCUTOR",
 	"ARTIST_OUTRO_ALIASES",
 	"AVISOS_PARROQUIALES_Y_EXTRAVIOS",
 	"CARPINCHO_ADS",
