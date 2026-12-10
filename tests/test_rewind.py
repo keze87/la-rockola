@@ -217,3 +217,101 @@ def test_rewind_api_endpoint_returns_yearly_stats(tmp_path: Path, dummy_audio_fi
 	assert res_v1.json()["data"]["total_plays"] == 0
 	assert res_v1.json()["data"]["top_tracks"] == []
 	assert res_v1.json()["data"]["peak_month"] is None
+
+
+def test_rewind_merges_replaced_tracks_and_excludes_unknown_orphan_hashes(
+	tmp_path: Path, dummy_audio_file: Path
+) -> None:
+	"""Unifica temas reemplazados en otra ruta/hash con su carátula activa y omite hashes huérfanos sin metadatos."""
+	orch = _create_orchestrator(tmp_path, dummy_audio_file)
+	track_repo = TrackRepository(orch.db_path)
+	history_repo = HistoryRepository(orch.db_path)
+
+	# Copia antigua borrada (sin archivo en disco) + copia nueva activa en otra ruta
+	old_careless = tmp_path / "MakeItBig" / "Careless Whisper.flac"
+	new_careless = tmp_path / "Nuevo" / "George Michael - Careless Whisper.amazon.flac"
+	new_careless.parent.mkdir(parents=True, exist_ok=True)
+	new_careless.write_bytes(dummy_audio_file.read_bytes())
+
+	# Caso 2: archivo borrado cuya copia activa está solo en tracks_cache (0 plays nuevos)
+	old_hello = tmp_path / "Old" / "Hello.flac"
+	new_hello = tmp_path / "Nuevo" / "Lionel Richie - Hello.flac"
+	new_hello.write_bytes(dummy_audio_file.read_bytes())
+
+	track_repo.save(
+		{
+			"track_id": "careless-old",
+			"path": str(old_careless),
+			"title": "Careless Whisper",
+			"album": "Make It Big",
+			"artist": "George Michael",
+			"duration_str": "05:00",
+		}
+	)
+	track_repo.save(
+		{
+			"track_id": "careless-new",
+			"path": str(new_careless),
+			"title": "Careless Whisper",
+			"album": "Twenty Five",
+			"artist": "George Michael",
+			"duration_str": "05:02",
+		}
+	)
+	track_repo.save(
+		{
+			"track_id": "hello-old",
+			"path": str(old_hello),
+			"title": "Hello",
+			"album": "Can't Slow Down",
+			"artist": "Lionel Richie",
+			"duration_str": "04:10",
+		}
+	)
+
+	orch.id_to_current_path = {
+		"careless-new": str(new_careless),
+	}
+	orch.tracks_cache = [
+		{
+			"path": str(new_careless),
+			"display_title": "Careless Whisper",
+			"display_artist": "George Michael",
+			"album": "Twenty Five",
+			"duration_str": "05:02",
+		},
+		{
+			"path": str(new_hello),
+			"display_title": "Hello",
+			"display_artist": "Lionel Richie",
+			"album": "Can't Slow Down",
+			"duration_str": "04:10",
+		},
+	]
+
+	# Hash huérfano sin fila en tracks ni ruta conocida: no debe aparecer como "Tema desconocido"
+	for _ in range(13):
+		history_repo.add_play("71ce7fab07fd3a881beebce6eeef1885", played_at=_ts(2026, 5, 10))
+	for _ in range(11):
+		history_repo.add_play("careless-old", played_at=_ts(2026, 6, 1))
+	for _ in range(5):
+		history_repo.add_play("careless-new", played_at=_ts(2026, 8, 1))
+	for _ in range(4):
+		history_repo.add_play("hello-old", played_at=_ts(2026, 4, 1))
+
+	stats = orch.get_rewind_stats(year=2026)
+
+	assert stats["total_plays"] == 33
+	assert [t["title"] for t in stats["top_tracks"]] == ["Careless Whisper", "Hello"]
+	assert stats["top_tracks"][0]["play_count"] == 16
+	assert stats["top_tracks"][0]["path"] == str(new_careless)
+	assert stats["top_tracks"][0]["available"] is True
+
+	assert stats["top_tracks"][1]["play_count"] == 4
+	assert stats["top_tracks"][1]["path"] == str(new_hello)
+	assert stats["top_tracks"][1]["available"] is True
+
+	assert stats["top_artists"][0]["artist"] == "George Michael"
+	assert stats["top_artists"][0]["play_count"] == 16
+	assert stats["top_artists"][0]["track_count"] == 1
+	assert stats["top_artists"][0]["cover_path"] == str(new_careless)

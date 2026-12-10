@@ -14,6 +14,7 @@ import logging
 import os
 import random
 import time
+import unicodedata
 import uuid
 from datetime import datetime
 from pathlib import Path
@@ -1246,12 +1247,22 @@ class PlaybackOrchestrator:
 			if target:
 				await self.play_track(target)
 
+	def _is_path_available(self, path: str | None) -> bool:
+		"""Verifica si una ruta o URI/URL está disponible y lista para streaming o portada."""
+		if not path:
+			return False
+		if path.startswith(("http://", "https://")):
+			return True
+		from app.infrastructure.storage import is_saf_uri
+
+		if is_saf_uri(path):
+			return path in self.path_to_id
+		return os.path.exists(path)
+
 	def _resolve_track_path_and_availability(
 		self, track_id: str, fallback_path: str | None = None
 	) -> tuple[str | None, bool, bool]:
 		"""Resuelve la ruta actual de una pista desde track_id, indica si es anuncio radial y si es reproducible."""
-		from app.infrastructure.storage import is_saf_uri
-
 		if "\\" in track_id or "/" in track_id or track_id.startswith("http"):
 			current_path: str | None = track_id
 		else:
@@ -1266,11 +1277,7 @@ class PlaybackOrchestrator:
 		if not current_path:
 			return None, False, False
 
-		if current_path.startswith(("http://", "https://")):
-			return current_path, False, True
-		if is_saf_uri(current_path):
-			return current_path, False, current_path in self.path_to_id
-		return current_path, False, os.path.exists(current_path)
+		return current_path, False, self._is_path_available(current_path)
 
 	def get_top_played(self) -> list[dict[str, Any]]:
 		now = time.time()
@@ -1291,6 +1298,15 @@ class PlaybackOrchestrator:
 				top_played.append({"path": current_path, "count": count})
 
 		return top_played
+
+	@staticmethod
+	def _normalize_rewind_meta(value: str | None) -> str:
+		"""Normaliza títulos y artistas para unificar pistas movidas o re-etiquetadas."""
+		if not value:
+			return ""
+		text = unicodedata.normalize("NFKC", str(value))
+		text = text.replace("’", "'").replace("‘", "'").replace("“", '"').replace("”", '"')
+		return " ".join(text.strip().casefold().split())
 
 	def _extract_rewind_row_metadata(
 		self,
@@ -1342,9 +1358,19 @@ class PlaybackOrchestrator:
 			logger.error(f"Error calculando el Rewind {target_year}: {e}")
 			rows = []
 
-		cache_by_path = {
-			str(t["path"]): t for t in getattr(self, "tracks_cache", []) if isinstance(t, dict) and t.get("path")
-		}
+		cache_by_path: dict[str, dict[str, Any]] = {}
+		cache_by_meta: dict[tuple[str, str], dict[str, Any]] = {}
+		for t in getattr(self, "tracks_cache", []):
+			if not isinstance(t, dict) or not t.get("path"):
+				continue
+			track_path = str(t["path"])
+			cache_by_path[track_path] = t
+			if self._is_path_available(track_path):
+				c_artist = self._normalize_rewind_meta(t.get("display_artist") or t.get("artist"))
+				c_title = self._normalize_rewind_meta(t.get("display_title") or t.get("title"))
+				if c_artist and c_title:
+					cache_by_meta.setdefault((c_artist, c_title), t)
+
 		fav_ids = set(getattr(self, "favorites", []) or [])
 		fav_paths = {self.id_to_current_path.get(fid, fid) for fid in fav_ids}
 
@@ -1365,7 +1391,6 @@ class PlaybackOrchestrator:
 			if is_announcement:
 				continue
 
-			track_key = current_path or track_id
 			title, artist, album, duration_str, dur_sec = self._extract_rewind_row_metadata(
 				row, current_path, cache_by_path
 			)
@@ -1377,11 +1402,32 @@ class PlaybackOrchestrator:
 				m = datetime.fromtimestamp(played_at).month
 				month_counts[m] = month_counts.get(m, 0) + 1
 
+			norm_artist = self._normalize_rewind_meta(artist)
+			norm_title = self._normalize_rewind_meta(title)
+			known_artist = bool(norm_artist and norm_artist not in {"desconocido", "unknown", "unknown artist"})
+			known_title = bool(norm_title and norm_title != "tema desconocido")
+
+			# Omitimos hashes huérfanos sin metadatos recuperables para no ensuciar el Top con "Tema desconocido"
+			if not current_path and not known_title and not known_artist:
+				continue
+
+			# Si el archivo histórico fue borrado/reemplazado, rescatamos la copia activa desde tracks_cache
+			if not available and known_artist and known_title:
+				matched = cache_by_meta.get((norm_artist, norm_title))
+				if matched and matched.get("path"):
+					current_path = str(matched["path"])
+					available = True
+					album = str(matched.get("album") or album)
+					duration_str = str(matched.get("duration_str") or duration_str)
+
+			resolved_path = current_path or track_id
+			track_key = f"meta:{norm_artist}::{norm_title}" if (known_artist and known_title) else resolved_path
 			is_fav = (track_id in fav_ids) or (bool(current_path) and current_path in fav_paths)
+
 			track_entry = track_agg.setdefault(
 				track_key,
 				{
-					"path": track_key,
+					"path": resolved_path,
 					"title": title,
 					"artist": artist,
 					"album": album,
@@ -1392,21 +1438,30 @@ class PlaybackOrchestrator:
 				},
 			)
 			track_entry["play_count"] += 1
-			track_entry["available"] = track_entry["available"] or available
+			if available and not track_entry["available"]:
+				track_entry["path"] = resolved_path
+				track_entry["available"] = True
+				if album:
+					track_entry["album"] = album
+				if duration_str:
+					track_entry["duration"] = duration_str
 			track_entry["is_favorite"] = track_entry["is_favorite"] or is_fav
 
 			clean_artist = artist.strip()
-			if clean_artist and clean_artist.lower() not in {"desconocido", "unknown", "unknown artist"}:
+			if known_artist:
 				entry = artist_agg.setdefault(
-					clean_artist.lower(),
+					norm_artist,
 					{"artist": clean_artist, "play_count": 0, "track_keys": set(), "track_hits": {}},
 				)
 				entry["play_count"] += 1
 				entry["track_keys"].add(track_key)
 				hit = entry["track_hits"].setdefault(
-					track_key, {"count": 0, "title": title, "path": track_key, "available": available}
+					track_key, {"count": 0, "title": title, "path": resolved_path, "available": available}
 				)
 				hit["count"] += 1
+				if available and not hit["available"]:
+					hit["available"] = True
+					hit["path"] = resolved_path
 
 		top_tracks = sorted(
 			track_agg.values(),
