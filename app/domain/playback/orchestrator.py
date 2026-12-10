@@ -15,12 +15,13 @@ import os
 import random
 import time
 import uuid
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 from app.core.container import get_container
 from app.domain.dj.selector import DjBaraSelector
-from app.domain.library.models import get_track_duration_seconds
+from app.domain.library.models import get_track_duration_seconds, parse_duration_str
 from app.domain.library.mood import is_mood_available
 from app.domain.library.service import LibraryService, get_cover_art_uri
 from app.domain.queue.manager import QueueManager
@@ -1245,6 +1246,32 @@ class PlaybackOrchestrator:
 			if target:
 				await self.play_track(target)
 
+	def _resolve_track_path_and_availability(
+		self, track_id: str, fallback_path: str | None = None
+	) -> tuple[str | None, bool, bool]:
+		"""Resuelve la ruta actual de una pista desde track_id, indica si es anuncio radial y si es reproducible."""
+		from app.infrastructure.storage import is_saf_uri
+
+		if "\\" in track_id or "/" in track_id or track_id.startswith("http"):
+			current_path: str | None = track_id
+		else:
+			current_path = self.id_to_current_path.get(track_id) or fallback_path
+
+		is_announcement = "radio_announcement.mp3" in track_id or bool(
+			current_path and self.is_radio_announcement(current_path)
+		)
+		if is_announcement:
+			return current_path, True, False
+
+		if not current_path:
+			return None, False, False
+
+		if current_path.startswith(("http://", "https://")):
+			return current_path, False, True
+		if is_saf_uri(current_path):
+			return current_path, False, current_path in self.path_to_id
+		return current_path, False, os.path.exists(current_path)
+
 	def get_top_played(self) -> list[dict[str, Any]]:
 		now = time.time()
 		two_months_ago = now - (30 * 24 * 3600 * 2)
@@ -1255,24 +1282,170 @@ class PlaybackOrchestrator:
 			logger.error(f"Error calculando el top played: {e}")
 			return []
 
-		from app.infrastructure.storage import is_saf_uri
-
 		top_played: list[dict[str, Any]] = []
 		for track_id, count in results:
-			if "\\" in track_id or "/" in track_id or track_id.startswith("http"):
-				current_path = track_id
-			else:
-				current_path = self.id_to_current_path.get(track_id)
-
-			if current_path and self.is_radio_announcement(current_path):
+			current_path, is_announcement, exists = self._resolve_track_path_and_availability(track_id)
+			if is_announcement:
 				continue
-
-			exists = (
-				(current_path in self.path_to_id)
-				if (current_path and is_saf_uri(current_path))
-				else bool(current_path and os.path.exists(current_path))
-			)
 			if current_path and exists:
 				top_played.append({"path": current_path, "count": count})
 
 		return top_played
+
+	def _extract_rewind_row_metadata(
+		self,
+		row: dict[str, Any],
+		current_path: str | None,
+		cache_by_path: dict[str, dict[str, Any]],
+	) -> tuple[str, str, str, str, float]:
+		"""Resuelve título, artista, álbum y duración para una fila de Rewind."""
+		cache_item = cache_by_path.get(current_path or "") or {}
+		url_meta = self.url_metadata.get(current_path or "") or {}
+		default_title = (
+			Path(current_path).stem
+			if current_path and not current_path.startswith(("http://", "https://"))
+			else "Tema desconocido"
+		)
+		title = str(
+			cache_item.get("display_title")
+			or url_meta.get("display_title")
+			or url_meta.get("title")
+			or row.get("title")
+			or default_title
+		)
+		artist = str(
+			cache_item.get("display_artist")
+			or url_meta.get("display_artist")
+			or url_meta.get("artist")
+			or row.get("artist")
+			or "Desconocido"
+		)
+		album = str(cache_item.get("album") or row.get("album") or "")
+		duration_str = str(cache_item.get("duration_str") or row.get("duration_str") or "")
+		dur_sec = parse_duration_str(duration_str)
+		if dur_sec <= 0 and url_meta:
+			try:
+				dur_sec = float(url_meta.get("duration") or 0.0)
+			except (TypeError, ValueError):
+				dur_sec = 0.0
+		return title, artist, album, duration_str, dur_sec
+
+	def get_rewind_stats(self, year: int | None = None) -> dict[str, Any]:
+		"""Calcula el resumen anual tipo Rewind desde el 1° de enero del año indicado."""
+		target_year = int(year) if year is not None else datetime.now().year
+		since_dt = datetime(target_year, 1, 1, 0, 0, 0)
+		until_dt = datetime(target_year + 1, 1, 1, 0, 0, 0)
+
+		try:
+			rows = self.history_repo.get_rewind_plays(since_dt.timestamp(), until_dt.timestamp())
+		except Exception as e:
+			logger.error(f"Error calculando el Rewind {target_year}: {e}")
+			rows = []
+
+		cache_by_path = {
+			str(t["path"]): t for t in getattr(self, "tracks_cache", []) if isinstance(t, dict) and t.get("path")
+		}
+		fav_ids = set(getattr(self, "favorites", []) or [])
+		fav_paths = {self.id_to_current_path.get(fid, fid) for fid in fav_ids}
+
+		total_plays = 0
+		total_seconds = 0.0
+		month_counts: dict[int, int] = {}
+		track_agg: dict[str, dict[str, Any]] = {}
+		artist_agg: dict[str, dict[str, Any]] = {}
+
+		for row in rows:
+			track_id = str(row.get("track_id") or "")
+			if not track_id:
+				continue
+
+			current_path, is_announcement, available = self._resolve_track_path_and_availability(
+				track_id, row.get("path")
+			)
+			if is_announcement:
+				continue
+
+			track_key = current_path or track_id
+			title, artist, album, duration_str, dur_sec = self._extract_rewind_row_metadata(
+				row, current_path, cache_by_path
+			)
+
+			total_plays += 1
+			total_seconds += dur_sec
+			played_at = float(row.get("played_at") or 0.0)
+			if played_at > 0:
+				m = datetime.fromtimestamp(played_at).month
+				month_counts[m] = month_counts.get(m, 0) + 1
+
+			is_fav = (track_id in fav_ids) or (bool(current_path) and current_path in fav_paths)
+			track_entry = track_agg.setdefault(
+				track_key,
+				{
+					"path": track_key,
+					"title": title,
+					"artist": artist,
+					"album": album,
+					"duration": duration_str,
+					"play_count": 0,
+					"available": available,
+					"is_favorite": is_fav,
+				},
+			)
+			track_entry["play_count"] += 1
+			track_entry["available"] = track_entry["available"] or available
+			track_entry["is_favorite"] = track_entry["is_favorite"] or is_fav
+
+			clean_artist = artist.strip()
+			if clean_artist and clean_artist.lower() not in {"desconocido", "unknown", "unknown artist"}:
+				entry = artist_agg.setdefault(
+					clean_artist.lower(),
+					{"artist": clean_artist, "play_count": 0, "track_keys": set(), "track_hits": {}},
+				)
+				entry["play_count"] += 1
+				entry["track_keys"].add(track_key)
+				hit = entry["track_hits"].setdefault(
+					track_key, {"count": 0, "title": title, "path": track_key, "available": available}
+				)
+				hit["count"] += 1
+
+		top_tracks = sorted(
+			track_agg.values(),
+			key=lambda item: (-int(item["play_count"]), str(item["title"]).lower()),
+		)[:10]
+
+		top_artists_list: list[dict[str, Any]] = []
+		for entry in sorted(
+			artist_agg.values(),
+			key=lambda item: (-int(item["play_count"]), -len(item["track_keys"]), str(item["artist"]).lower()),
+		)[:10]:
+			best_track = max(
+				entry["track_hits"].values(),
+				key=lambda h: (1 if h["available"] else 0, int(h["count"])),
+			)
+			top_artists_list.append(
+				{
+					"artist": entry["artist"],
+					"play_count": entry["play_count"],
+					"track_count": len(entry["track_keys"]),
+					"top_track_title": best_track["title"],
+					"cover_path": best_track["path"],
+				}
+			)
+
+		peak_month = None
+		if month_counts:
+			best_m, best_plays = max(month_counts.items(), key=lambda kv: (kv[1], -kv[0]))
+			peak_month = {"month": best_m, "plays": best_plays}
+
+		return {
+			"year": target_year,
+			"since_iso": since_dt.isoformat(),
+			"total_plays": total_plays,
+			"total_minutes": round(total_seconds / 60),
+			"unique_tracks": len(track_agg),
+			"unique_artists": len(artist_agg),
+			"peak_month": peak_month,
+			"favorites_in_top_count": sum(1 for item in top_tracks if item["is_favorite"]),
+			"top_tracks": top_tracks,
+			"top_artists": top_artists_list,
+		}
