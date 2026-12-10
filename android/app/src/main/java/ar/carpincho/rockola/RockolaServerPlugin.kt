@@ -553,8 +553,11 @@ class RockolaServerPlugin : Plugin() {
 
     @PluginMethod
     fun getRadioPhoneAlertsStatus(call: PluginCall) {
-        val enabled = RockolaNotificationListener.isFeatureEnabled(context)
         val granted = RockolaNotificationListener.hasListenerPermission(context)
+        val enabled = NotificationAlertPolicy.resolveEffectiveEnabled(
+            requestedEnabled = RockolaNotificationListener.isFeatureEnabled(context),
+            permissionGranted = granted,
+        )
         call.resolve(
             JSObject().apply {
                 put("enabled", enabled)
@@ -565,12 +568,16 @@ class RockolaServerPlugin : Plugin() {
 
     @PluginMethod
     fun setRadioPhoneAlertsEnabled(call: PluginCall) {
-        val enabled = call.getBoolean("enabled") ?: false
-        RockolaNotificationListener.setFeatureEnabled(context, enabled)
+        val requestedEnabled = call.getBoolean("enabled") ?: false
         val granted = RockolaNotificationListener.hasListenerPermission(context)
+        val effectiveEnabled = NotificationAlertPolicy.resolveEffectiveEnabled(
+            requestedEnabled = requestedEnabled,
+            permissionGranted = granted,
+        )
+        RockolaNotificationListener.setFeatureEnabled(context, effectiveEnabled)
         call.resolve(
             JSObject().apply {
-                put("enabled", enabled)
+                put("enabled", effectiveEnabled)
                 put("granted", granted)
             },
         )

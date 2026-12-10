@@ -36,6 +36,10 @@ internal object NotificationAlertPolicy {
         }
         return null
     }
+
+    fun resolveEffectiveEnabled(requestedEnabled: Boolean, permissionGranted: Boolean): Boolean {
+        return requestedEnabled && permissionGranted
+    }
 }
 
 /**

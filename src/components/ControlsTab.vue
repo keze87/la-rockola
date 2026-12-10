@@ -236,9 +236,21 @@
 		}
 	});
 
+	const pendingEnablePhoneAlerts = ref(false);
+
+	async function syncPhoneAlertsOnResume() {
+		const status = await refreshRadioPhoneAlertsStatus();
+		if (pendingEnablePhoneAlerts.value) {
+			pendingEnablePhoneAlerts.value = false;
+			if (status.granted && !status.enabled) {
+				await setRadioPhoneAlertsEnabled(true);
+			}
+		}
+	}
+
 	function handleVisibilityChange() {
 		if (document.visibilityState === 'visible' && isNativeAndroidHost() && !isRemoteMode.value) {
-			void refreshRadioPhoneAlertsStatus();
+			void syncPhoneAlertsOnResume();
 		}
 	}
 
@@ -371,12 +383,16 @@
 	}
 
 	async function togglePhoneAlerts() {
-		const nextEnabled = !radioPhoneAlertsEnabled.value;
+		const currentlyActive = radioPhoneAlertsEnabled.value && radioPhoneAlertsGranted.value;
+		const nextEnabled = !currentlyActive;
 		const status = await setRadioPhoneAlertsEnabled(nextEnabled);
 		haptic();
 		if (nextEnabled && !status.granted) {
+			pendingEnablePhoneAlerts.value = true;
 			await openAndroidNotificationListenerSettings();
+			return;
 		}
+		pendingEnablePhoneAlerts.value = false;
 	}
 
 	const { isFullscreen, toggle: toggleWebFullscreen } = useFullscreen();
@@ -618,12 +634,12 @@
 
 			<ToggleRow
 				v-if="isNativeAndroidHost() && !isRemoteMode && hasEdgeTts"
-				:model-value="radioPhoneAlertsEnabled"
+				:model-value="radioPhoneAlertsEnabled && radioPhoneAlertsGranted"
 				icon="mark_chat_unread"
 				title="Avisos de WhatsApp y llamadas"
 				:description="
-					radioPhoneAlertsEnabled && !radioPhoneAlertsGranted
-						? 'Falta habilitar el acceso a notificaciones en Ajustes'
+					!radioPhoneAlertsGranted
+						? 'Requiere habilitar el acceso a notificaciones en Ajustes'
 						: 'Los locutores avisan al aire si tenés mensajes sin leer o llamadas perdidas'
 				"
 				@update:model-value="togglePhoneAlerts"

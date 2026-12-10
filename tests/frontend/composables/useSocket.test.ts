@@ -479,7 +479,7 @@ describe('useSocket.ts', () => {
 		clearApiOrigin();
 	});
 
-	it('regenerates vibra seed when backend boot_id changes and keeps it when boot_id matches', async () => {
+	it('preserves vibra seed when backend boot_id changes so library does not redraw on Android startup', async () => {
 		const { urlParams } = await import('@/stores/useLibraryStore');
 		localStorage.clear();
 		sessionStorage.clear();
@@ -499,6 +499,7 @@ describe('useSocket.ts', () => {
 			data: JSON.stringify({ type: 'state_update', boot_id: 'boot-A' }),
 		});
 		const vibraAfterFirstBoot = urlParams.vibra;
+		expect(vibraAfterFirstBoot).toBe('111222');
 
 		// Mismo boot_id: no cambia vibra
 		capturedOptions.onMessage(null, {
@@ -506,17 +507,11 @@ describe('useSocket.ts', () => {
 		});
 		expect(urlParams.vibra).toBe(vibraAfterFirstBoot);
 
-		// Nuevo boot_id (reinicio de backend): debe regenerar vibra
-		const randomSpy = vi.spyOn(Math, 'random').mockReturnValue(0.654321);
-		try {
-			capturedOptions.onMessage(null, {
-				data: JSON.stringify({ type: 'state_update', boot_id: 'boot-B' }),
-			});
-			expect(urlParams.vibra).toBe('654321');
-			expect(urlParams.vibra).not.toBe(vibraAfterFirstBoot);
-		} finally {
-			randomSpy.mockRestore();
-		}
+		// Nuevo boot_id (reinicio de backend / arranque de Android): mantiene vibra para no redibujar la biblioteca
+		capturedOptions.onMessage(null, {
+			data: JSON.stringify({ type: 'state_update', boot_id: 'boot-B' }),
+		});
+		expect(urlParams.vibra).toBe(vibraAfterFirstBoot);
 
 		disconnectWebSocket();
 	});

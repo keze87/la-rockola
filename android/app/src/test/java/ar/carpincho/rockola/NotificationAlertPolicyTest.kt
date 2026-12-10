@@ -2,7 +2,9 @@ package ar.carpincho.rockola
 
 import android.app.Notification
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class NotificationAlertPolicyTest {
@@ -123,5 +125,13 @@ class NotificationAlertPolicyTest {
         tracker.onNotificationPosted("wa-4", NotificationAlertType.WHATSAPP)
         tracker.setEnabled(false)
         assertNull(tracker.consumePendingAlertType())
+    }
+
+    @Test
+    fun `no habilita avisos telefonicos si falta el permiso de notificaciones`() {
+        assertFalse(NotificationAlertPolicy.resolveEffectiveEnabled(requestedEnabled = true, permissionGranted = false))
+        assertFalse(NotificationAlertPolicy.resolveEffectiveEnabled(requestedEnabled = false, permissionGranted = true))
+        assertFalse(NotificationAlertPolicy.resolveEffectiveEnabled(requestedEnabled = false, permissionGranted = false))
+        assertTrue(NotificationAlertPolicy.resolveEffectiveEnabled(requestedEnabled = true, permissionGranted = true))
     }
 }
