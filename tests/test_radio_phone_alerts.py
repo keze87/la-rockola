@@ -101,7 +101,7 @@ class TestPhoneAlertDialogueAndService:
 		)
 		full_text = " ".join(seg[0] for seg in plan)
 		variants = alert.text.all_variants() if isinstance(alert.text, GenderVariant) else (alert.text,)
-		assert any(v in full_text for v in variants)
+		assert any(format_fortune_for_speech(v) in full_text for v in variants)
 
 	@pytest.mark.asyncio
 	async def test_radio_service_bypasses_pregeneration_when_phone_alert_pending(self, tmp_path: Path) -> None:

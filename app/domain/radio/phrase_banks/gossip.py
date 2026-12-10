@@ -87,4 +87,5 @@ CHISMES_CARPINCHOS: tuple[str | GenderVariant, ...] = (
 		af="Escuchate esta bomba de {momento}, comadre: la lancha taxi tuvo que esperar media hora en la punta porque los pasajeros no se terminaban de abrochar la ropa.",
 		aa="Bomba de {momento}: la lancha taxi tuvo que esperar media hora en la punta porque los pasajeros no se terminaban de abrochar la ropa.",
 	),
+	"Cuentan en la cooperativa eléctrica que el encargado de tomar el estado de los medidores volvió con tres docenas de empanadas y ninguna lectura anotada.",
 )
