@@ -758,13 +758,6 @@
 					</button>
 				</div>
 			</div>
-			<div
-				v-if="isNativeAndroidHost() && isRemoteMode"
-				class="bg-carpincho-panel border-carpincho-border text-carpincho-secondary flex w-full shrink-0 items-center justify-center gap-2 border-b px-4 py-1.5 text-xs font-semibold"
-			>
-				<i class="material-icons text-sm" aria-hidden="true">dns</i>
-				<span class="truncate">Remoto: {{ activeRemoteServerUrl }}</span>
-			</div>
 			<button
 				v-if="showAndroidFolderBanner"
 				type="button"

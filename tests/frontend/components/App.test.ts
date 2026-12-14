@@ -606,7 +606,7 @@ Dialogue: 0,0:00:20.00,0:00:24.00,Default,,0,0,0,,{\\kf100}Verso {\\kf100}tres
 		}
 	});
 
-	it('renders semantic navigation role=tablist with role=tab buttons and remote mode indicator', async () => {
+	it('renders semantic navigation role=tablist with role=tab buttons without top remote banner', async () => {
 		const androidHost = await import('@/composables/useAndroidHost');
 		const store = await import('@/stores/useServerConnectionStore');
 		const isNativeSpy = vi.spyOn(androidHost, 'isNativeAndroidHost').mockReturnValue(true);
@@ -623,7 +623,7 @@ Dialogue: 0,0:00:20.00,0:00:24.00,Default,,0,0,0,,{\\kf100}Verso {\\kf100}tres
 			const tabs = tablist.findAll('button[role="tab"]');
 			expect(tabs.length).toBeGreaterThanOrEqual(4);
 			expect(tabs[0].attributes('aria-selected')).toBe('true');
-			expect(wrapper.text()).toContain('Remoto: http://192.168.0.55:17290');
+			expect(wrapper.text()).not.toContain('Remoto: http://192.168.0.55:17290');
 
 			wrapper.unmount();
 		} finally {

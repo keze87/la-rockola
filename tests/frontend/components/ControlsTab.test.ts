@@ -614,6 +614,9 @@ describe('ControlsTab.vue', () => {
 
 			expect(wrapper.text()).toContain('Escuchar acá');
 			expect(wrapper.text()).not.toContain('Elegir carpeta de música');
+			expect(wrapper.text()).toContain('Conectado a http://192.168.1.50:17290');
+			expect(wrapper.text()).toContain('Modo Cliente remoto');
+			expect(wrapper.text()).toContain('Controlando el servidor remoto');
 		} finally {
 			androidHost.activeRemoteServerUrl.value = prevRemoteUrl;
 			isNativeSpy.mockRestore();
