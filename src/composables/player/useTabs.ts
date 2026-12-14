@@ -6,13 +6,17 @@ const SHORT_SCREEN_MAX_HEIGHT = 600;
 // Estado reactivo compartido para saber si la ventana actual es petiza
 const isShortScreen = ref(typeof window !== 'undefined' ? window.innerHeight <= SHORT_SCREEN_MAX_HEIGHT : false);
 
+export function syncShortScreenState(): void {
+	if (typeof window === 'undefined') return;
+	isShortScreen.value = window.innerHeight <= SHORT_SCREEN_MAX_HEIGHT;
+	if (!isShortScreen.value) {
+		isTabsBarHidden.value = false;
+	}
+}
+
 if (typeof window !== 'undefined') {
-	window.addEventListener('resize', () => {
-		isShortScreen.value = window.innerHeight <= SHORT_SCREEN_MAX_HEIGHT;
-		if (!isShortScreen.value) {
-			isTabsBarHidden.value = false;
-		}
-	});
+	window.addEventListener('resize', syncShortScreenState);
+	window.addEventListener('orientationchange', syncShortScreenState);
 }
 
 let lastScrollTop = 0;

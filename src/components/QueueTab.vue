@@ -1,8 +1,9 @@
 <script setup lang="ts">
-	import { nextTick, onMounted, ref, watch } from 'vue';
+	import { computed, nextTick, onMounted, ref, watch } from 'vue';
 	import { useVirtualList } from '@vueuse/core';
 	import { useQueueDragDrop, type UnifiedTrackItem } from '../composables/player/useQueueDragDrop';
 	import { useContextMenu } from '../composables/useContextMenu';
+	import { useFullRockola } from '../composables/useFullRockola';
 	import { usePlaybackControls } from '../composables/usePlaybackControls';
 	import { usePlayer } from '../composables/usePlayer';
 	import { useFloatingScrollThumb } from '../composables/useFloatingScrollThumb';
@@ -25,6 +26,8 @@
 		hasExpiredSession,
 		historyState,
 		isPaused,
+		isShortScreen,
+		isTabsBarHidden,
 		pauseAfterPath,
 		queueState,
 		togglePauseAfterCurrent,
@@ -47,6 +50,18 @@
 	} = usePlaybackControls();
 
 	const newUrl = ref('');
+	const urlInputRef = ref<HTMLInputElement | null>(null);
+	const isUrlInputFocused = ref(false);
+	const { isFullRockola } = useFullRockola();
+	const isUrlBarHidden = computed(
+		() => isFullRockola.value || (isShortScreen.value && isTabsBarHidden.value && !isUrlInputFocused.value)
+	);
+
+	watch(isFullRockola, (full) => {
+		if (full) {
+			urlInputRef.value?.blur();
+		}
+	});
 
 	async function addUrl() {
 		if (!newUrl.value.trim()) return;
@@ -128,7 +143,7 @@
 	});
 
 	const { thumbRef: scrollThumbRef, updateThumb: updateScrollThumb } = useFloatingScrollThumb({
-		trackTopPadding: 64,
+		trackTopPadding: 110,
 		trackBottomPadding: 84,
 	});
 
@@ -191,6 +206,41 @@
 
 <template>
 	<div class="relative h-full w-full overflow-hidden">
+		<!-- Agregador de URLs fijo debajo del head bar con efecto glass -->
+		<div
+			class="queue-url-bar absolute top-[var(--headbar-h)] right-0 left-0 z-30 border-b-[0.5px] border-[var(--glass-border)] bg-[var(--glass-bg-strong)] px-3 py-2.5 [backdrop-filter:var(--glass-blur)] transition-all duration-200 ease-out [-webkit-backdrop-filter:var(--glass-blur)]"
+			:class="isUrlBarHidden ? 'pointer-events-none -translate-y-full opacity-0' : 'translate-y-0 opacity-100'"
+		>
+			<div
+				class="flex h-[42px] items-center gap-2 rounded-[var(--radius-md)] border border-[var(--hairline)] bg-[var(--bg-input)] px-3 transition-colors focus-within:border-[rgba(212,150,66,0.45)]"
+			>
+				<i class="material-icons shrink-0 !text-[18px] text-[var(--accent-primary)]">link</i>
+				<input
+					ref="urlInputRef"
+					v-model="newUrl"
+					type="url"
+					inputmode="url"
+					enterkeyhint="go"
+					autocapitalize="off"
+					autocorrect="off"
+					spellcheck="false"
+					placeholder="Pegá el link de YouTube acá, máquina..."
+					class="min-w-0 flex-1 bg-transparent text-[14px] text-[var(--text-primary)] placeholder-[var(--text-tertiary)] outline-none"
+					@focus="isUrlInputFocused = true"
+					@blur="isUrlInputFocused = false"
+					@keydown.enter="addUrl"
+				/>
+				<button
+					type="button"
+					class="tap-feedback flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--accent-primary)] text-[#120e0b] shadow-sm hover:brightness-110"
+					aria-label="Agregar link a la fila"
+					@click="addUrl"
+				>
+					<i class="material-icons !text-[18px]">add</i>
+				</button>
+			</div>
+		</div>
+
 		<!-- Indicador flotante de posición al scrollear -->
 		<div
 			ref="scrollThumbRef"
@@ -201,39 +251,9 @@
 		<section
 			v-bind="{ ...containerProps, 'data-tab-panel': 'queue' }"
 			class="tab-content @container h-full overflow-y-auto bg-[var(--bg-canvas)]"
+			:class="isFullRockola ? '!pt-[var(--headbar-h)]' : '!pt-[calc(var(--headbar-h)+63px)]'"
 			@scroll.passive="onTabScroll"
 		>
-			<!-- Agregador de URLs -->
-			<div
-				class="sticky top-0 z-10 border-b border-[var(--hairline)] bg-[var(--glass-bg)] px-3 py-2.5 [backdrop-filter:var(--glass-blur)] [-webkit-backdrop-filter:var(--glass-blur)]"
-			>
-				<div
-					class="flex h-[42px] items-center gap-2 rounded-[var(--radius-md)] border border-[var(--hairline)] bg-[var(--bg-input)] px-3 transition-colors focus-within:border-[rgba(212,150,66,0.45)]"
-				>
-					<i class="material-icons shrink-0 !text-[18px] text-[var(--accent-primary)]">link</i>
-					<input
-						v-model="newUrl"
-						type="url"
-						inputmode="url"
-						enterkeyhint="go"
-						autocapitalize="off"
-						autocorrect="off"
-						spellcheck="false"
-						placeholder="Pegá el link de YouTube acá, máquina..."
-						class="min-w-0 flex-1 bg-transparent text-[14px] text-[var(--text-primary)] placeholder-[var(--text-tertiary)] outline-none"
-						@keydown.enter="addUrl"
-					/>
-					<button
-						type="button"
-						class="tap-feedback flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--accent-primary)] text-[#120e0b] shadow-sm hover:brightness-110"
-						aria-label="Agregar link a la fila"
-						@click="addUrl"
-					>
-						<i class="material-icons !text-[18px]">add</i>
-					</button>
-				</div>
-			</div>
-
 			<!-- Restauración de ronda vencida (cuando expiró el TTL) -->
 			<div
 				v-if="hasExpiredSession"

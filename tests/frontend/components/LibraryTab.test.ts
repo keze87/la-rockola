@@ -423,4 +423,59 @@ describe('LibraryTab.vue', () => {
 			vi.useRealTimers();
 		}
 	});
+
+	it('hides filter/search bar on short screens when scrolling down unless input is focused', async () => {
+		const { useTabs } = await import('@/composables/player/useTabs');
+		const { isShortScreen, isTabsBarHidden } = useTabs();
+		const prevShort = isShortScreen.value;
+		const prevHidden = isTabsBarHidden.value;
+
+		const wrapper = mount(LibraryTab, { attachTo: document.body });
+		try {
+			isShortScreen.value = true;
+			isTabsBarHidden.value = true;
+			await wrapper.vm.$nextTick();
+
+			const searchBar = wrapper.find('.library-search-bar');
+			expect(searchBar.classes()).toContain('-translate-y-full');
+			expect(searchBar.classes()).toContain('opacity-0');
+			expect(searchBar.classes()).toContain('pointer-events-none');
+
+			const input = wrapper.find('#library-search-input');
+			await input.trigger('focus');
+			expect(searchBar.classes()).toContain('translate-y-0');
+			expect(searchBar.classes()).toContain('opacity-100');
+
+			await input.trigger('blur');
+			expect(searchBar.classes()).toContain('-translate-y-full');
+			expect(searchBar.classes()).toContain('opacity-0');
+		} finally {
+			isShortScreen.value = prevShort;
+			isTabsBarHidden.value = prevHidden;
+			wrapper.unmount();
+		}
+	});
+
+	it('collapses filter/search bar and reclaims top padding when Full Rockola is active', async () => {
+		const androidHost = await import('@/composables/useAndroidHost');
+		const isNativeSpy = vi.spyOn(androidHost, 'isNativeAndroidHost').mockReturnValue(true);
+		const prevFull = androidHost.isAndroidFullscreen.value;
+		androidHost.isAndroidFullscreen.value = true;
+
+		const wrapper = mount(LibraryTab);
+		try {
+			await wrapper.vm.$nextTick();
+			const searchBar = wrapper.find('.library-search-bar');
+			expect(searchBar.classes()).toContain('-translate-y-full');
+			expect(searchBar.classes()).toContain('opacity-0');
+			expect(searchBar.classes()).toContain('pointer-events-none');
+
+			const section = wrapper.find('section[data-tab-panel="library"]');
+			expect(section.classes()).toContain('!pt-[var(--headbar-h)]');
+		} finally {
+			androidHost.isAndroidFullscreen.value = prevFull;
+			isNativeSpy.mockRestore();
+			wrapper.unmount();
+		}
+	});
 });

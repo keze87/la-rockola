@@ -9,7 +9,6 @@
 		connectToRemoteServer,
 		disconnectFromRemoteServer,
 		initAndroidServer,
-		isAndroidFullscreen,
 		isNativeAndroidHost,
 		lastRemoteServerUrl,
 		openAndroidNotificationListenerSettings,
@@ -21,8 +20,8 @@
 		setRadioPhoneAlertsEnabled,
 		shareAndroidUrl,
 		stopAndroidServer,
-		toggleAndroidFullscreen,
 	} from '../composables/useAndroidHost';
+	import { useFullRockola } from '../composables/useFullRockola';
 	import {
 		clearServerError,
 		isHostMode,
@@ -36,7 +35,6 @@
 	} from '../stores/useServerConnectionStore';
 	import { serverUrl, weatherLocation } from '../composables/player/state';
 	import { useDragSlider } from '../composables/useDragSlider';
-	import { useFullscreen } from '@vueuse/core';
 	import { usePlaybackControls } from '../composables/usePlaybackControls';
 	import { usePlayer } from '../composables/usePlayer';
 	import PillButton from './ui/PillButton.vue';
@@ -395,15 +393,10 @@
 		pendingEnablePhoneAlerts.value = false;
 	}
 
-	const { isFullscreen, toggle: toggleWebFullscreen } = useFullscreen();
-	const isFullRockola = computed(() => (isNativeAndroidHost() ? isAndroidFullscreen.value : isFullscreen.value));
+	const { isFullRockola, toggleFullRockola: toggleSharedFullRockola } = useFullRockola();
 
 	async function toggleFullRockola() {
-		if (isNativeAndroidHost()) {
-			await toggleAndroidFullscreen();
-		} else {
-			await toggleWebFullscreen();
-		}
+		await toggleSharedFullRockola();
 		haptic();
 	}
 

@@ -839,4 +839,60 @@ describe('QueueTab.vue', () => {
 			store.hasExpiredSession.value = origExpired;
 		}
 	});
+
+	it('anchors URL adder bar outside scroll container directly below headbar', () => {
+		const wrapper = mount(QueueTab);
+		const urlBar = wrapper.find('.queue-url-bar');
+		expect(urlBar.exists()).toBe(true);
+		expect(urlBar.classes()).toContain('absolute');
+		expect(urlBar.classes()).toContain('top-[var(--headbar-h)]');
+		expect(urlBar.classes()).toContain('z-30');
+		const section = wrapper.find('section[data-tab-panel="queue"]');
+		expect(section.find('.queue-url-bar').exists()).toBe(false);
+		expect(section.find('.sticky').exists()).toBe(false);
+	});
+
+	it('hides URL adder bar on short-screen scroll and collapses it when Full Rockola is active', async () => {
+		const androidHost = await import('@/composables/useAndroidHost');
+		const { useTabs } = await import('@/composables/player/useTabs');
+		const isNativeSpy = vi.spyOn(androidHost, 'isNativeAndroidHost').mockReturnValue(true);
+		const { isShortScreen, isTabsBarHidden } = useTabs();
+		const prevShort = isShortScreen.value;
+		const prevHidden = isTabsBarHidden.value;
+		const prevFull = androidHost.isAndroidFullscreen.value;
+
+		const wrapper = mount(QueueTab);
+		try {
+			isShortScreen.value = true;
+			isTabsBarHidden.value = true;
+			await wrapper.vm.$nextTick();
+
+			const urlBar = wrapper.find('.queue-url-bar');
+			expect(urlBar.classes()).toContain('-translate-y-full');
+			expect(urlBar.classes()).toContain('opacity-0');
+			expect(urlBar.classes()).toContain('pointer-events-none');
+
+			const input = wrapper.find('input[placeholder*="YouTube"]');
+			await input.trigger('focus');
+			expect(urlBar.classes()).toContain('translate-y-0');
+			expect(urlBar.classes()).toContain('opacity-100');
+
+			await input.trigger('blur');
+			isShortScreen.value = false;
+			isTabsBarHidden.value = false;
+			androidHost.isAndroidFullscreen.value = true;
+			await wrapper.vm.$nextTick();
+
+			expect(urlBar.classes()).toContain('-translate-y-full');
+			expect(urlBar.classes()).toContain('opacity-0');
+			const section = wrapper.find('section[data-tab-panel="queue"]');
+			expect(section.classes()).toContain('!pt-[var(--headbar-h)]');
+		} finally {
+			isShortScreen.value = prevShort;
+			isTabsBarHidden.value = prevHidden;
+			androidHost.isAndroidFullscreen.value = prevFull;
+			isNativeSpy.mockRestore();
+			wrapper.unmount();
+		}
+	});
 });

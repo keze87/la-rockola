@@ -34,6 +34,7 @@
 	import { requestSocketReconnect } from './composables/player/connectionActions';
 	import { syncStateFromServer } from './composables/player/useSocket';
 	import { useCover } from './composables/useCover';
+	import { useFullRockola } from './composables/useFullRockola';
 	import { buildSpaPath, extractSpaRoute, useAppRouter } from './composables/useAppRouter';
 	import { useKeyboardShortcuts } from './composables/useKeyboardShortcuts';
 	import { useLyrics, type LyricSyllable } from './composables/useLyrics';
@@ -424,7 +425,9 @@
 	let stopUiPersistence: (() => void) | null = null;
 	let stopAndroidEvents: (() => void) | null = null;
 	const headbarRef = ref<HTMLElement | null>(null);
+	const { isFullRockola } = useFullRockola();
 	let headbarResizeObserver: ResizeObserver | null = null;
+	const headbarSyncTimers: ReturnType<typeof setTimeout>[] = [];
 
 	function syncHeadbarHeight() {
 		if (typeof document === 'undefined' || !headbarRef.value) return;
@@ -434,19 +437,50 @@
 		}
 	}
 
+	function scheduleHeadbarSync() {
+		syncHeadbarHeight();
+		if (typeof requestAnimationFrame === 'function') {
+			requestAnimationFrame(() => syncHeadbarHeight());
+		}
+		for (const delayMs of [160, 360]) {
+			headbarSyncTimers.push(setTimeout(() => syncHeadbarHeight(), delayMs));
+		}
+	}
+
+	watch(
+		headbarRef,
+		(el, _prev, onCleanup) => {
+			headbarResizeObserver?.disconnect();
+			headbarResizeObserver = null;
+			if (!el) return;
+			syncHeadbarHeight();
+			if (typeof ResizeObserver !== 'undefined') {
+				headbarResizeObserver = new ResizeObserver(() => syncHeadbarHeight());
+				headbarResizeObserver.observe(el);
+			}
+			onCleanup(() => {
+				headbarResizeObserver?.disconnect();
+				headbarResizeObserver = null;
+			});
+		},
+		{ flush: 'post', immediate: true }
+	);
+
+	watch(
+		isFullRockola,
+		() => {
+			scheduleHeadbarSync();
+		},
+		{ flush: 'post' }
+	);
+
 	onMounted(() => {
 		initRouter();
 		if (typeof window !== 'undefined') {
 			restoreUiState({ restoreTab: extractSpaRoute(window.location.pathname) === '/' });
-			window.addEventListener('resize', syncHeadbarHeight);
+			window.addEventListener('resize', scheduleHeadbarSync);
+			window.addEventListener('orientationchange', scheduleHeadbarSync);
 		}
-		nextTick(() => {
-			syncHeadbarHeight();
-			if (typeof ResizeObserver !== 'undefined' && headbarRef.value) {
-				headbarResizeObserver = new ResizeObserver(() => syncHeadbarHeight());
-				headbarResizeObserver.observe(headbarRef.value);
-			}
-		});
 		stopUiPersistence = initUiPersistence();
 		window.__rockolaHandleBack = handleAndroidBack;
 		stopAndroidEvents = subscribeAndroidNativeEvents({
@@ -529,8 +563,12 @@
 		stopAndroidEvents = null;
 		headbarResizeObserver?.disconnect();
 		headbarResizeObserver = null;
+		while (headbarSyncTimers.length > 0) {
+			clearTimeout(headbarSyncTimers.pop()!);
+		}
 		if (typeof window !== 'undefined') {
-			window.removeEventListener('resize', syncHeadbarHeight);
+			window.removeEventListener('resize', scheduleHeadbarSync);
+			window.removeEventListener('orientationchange', scheduleHeadbarSync);
 		}
 		if (typeof document !== 'undefined') {
 			document.removeEventListener('focusin', syncInputFocusState);

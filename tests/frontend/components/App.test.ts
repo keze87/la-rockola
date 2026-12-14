@@ -780,4 +780,73 @@ Dialogue: 0,0:00:20.00,0:00:24.00,Default,,0,0,0,,{\\kf100}Verso {\\kf100}tres
 		expect(bannersContainer.classes()).toContain('top-[var(--headbar-h)]');
 		wrapper.unmount();
 	});
+
+	it('re-syncs --headbar-h when headbar mounts after onboarding and when Android fullscreen toggles', async () => {
+		const androidHost = await import('@/composables/useAndroidHost');
+		const store = await import('@/stores/useServerConnectionStore');
+		const isNativeSpy = vi.spyOn(androidHost, 'isNativeAndroidHost').mockReturnValue(true);
+		const initSpy = vi.spyOn(androidHost, 'initAndroidServer').mockResolvedValue(true);
+		const prevFull = androidHost.isAndroidFullscreen.value;
+		store.resetServerConnectionStore();
+		store.setHostMode();
+		store.libraryFolderStatus.value = 'unconfigured';
+
+		let mockHeight = 94;
+		const rectSpy = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+			this: HTMLElement
+		) {
+			if (this.classList?.contains('head-bar')) {
+				return {
+					width: 800,
+					height: mockHeight,
+					top: 0,
+					left: 0,
+					bottom: mockHeight,
+					right: 800,
+					x: 0,
+					y: 0,
+					toJSON: () => ({}),
+				} as DOMRect;
+			}
+			return {
+				width: 0,
+				height: 0,
+				top: 0,
+				left: 0,
+				bottom: 0,
+				right: 0,
+				x: 0,
+				y: 0,
+				toJSON: () => ({}),
+			} as DOMRect;
+		});
+
+		const wrapper = mount(App);
+		try {
+			await wrapper.vm.$nextTick();
+			expect(wrapper.find('.head-bar').exists()).toBe(false);
+
+			store.libraryFolderStatus.value = 'ok';
+			await wrapper.vm.$nextTick();
+			await wrapper.vm.$nextTick();
+
+			expect(wrapper.find('.head-bar').exists()).toBe(true);
+			expect(document.documentElement.style.getPropertyValue('--headbar-h')).toBe('94px');
+
+			mockHeight = 58;
+			androidHost.isAndroidFullscreen.value = true;
+			await wrapper.vm.$nextTick();
+			await wrapper.vm.$nextTick();
+
+			expect(document.documentElement.style.getPropertyValue('--headbar-h')).toBe('58px');
+		} finally {
+			androidHost.isAndroidFullscreen.value = prevFull;
+			store.resetServerConnectionStore();
+			rectSpy.mockRestore();
+			isNativeSpy.mockRestore();
+			initSpy.mockRestore();
+			document.documentElement.style.removeProperty('--headbar-h');
+			wrapper.unmount();
+		}
+	});
 });
