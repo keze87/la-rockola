@@ -2,6 +2,7 @@ package ar.carpincho.rockola
 
 import android.support.v4.media.session.PlaybackStateCompat
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -44,5 +45,47 @@ class MediaSessionPolicyTest {
         assertEquals("Artaud", MediaSessionPolicy.resolveAlbumName("  Artaud  "))
         assertEquals("La Rockola del Carpincho", MediaSessionPolicy.resolveAlbumName(null))
         assertEquals("La Rockola del Carpincho", MediaSessionPolicy.resolveAlbumName("   "))
+    }
+
+    @Test
+    fun `muestra boton cerrar y desactiva ongoing cuando no se reproduce nada`() {
+        assertFalse(MediaSessionPolicy.shouldShowDismissAction(paused = false, hasTrack = true))
+        assertTrue(MediaSessionPolicy.shouldShowDismissAction(paused = true, hasTrack = true))
+        assertTrue(MediaSessionPolicy.shouldShowDismissAction(paused = false, hasTrack = false))
+
+        assertTrue(MediaSessionPolicy.shouldKeepNotificationOngoing(paused = false, hasTrack = true))
+        assertFalse(MediaSessionPolicy.shouldKeepNotificationOngoing(paused = true, hasTrack = true))
+        assertFalse(MediaSessionPolicy.shouldKeepNotificationOngoing(paused = false, hasTrack = false))
+    }
+
+    @Test
+    fun `respeta cierre manual de notificacion hasta que vuelva a reproducir o cambie el tema`() {
+        assertFalse(
+            MediaSessionPolicy.shouldReopenDismissedNotification(
+                dismissedByUser = true,
+                paused = true,
+                hasTrack = true,
+                trackPath = "/music/a.mp3",
+                dismissedTrackPath = "/music/a.mp3",
+            ),
+        )
+        assertTrue(
+            MediaSessionPolicy.shouldReopenDismissedNotification(
+                dismissedByUser = true,
+                paused = false,
+                hasTrack = true,
+                trackPath = "/music/a.mp3",
+                dismissedTrackPath = "/music/a.mp3",
+            ),
+        )
+        assertTrue(
+            MediaSessionPolicy.shouldReopenDismissedNotification(
+                dismissedByUser = true,
+                paused = true,
+                hasTrack = true,
+                trackPath = "/music/b.mp3",
+                dismissedTrackPath = "/music/a.mp3",
+            ),
+        )
     }
 }

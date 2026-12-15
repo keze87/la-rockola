@@ -121,11 +121,13 @@ class RockolaForegroundService : Service() {
             else -> null
         }
         const val ACTION_MEDIA_PAUSE_AFTER = "ar.carpincho.rockola.ACTION_MEDIA_PAUSE_AFTER"
+        const val ACTION_MEDIA_DISMISS = "ar.carpincho.rockola.ACTION_MEDIA_DISMISS"
         const val ACTION_UPDATE_MEDIA = "ar.carpincho.rockola.ACTION_UPDATE_MEDIA"
         const val ACTION_REMOTE_PLAY = "ar.carpincho.rockola.ACTION_REMOTE_PLAY"
 
         const val CUSTOM_ACTION_FAVORITE = "ar.carpincho.rockola.CUSTOM_FAVORITE"
         const val CUSTOM_ACTION_PAUSE_AFTER = "ar.carpincho.rockola.CUSTOM_PAUSE_AFTER"
+        const val CUSTOM_ACTION_DISMISS = "ar.carpincho.rockola.CUSTOM_DISMISS"
 
         const val EXTRA_PORT = "port"
         const val EXTRA_MUSIC_DIR = "music_dir"
@@ -486,6 +488,9 @@ class RockolaForegroundService : Service() {
             onCommandFailed = { cmd, result ->
                 onNativeCommandError?.invoke(cmd, result.errorCode(), result.userMessage())
             },
+            onDismissNotification = {
+                handleDismissNotification()
+            },
         )
         notificationManager.initialize()
         notificationManager.setTarget(currentMediaTarget)
@@ -594,6 +599,10 @@ class RockolaForegroundService : Service() {
             }
             ACTION_MEDIA_PAUSE_AFTER -> {
                 notificationManager.togglePauseAfter()
+                return START_NOT_STICKY
+            }
+            ACTION_MEDIA_DISMISS -> {
+                handleDismissNotification()
                 return START_NOT_STICKY
             }
             ACTION_UPDATE_MEDIA -> {
@@ -965,6 +974,24 @@ class RockolaForegroundService : Service() {
         } else if (!keepDismissibleNotification) {
             notificationManager.cancelNotification()
         }
+    }
+
+    private fun handleDismissNotification() {
+        val hadTrack = notificationManager.hasActiveTrack
+        isMediaPlaying = false
+        isActivelyPlaying = false
+        notificationManager.dismissByUser()
+        if (hadTrack) {
+            notificationManager.dispatchAction("stop", emptyMap())
+        }
+        if (::audioPlayer.isInitialized) {
+            audioPlayer.stopPlayback()
+        }
+        demoteFromForeground(
+            keepDismissibleNotification = false,
+            forceStop = !hasConnectedRemoteClients(),
+        )
+        onPipStateNeedsRefresh?.invoke()
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {

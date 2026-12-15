@@ -8,6 +8,7 @@ import android.media.audiofx.LoudnessEnhancer
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
@@ -71,6 +72,7 @@ class AndroidAudioPlayer(
         private const val BED_FADE_IN_MS = 1000L
         private const val BED_FADE_OUT_MS = 1500L
         private const val BED_FADE_TICK_MS = 50L
+        const val HEADSET_AUTO_RESUME_TIMEOUT_MS = 2 * 60_000L
 
         @Volatile
         private var activeInstance: AndroidAudioPlayer? = null
@@ -153,10 +155,12 @@ class AndroidAudioPlayer(
             pendingReason: AutoResumeReason,
             addedDeviceIsSinkHeadset: Boolean,
             hasCurrentMedia: Boolean,
+            elapsedSinceNoisyMs: Long = 0L,
         ): Boolean {
             return pendingReason == AutoResumeReason.BECOMING_NOISY &&
                 addedDeviceIsSinkHeadset &&
-                hasCurrentMedia
+                hasCurrentMedia &&
+                elapsedSinceNoisyMs in 0L..HEADSET_AUTO_RESUME_TIMEOUT_MS
         }
 
         fun shouldAutoResumeAfterCall(
@@ -232,6 +236,7 @@ class AndroidAudioPlayer(
     private var pendingPauseState: Boolean? = null
 
     private var pendingAutoResume: AutoResumeReason = AutoResumeReason.NONE
+    private var pendingNoisyAtMs: Long = 0L
     private var audioDeviceCallback: AudioDeviceCallback? = null
 
     private val callEndWatcher = object : Runnable {
@@ -257,6 +262,7 @@ class AndroidAudioPlayer(
 
     private fun clearAutoResume() {
         pendingAutoResume = AutoResumeReason.NONE
+        pendingNoisyAtMs = 0L
         mainHandler.removeCallbacks(callEndWatcher)
     }
 
@@ -344,9 +350,18 @@ class AndroidAudioPlayer(
                     override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>) {
                         val hasHeadset = addedDevices.any { it.isSink && isHeadsetAudioDeviceType(it.type) }
                         val hasMedia = player?.currentMediaItem != null
-                        if (shouldAutoResumeOnHeadsetConnected(pendingAutoResume, hasHeadset, hasMedia)) {
+                        val elapsed = if (pendingNoisyAtMs > 0L) {
+                            SystemClock.elapsedRealtime() - pendingNoisyAtMs
+                        } else {
+                            Long.MAX_VALUE
+                        }
+                        if (shouldAutoResumeOnHeadsetConnected(pendingAutoResume, hasHeadset, hasMedia, elapsed)) {
                             clearAutoResume()
                             resumeFromAutoPause()
+                        } else if (pendingAutoResume == AutoResumeReason.BECOMING_NOISY &&
+                            elapsed > HEADSET_AUTO_RESUME_TIMEOUT_MS
+                        ) {
+                            clearAutoResume()
                         }
                     }
                 }
@@ -368,12 +383,20 @@ class AndroidAudioPlayer(
                     addListener(object : Player.Listener {
                         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
                             val inCall = isAudioInCallMode(am?.mode ?: AudioManager.MODE_NORMAL)
+                            val prevAutoResume = pendingAutoResume
                             pendingAutoResume = resolveAutoResumeOnPlayWhenReadyChanged(
                                 current = pendingAutoResume,
                                 playWhenReady = playWhenReady,
                                 reason = reason,
                                 isInCall = inCall,
                             )
+                            if (pendingAutoResume == AutoResumeReason.BECOMING_NOISY) {
+                                if (prevAutoResume != AutoResumeReason.BECOMING_NOISY || pendingNoisyAtMs == 0L) {
+                                    pendingNoisyAtMs = SystemClock.elapsedRealtime()
+                                }
+                            } else {
+                                pendingNoisyAtMs = 0L
+                            }
                             mainHandler.removeCallbacks(callEndWatcher)
                             if (pendingAutoResume == AutoResumeReason.AUDIO_FOCUS_LOSS) {
                                 mainHandler.postDelayed(callEndWatcher, 1000L)

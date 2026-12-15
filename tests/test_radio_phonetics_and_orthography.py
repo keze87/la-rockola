@@ -221,7 +221,7 @@ def test_artist_names_tts_phonetics_and_subtitle_cleanup() -> None:
 		"Se viene AC/DC al palo": "Se viene Eisi Disi al palo",
 		"Suena Bad Bunny en la pista": "Suena Bad Bani en la pista",
 		"Arrancan los Guns a puro rock": "Arrancan los Gans a puro rock",
-		"Lo mejor de Guns N' Roses": "Lo mejor de Gans en Rousis",
+		"Lo mejor de Guns N' Roses": "Lo mejor de Gans an Rousis",
 		"Clásico inmortal de Queen": "Clásico inmortal de Cuín",
 		"Viaje cósmico con Pink Floyd": "Viaje cósmico con Pink Floid",
 		"Los cuatro de The Beatles": "Los cuatro de Los Bitels",

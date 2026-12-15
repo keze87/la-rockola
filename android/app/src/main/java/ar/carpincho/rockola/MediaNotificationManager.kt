@@ -55,6 +55,22 @@ internal object MediaSessionPolicy {
     fun resolveAlbumName(album: String?): String {
         return album?.trim()?.takeIf { it.isNotEmpty() } ?: "La Rockola del Carpincho"
     }
+
+    fun shouldShowDismissAction(paused: Boolean, hasTrack: Boolean): Boolean = paused || !hasTrack
+
+    fun shouldKeepNotificationOngoing(paused: Boolean, hasTrack: Boolean): Boolean = !paused && hasTrack
+
+    fun shouldReopenDismissedNotification(
+        dismissedByUser: Boolean,
+        paused: Boolean,
+        hasTrack: Boolean,
+        trackPath: String?,
+        dismissedTrackPath: String?,
+    ): Boolean {
+        if (!dismissedByUser) return hasTrack
+        if (!paused && hasTrack) return true
+        return hasTrack && trackPath != null && trackPath != dismissedTrackPath
+    }
 }
 
 /**
@@ -70,6 +86,7 @@ class MediaNotificationManager(
     private val onRequestArtwork: (coverUrl: String, generation: Long) -> Unit,
     private val onLookupCachedArtwork: (coverUrl: String, generation: Long) -> Bitmap? = { _, _ -> null },
     private val onCommandFailed: (cmd: String, result: CommandResult) -> Unit,
+    private val onDismissNotification: () -> Unit = {},
 ) {
     private var mediaSession: MediaSessionCompat? = null
 
@@ -97,6 +114,8 @@ class MediaNotificationManager(
     private var currentPositionMs: Long = 0L
     private var currentIsFavorite: Boolean = false
     private var currentIsPauseAfter: Boolean = false
+    private var dismissedByUser: Boolean = false
+    private var dismissedTrackPath: String? = null
     private var currentTarget: MediaTarget = MediaTarget(MediaTargetMode.HOST, "http://127.0.0.1:17290")
 
     private val defaultArtwork: Bitmap? by lazy {
@@ -163,6 +182,7 @@ class MediaNotificationManager(
                     when (action) {
                         RockolaForegroundService.CUSTOM_ACTION_FAVORITE -> toggleFavorite()
                         RockolaForegroundService.CUSTOM_ACTION_PAUSE_AFTER -> togglePauseAfter()
+                        RockolaForegroundService.CUSTOM_ACTION_DISMISS -> onDismissNotification()
                     }
                 }
             })
@@ -198,6 +218,8 @@ class MediaNotificationManager(
         currentPositionMs = 0L
         currentIsFavorite = false
         currentIsPauseAfter = false
+        dismissedByUser = false
+        dismissedTrackPath = null
         isNotificationVisible = false
         mediaSession?.isActive = false
         syncMediaSessionState()
@@ -214,8 +236,19 @@ class MediaNotificationManager(
     }
 
     @Synchronized
+    fun dismissByUser() {
+        dismissedByUser = true
+        dismissedTrackPath = currentTrackPath
+        currentPaused = true
+        isNotificationVisible = false
+        mediaSession?.isActive = false
+        syncMediaSessionState()
+        cancelNotification()
+    }
+
+    @Synchronized
     fun notifyCurrentState() {
-        if (hasActiveTrack) {
+        if (hasActiveTrack && !dismissedByUser) {
             isNotificationVisible = true
             notify(currentArtist)
         }
@@ -267,11 +300,22 @@ class MediaNotificationManager(
             }
         }
         val hasTrack = !trackPath.isNullOrBlank()
-        isNotificationVisible = hasTrack
-        mediaSession?.isActive = hasTrack
+        val shouldShow = MediaSessionPolicy.shouldReopenDismissedNotification(
+            dismissedByUser = dismissedByUser,
+            paused = paused,
+            hasTrack = hasTrack,
+            trackPath = trackPath,
+            dismissedTrackPath = dismissedTrackPath,
+        )
+        if (shouldShow) {
+            dismissedByUser = false
+            dismissedTrackPath = null
+        }
+        isNotificationVisible = shouldShow
+        mediaSession?.isActive = shouldShow
         syncMediaSessionState()
         if (postNotification) {
-            if (hasTrack) {
+            if (shouldShow) {
                 notify(currentArtist)
             } else {
                 cancelNotification()
@@ -284,6 +328,12 @@ class MediaNotificationManager(
         currentDurationMs = durationMs.coerceAtLeast(0L)
         currentPositionMs = positionMs.coerceAtLeast(0L)
         currentPaused = paused
+        if (!paused && hasActiveTrack && dismissedByUser) {
+            dismissedByUser = false
+            dismissedTrackPath = null
+            isNotificationVisible = true
+            mediaSession?.isActive = true
+        }
         syncMediaSessionState()
     }
 
@@ -395,6 +445,7 @@ class MediaNotificationManager(
         val playPausePending = serviceActionPendingIntent(RockolaForegroundService.ACTION_MEDIA_PLAY_PAUSE, 3)
         val nextPending = serviceActionPendingIntent(RockolaForegroundService.ACTION_MEDIA_NEXT, 4)
         val pauseAfterPending = serviceActionPendingIntent(RockolaForegroundService.ACTION_MEDIA_PAUSE_AFTER, 6)
+        val dismissPending = serviceActionPendingIntent(RockolaForegroundService.ACTION_MEDIA_DISMISS, 7)
 
         val favIcon = if (currentIsFavorite) {
             R.drawable.ic_notif_favorite_filled
@@ -404,17 +455,30 @@ class MediaNotificationManager(
         val favLabel = if (currentIsFavorite) "Quitar de favoritos" else "Agregar a favoritos"
         val playPauseIcon = if (currentPaused) R.drawable.ic_media_play else R.drawable.ic_media_pause
         val playPauseLabel = if (currentPaused) "Reproducir" else "Pausar"
-        val pauseAfterIcon = if (currentIsPauseAfter) {
+        val showDismiss = MediaSessionPolicy.shouldShowDismissAction(currentPaused, hasActiveTrack)
+        val trailingIcon = if (showDismiss) {
+            R.drawable.ic_notif_close
+        } else if (currentIsPauseAfter) {
             R.drawable.ic_notif_pause_after_on
         } else {
             R.drawable.ic_notif_pause_after_off
         }
-        val pauseAfterLabel = if (currentIsPauseAfter) "Cancelar pausa al terminar" else "Pausar al terminar"
+        val trailingLabel = if (showDismiss) {
+            "Cerrar notificación"
+        } else if (currentIsPauseAfter) {
+            "Cancelar pausa al terminar"
+        } else {
+            "Pausar al terminar"
+        }
+        val trailingPending = if (showDismiss) dismissPending else pauseAfterPending
 
         val largeIcon = currentArtwork ?: defaultArtwork
         val subTextLabel = MediaSessionPolicy.formatSubText(currentTarget)
 
         val mediaStyle = MediaStyle().setShowActionsInCompactView(1, 2, 3)
+        if (showDismiss) {
+            mediaStyle.setShowCancelButton(true).setCancelButtonIntent(dismissPending)
+        }
         mediaSession?.sessionToken?.let { mediaStyle.setMediaSession(it) }
 
         return NotificationCompat.Builder(service, channelId)
@@ -425,14 +489,14 @@ class MediaNotificationManager(
             .setColor(ContextCompat.getColor(service, R.color.rockola_primary))
             .setLargeIcon(largeIcon)
             .setContentIntent(openPending)
-            .setOngoing(!currentPaused)
+            .setOngoing(MediaSessionPolicy.shouldKeepNotificationOngoing(currentPaused, hasActiveTrack))
             .setOnlyAlertOnce(true)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .addAction(favIcon, favLabel, favPending)
             .addAction(R.drawable.ic_media_previous, "Anterior", prevPending)
             .addAction(playPauseIcon, playPauseLabel, playPausePending)
             .addAction(R.drawable.ic_media_next, "Siguiente", nextPending)
-            .addAction(pauseAfterIcon, pauseAfterLabel, pauseAfterPending)
+            .addAction(trailingIcon, trailingLabel, trailingPending)
             .setStyle(mediaStyle)
             .build()
     }
@@ -480,6 +544,7 @@ class MediaNotificationManager(
         val session = mediaSession ?: return
         val hasTrack = !currentTrackPath.isNullOrBlank()
         val stateCode = when {
+            dismissedByUser -> PlaybackStateCompat.STATE_NONE
             !hasTrack -> PlaybackStateCompat.STATE_STOPPED
             currentPaused -> PlaybackStateCompat.STATE_PAUSED
             else -> PlaybackStateCompat.STATE_PLAYING
@@ -509,19 +574,29 @@ class MediaNotificationManager(
                 ).build(),
             )
 
-            val pauseAfterIcon = if (currentIsPauseAfter) {
-                R.drawable.ic_notif_pause_after_on
+            if (MediaSessionPolicy.shouldShowDismissAction(currentPaused, hasTrack)) {
+                stateBuilder.addCustomAction(
+                    PlaybackStateCompat.CustomAction.Builder(
+                        RockolaForegroundService.CUSTOM_ACTION_DISMISS,
+                        "Cerrar notificación",
+                        R.drawable.ic_notif_close,
+                    ).build(),
+                )
             } else {
-                R.drawable.ic_notif_pause_after_off
+                val pauseAfterIcon = if (currentIsPauseAfter) {
+                    R.drawable.ic_notif_pause_after_on
+                } else {
+                    R.drawable.ic_notif_pause_after_off
+                }
+                val pauseAfterLabel = if (currentIsPauseAfter) "Cancelar pausa al terminar" else "Pausar al terminar"
+                stateBuilder.addCustomAction(
+                    PlaybackStateCompat.CustomAction.Builder(
+                        RockolaForegroundService.CUSTOM_ACTION_PAUSE_AFTER,
+                        pauseAfterLabel,
+                        pauseAfterIcon,
+                    ).build(),
+                )
             }
-            val pauseAfterLabel = if (currentIsPauseAfter) "Cancelar pausa al terminar" else "Pausar al terminar"
-            stateBuilder.addCustomAction(
-                PlaybackStateCompat.CustomAction.Builder(
-                    RockolaForegroundService.CUSTOM_ACTION_PAUSE_AFTER,
-                    pauseAfterLabel,
-                    pauseAfterIcon,
-                ).build(),
-            )
         }
 
         session.setPlaybackState(stateBuilder.build())

@@ -214,6 +214,30 @@ class AndroidAudioPlayerTransitionTest {
                 hasCurrentMedia = true,
             ),
         )
+        assertTrue(
+            AndroidAudioPlayer.shouldAutoResumeOnHeadsetConnected(
+                pendingReason = AndroidAudioPlayer.AutoResumeReason.BECOMING_NOISY,
+                addedDeviceIsSinkHeadset = true,
+                hasCurrentMedia = true,
+                elapsedSinceNoisyMs = AndroidAudioPlayer.HEADSET_AUTO_RESUME_TIMEOUT_MS,
+            ),
+        )
+        assertFalse(
+            AndroidAudioPlayer.shouldAutoResumeOnHeadsetConnected(
+                pendingReason = AndroidAudioPlayer.AutoResumeReason.BECOMING_NOISY,
+                addedDeviceIsSinkHeadset = true,
+                hasCurrentMedia = true,
+                elapsedSinceNoisyMs = AndroidAudioPlayer.HEADSET_AUTO_RESUME_TIMEOUT_MS + 1L,
+            ),
+        )
+        assertFalse(
+            AndroidAudioPlayer.shouldAutoResumeOnHeadsetConnected(
+                pendingReason = AndroidAudioPlayer.AutoResumeReason.BECOMING_NOISY,
+                addedDeviceIsSinkHeadset = true,
+                hasCurrentMedia = true,
+                elapsedSinceNoisyMs = -1L,
+            ),
+        )
     }
 
     @Test
