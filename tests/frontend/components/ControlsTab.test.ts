@@ -149,6 +149,13 @@ describe('ControlsTab.vue', () => {
 		expect(wrapper.text()).toContain('Favoritos');
 		expect(wrapper.text()).toContain('Lista de librería');
 
+		// Estilo unificado tipo lista agrupada como "Acomodando la gilada"
+		const shuffleBtn = wrapper.findAll('button').find((b) => b.text().includes('Aleatorio'));
+		expect(shuffleBtn).toBeDefined();
+		expect(shuffleBtn!.classes()).toContain('w-full');
+		expect(shuffleBtn!.classes()).toContain('justify-between');
+		expect(shuffleBtn!.classes()).toContain('!rounded-[11px]');
+
 		// Click en 'Favoritos'
 		const favButton = wrapper.findAll('button').find((b) => b.text().includes('Favoritos'));
 		expect(favButton).toBeDefined();

@@ -122,6 +122,28 @@
 		{ id: 'shuffle' as const, icon: 'shuffle', label: 'Mezcladito (A lo loco)', visible: true, disabled: false },
 	]);
 
+	const djModeOptions = [
+		{ id: 'shuffle' as const, icon: 'shuffle', label: 'Aleatorio', title: 'Elige temas al azar de la biblioteca' },
+		{
+			id: 'favorites' as const,
+			icon: 'favorite',
+			label: 'Favoritos',
+			title: 'Elige temas al azar priorizando tus favoritos',
+		},
+		{
+			id: 'library' as const,
+			icon: 'format_list_bulleted',
+			label: 'Lista de librería',
+			title: 'Reproduce el siguiente tema respetando el orden y filtro de la biblioteca',
+		},
+	];
+
+	function groupedOptionButtonClass(isActive: boolean): string {
+		return isActive
+			? 'w-full justify-between !rounded-[11px] border-transparent bg-[var(--accent-primary)] text-[#120e0b] font-bold shadow-sm'
+			: 'w-full justify-between !rounded-[11px] border-transparent bg-transparent text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]';
+	}
+
 	const isWeatherModalOpen = ref(false);
 
 	let lastVolSent = 0;
@@ -573,11 +595,7 @@
 					:icon="opt.icon"
 					:title="getSortTooltip(opt.id)"
 					:disabled="opt.disabled"
-					:color-class="
-						activeSort === opt.id
-							? 'w-full justify-between !rounded-[11px] border-transparent bg-[var(--accent-primary)] text-[#120e0b] font-bold shadow-sm'
-							: 'w-full justify-between !rounded-[11px] border-transparent bg-transparent text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]'
-					"
+					:color-class="groupedOptionButtonClass(activeSort === opt.id)"
 					@click="handleSortClick(opt.id)"
 				>
 					<span class="flex-1 text-left">{{ opt.label }}</span>
@@ -648,52 +666,29 @@
 		</div>
 
 		<!-- Selector de modo para DJ Bara -->
-		<div
-			v-show="djBaraEnabled"
-			class="mx-auto mb-6 max-w-lg rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--bg-grouped)] p-4"
-		>
-			<div
-				class="mb-3 flex items-center justify-center gap-1.5 text-[12px] font-semibold tracking-[0.06em] text-[var(--text-secondary)] uppercase"
-			>
-				<i class="material-icons !text-[16px] text-[var(--accent-primary)]" aria-hidden="true">auto_fix_high</i>
-				<span>Modo del DJ Bara</span>
+		<div v-show="djBaraEnabled" class="mx-auto mb-6 max-w-lg">
+			<div class="mb-2 px-1">
+				<div
+					class="flex items-center gap-1.5 text-[12px] font-semibold tracking-[0.06em] text-[var(--text-secondary)] uppercase"
+				>
+					<i class="material-icons !text-[16px] text-[var(--accent-primary)]" aria-hidden="true">
+						auto_fix_high
+					</i>
+					<span>Modo del DJ Bara</span>
+				</div>
 			</div>
-			<div class="flex flex-wrap justify-center gap-2">
+			<div
+				class="flex flex-col gap-1 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--bg-grouped)] p-1.5"
+			>
 				<PillButton
-					icon="shuffle"
-					:color-class="
-						djMode === 'shuffle'
-							? 'border-transparent bg-[var(--accent-primary)] text-[#120e0b] font-bold'
-							: 'border border-[var(--hairline)] bg-[var(--bg-input)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]'
-					"
-					title="Elige temas al azar de la biblioteca"
-					@click="handleSetDjMode('shuffle')"
+					v-for="opt in djModeOptions"
+					:key="opt.id"
+					:icon="opt.icon"
+					:color-class="groupedOptionButtonClass(djMode === opt.id)"
+					:title="opt.title"
+					@click="handleSetDjMode(opt.id)"
 				>
-					Aleatorio
-				</PillButton>
-				<PillButton
-					icon="favorite"
-					:color-class="
-						djMode === 'favorites'
-							? 'border-transparent bg-[var(--accent-primary)] text-[#120e0b] font-bold'
-							: 'border border-[var(--hairline)] bg-[var(--bg-input)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]'
-					"
-					title="Elige temas al azar priorizando tus favoritos"
-					@click="handleSetDjMode('favorites')"
-				>
-					Favoritos
-				</PillButton>
-				<PillButton
-					icon="format_list_bulleted"
-					:color-class="
-						djMode === 'library'
-							? 'border-transparent bg-[var(--accent-primary)] text-[#120e0b] font-bold'
-							: 'border border-[var(--hairline)] bg-[var(--bg-input)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]'
-					"
-					title="Reproduce el siguiente tema respetando el orden y filtro de la biblioteca"
-					@click="handleSetDjMode('library')"
-				>
-					Lista de librería
+					<span class="flex-1 text-left">{{ opt.label }}</span>
 				</PillButton>
 			</div>
 		</div>
