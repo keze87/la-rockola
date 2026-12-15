@@ -1,7 +1,7 @@
 // Composable de enrutamiento liviano para sincronizar pestañas, Modo Fogón y vibra con la URL del navegador.
 
 import { ref } from 'vue';
-import { urlParams } from '../stores/useLibraryStore';
+import { activeSort, hasUserSelectedSort, urlParams } from '../stores/useLibraryStore';
 import { activeTab, isFogonMode, isLyricsEditorOpen } from '../stores/useUiStore';
 import { getBasePath } from './useApi';
 
@@ -75,6 +75,8 @@ export function useAppRouter() {
 			}
 
 			urlParams.vibra = seed.toString();
+			activeSort.value = 'shuffle';
+			hasUserSelectedSort.value = true;
 
 			if (triggerSort && typeof window !== 'undefined') {
 				// Despachamos un evento de ventana para que useLibrary pueda escuchar y re-mezclar si ya está cargada

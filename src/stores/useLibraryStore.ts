@@ -22,6 +22,23 @@ export const originalTracks = ref<Track[]>([]);
 export const trackMap = ref<Record<string, Track>>({});
 export const urlMetadata = ref<Record<string, Track>>({});
 export const urlParams = useUrlSearchParams<{ vibra?: string }>('history');
+
+/** Lee una semilla numérica válida de `vibra` priorizando la URL activa sobre el store reactivo. */
+export function readUrlVibraSeed(): string | undefined {
+	if (typeof window !== 'undefined' && window.location.search) {
+		try {
+			const params = new URLSearchParams(window.location.search);
+			if (params.has('vibra')) {
+				const raw = params.get('vibra')?.trim() || '';
+				return /^\d+$/.test(raw) ? raw : undefined;
+			}
+		} catch {
+			// Ignorar query strings malformados
+		}
+	}
+	const fromStore = typeof urlParams.vibra === 'string' ? urlParams.vibra.trim() : '';
+	return /^\d+$/.test(fromStore) ? fromStore : undefined;
+}
 export const activeSort = ref<'time' | 'artist' | 'mood' | 'shuffle'>('time');
 export const defaultSort = ref<'time' | 'artist' | 'mood' | 'shuffle'>('time');
 export const hasUserSelectedSort = ref<boolean>(false);

@@ -38,6 +38,7 @@ export {
 	isScanning,
 	librarySearchQuery,
 	originalTracks,
+	readUrlVibraSeed,
 	scanStatus,
 	showFavoritesOnly,
 	trackMap,

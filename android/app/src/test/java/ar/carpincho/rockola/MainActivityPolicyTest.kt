@@ -98,4 +98,20 @@ class MainActivityPolicyTest {
         // Vuelta a 0f (cancelación / fin) siempre emite aunque sea inmediato
         assertTrue(throttler.shouldEmit(0f, nowMs = 123L))
     }
+
+    @Test
+    fun `politica de recuperacion WebView recrea inmediato si visible y difiere a resume en segundo plano`() {
+        org.junit.Assert.assertEquals(
+            WebViewRecoveryAction.RECREATE_NOW,
+            WebViewRecoveryPolicy.onRenderProcessGone(isActivityResumed = true),
+        )
+        org.junit.Assert.assertEquals(
+            WebViewRecoveryAction.DEFER_UNTIL_RESUME,
+            WebViewRecoveryPolicy.onRenderProcessGone(isActivityResumed = false),
+        )
+        assertTrue(WebViewRecoveryPolicy.shouldReloadBlankUrl(null))
+        assertTrue(WebViewRecoveryPolicy.shouldReloadBlankUrl(""))
+        assertTrue(WebViewRecoveryPolicy.shouldReloadBlankUrl("about:blank"))
+        assertFalse(WebViewRecoveryPolicy.shouldReloadBlankUrl("http://localhost/"))
+    }
 }

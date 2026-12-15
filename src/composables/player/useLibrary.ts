@@ -13,6 +13,7 @@ import {
 	isScanning,
 	originalTracks,
 	queueState,
+	readUrlVibraSeed,
 	trackMap,
 	urlMetadata,
 	urlParams,
@@ -21,21 +22,36 @@ import type { Track } from '../../types';
 
 export type SortType = 'time' | 'artist' | 'mood' | 'shuffle';
 
+function clearVibraFromUrl(): void {
+	delete urlParams.vibra;
+	if (typeof window === 'undefined' || !window.location.search) return;
+	try {
+		const params = new URLSearchParams(window.location.search);
+		if (!params.has('vibra')) return;
+		params.delete('vibra');
+		const qs = params.toString();
+		const nextUrl = `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash || ''}`;
+		window.history.replaceState(window.history.state, '', nextUrl);
+	} catch {
+		// Ignorar en entornos sin history completo
+	}
+}
+
 export function applyLibrarySort(type: SortType, keepSeed: boolean = false): void {
 	activeSort.value = type;
 	const source = originalTracks.value.length > 0 ? originalTracks.value : currentTracks.value;
 
 	if (type === 'time') {
-		delete urlParams.vibra;
+		clearVibraFromUrl();
 		currentTracks.value = [...source];
 	} else if (type === 'artist') {
-		delete urlParams.vibra;
+		clearVibraFromUrl();
 		currentTracks.value = [...source].sort((a, b) => {
 			const cmp = (a.artist || '').localeCompare(b.artist || '');
 			return cmp === 0 ? (a.title || '').localeCompare(b.title || '') : cmp;
 		});
 	} else if (type === 'mood') {
-		delete urlParams.vibra;
+		clearVibraFromUrl();
 		currentTracks.value = [...source].sort((a, b) => {
 			const scoreB = b.mood_score !== undefined ? b.mood_score : (b.bpm ?? 0);
 			const scoreA = a.mood_score !== undefined ? a.mood_score : (a.bpm ?? 0);
@@ -43,10 +59,10 @@ export function applyLibrarySort(type: SortType, keepSeed: boolean = false): voi
 		});
 	} else if (type === 'shuffle') {
 		let seed: number;
-		const seedParam = urlParams.vibra;
+		const seedParam = readUrlVibraSeed();
 
-		if (keepSeed && seedParam !== undefined && !isNaN(parseInt(seedParam))) {
-			seed = parseInt(seedParam);
+		if (keepSeed && seedParam !== undefined) {
+			seed = Number.parseInt(seedParam, 10);
 		} else {
 			seed = Math.floor(Math.random() * 1000000);
 			urlParams.vibra = seed.toString();
@@ -87,6 +103,16 @@ function syncLibraryWithDj() {
 watch([filteredTracks, djMode], () => {
 	syncLibraryWithDj();
 });
+
+let vibraListenerRegistered = false;
+function ensureVibraListener(): void {
+	if (vibraListenerRegistered || typeof window === 'undefined') return;
+	vibraListenerRegistered = true;
+	window.addEventListener('rockola:vibra', () => {
+		hasUserSelectedSort.value = true;
+		applyLibrarySort('shuffle', true);
+	});
+}
 
 export function useLibrary() {
 	const api = useApi();
@@ -146,7 +172,7 @@ export function useLibrary() {
 					defaultSort.value = data.default_sort as SortType;
 				}
 
-				if (urlParams.vibra !== undefined) {
+				if (readUrlVibraSeed() !== undefined) {
 					applyLibrarySort('shuffle', true);
 				} else if (hasUserSelectedSort.value) {
 					applyLibrarySort(activeSort.value, true);
@@ -175,11 +201,7 @@ export function useLibrary() {
 		applyLibrarySort(type, keepSeed);
 	}
 
-	if (typeof window !== 'undefined') {
-		window.addEventListener('rockola:vibra', () => {
-			sortLibrary('shuffle', true);
-		});
-	}
+	ensureVibraListener();
 
 	return {
 		applyLibrarySort,

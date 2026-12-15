@@ -74,6 +74,8 @@ class RockolaApplication : Application() {
         Thread(
             {
                 try {
+                    // Cede unos milisegundos iniciales para no competir con WebView y MainActivity en el arranque en frío
+                    Thread.sleep(350L)
                     ensurePythonStarted(this)
                 } catch (t: Throwable) {
                     Log.w("RockolaApp", "Precalentamiento Python diferido al servicio: ${t.message}")

@@ -155,4 +155,21 @@ describe('useLibrary', () => {
 			'11 y 6',
 		]);
 	});
+
+	it('synchronously strips ?vibra= from window.location.search when switching away from shuffle and rejects non-numeric vibra seeds', () => {
+		window.history.replaceState({}, '', '/controls?vibra=424242');
+		urlParams.vibra = '424242';
+
+		const { sortLibrary } = useLibrary();
+		sortLibrary('time');
+
+		expect(urlParams.vibra).toBeUndefined();
+		expect(window.location.search).toBe('');
+
+		// Semilla malformada no debe reutilizarse con parseInt parcial ("123abc" -> 123)
+		urlParams.vibra = '123abc';
+		sortLibrary('shuffle', true);
+		expect(urlParams.vibra).toMatch(/^\d+$/);
+		expect(urlParams.vibra).not.toBe('123');
+	});
 });

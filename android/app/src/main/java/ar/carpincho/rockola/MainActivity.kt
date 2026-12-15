@@ -22,6 +22,7 @@ import android.os.SystemClock
 import android.util.Rational
 import android.view.View
 import android.view.animation.DecelerateInterpolator
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebView
 import androidx.activity.BackEventCompat
 import androidx.activity.OnBackPressedCallback
@@ -37,6 +38,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.webkit.WebViewCompat
 import com.getcapacitor.BridgeActivity
 import com.getcapacitor.JSObject
+import com.getcapacitor.WebViewListener
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -114,6 +116,29 @@ internal object MainActivityPolicy {
 
     fun shouldHandleShortcutOnCreate(hasSavedInstanceState: Boolean, action: String?): Boolean {
         return !hasSavedInstanceState && isSupportedShortcutAction(action)
+    }
+}
+
+internal enum class WebViewRecoveryAction {
+    RECREATE_NOW,
+    DEFER_UNTIL_RESUME,
+}
+
+/**
+ * Reglas puras para recuperar el WebView si Android mata el proceso de renderizado en segundo plano.
+ */
+internal object WebViewRecoveryPolicy {
+    fun onRenderProcessGone(isActivityResumed: Boolean): WebViewRecoveryAction {
+        return if (isActivityResumed) {
+            WebViewRecoveryAction.RECREATE_NOW
+        } else {
+            WebViewRecoveryAction.DEFER_UNTIL_RESUME
+        }
+    }
+
+    fun shouldReloadBlankUrl(url: String?): Boolean {
+        val cleaned = url?.trim().orEmpty()
+        return cleaned.isEmpty() || cleaned == "about:blank"
     }
 }
 
@@ -283,6 +308,12 @@ class MainActivity : BridgeActivity() {
     private val backProgressThrottler = BackProgressThrottler()
     private var lastImeBottomCssPx: Int = -1
 
+    @Volatile
+    private var isActivityResumed: Boolean = false
+
+    @Volatile
+    private var pendingWebViewRecreate: Boolean = false
+
     fun markUiReady(jsNowMs: Double? = null) {
         if (uiReady.compareAndSet(false, true)) {
             val activityElapsed = (SystemClock.elapsedRealtime() - splashStartedAtMs).coerceAtLeast(0L)
@@ -366,6 +397,7 @@ class MainActivity : BridgeActivity() {
                     }
                 })
             }
+            splashScreenView.view.postDelayed({ runCatching { splashScreenView.remove() } }, 280L)
             exitAnimator.start()
         }
         registerPlugin(RockolaServerPlugin::class.java)
@@ -413,6 +445,31 @@ class MainActivity : BridgeActivity() {
                 textZoom = WebViewDisplayPolicy.computeTextZoom(resources.configuration.fontScale)
             }
         }
+        bridge?.addWebViewListener(
+            object : WebViewListener() {
+                override fun onRenderProcessGone(webView: WebView, detail: RenderProcessGoneDetail): Boolean {
+                    val didCrash = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) detail.didCrash() else false
+                    android.util.Log.w(
+                        "RockolaStartup",
+                        "stage=webview_render_gone didCrash=$didCrash resumed=$isActivityResumed",
+                    )
+                    when (WebViewRecoveryPolicy.onRenderProcessGone(isActivityResumed)) {
+                        WebViewRecoveryAction.RECREATE_NOW -> {
+                            pendingWebViewRecreate = false
+                            runOnUiThread {
+                                if (!isFinishing && !isDestroyed) {
+                                    recreate()
+                                }
+                            }
+                        }
+                        WebViewRecoveryAction.DEFER_UNTIL_RESUME -> {
+                            pendingWebViewRecreate = true
+                        }
+                    }
+                    return true
+                }
+            },
+        )
         if (MainActivityPolicy.shouldHandleShortcutOnCreate(savedInstanceState != null, intent?.action)) {
             pendingShortcutAction = intent?.action
         }
@@ -472,12 +529,28 @@ class MainActivity : BridgeActivity() {
 
     override fun onResume() {
         super.onResume()
-        bridge?.webView?.settings?.mediaPlaybackRequiresUserGesture = false
+        isActivityResumed = true
+        if (pendingWebViewRecreate) {
+            pendingWebViewRecreate = false
+            if (!isFinishing && !isDestroyed) {
+                recreate()
+                return
+            }
+        }
+        val webView = bridge?.webView
+        if (webView != null && WebViewRecoveryPolicy.shouldReloadBlankUrl(webView.url)) {
+            bridge?.appUrl?.takeIf { it.isNotBlank() }?.let { appUrl ->
+                android.util.Log.i("RockolaStartup", "stage=webview_reload_blank url=$appUrl")
+                webView.loadUrl(appUrl)
+            }
+        }
+        webView?.settings?.mediaPlaybackRequiresUserGesture = false
         val inPip = Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode
         RockolaServerPlugin.emitNativeEvent("pipModeChanged", JSObject().put("active", inPip))
     }
 
     override fun onPause() {
+        isActivityResumed = false
         super.onPause()
         val inPip = Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode
         if (RockolaForegroundService.isMediaPlaying || inPip) {

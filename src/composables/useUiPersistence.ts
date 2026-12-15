@@ -6,6 +6,7 @@ import {
 	activeSort,
 	hasUserSelectedSort,
 	librarySearchQuery,
+	readUrlVibraSeed,
 	showFavoritesOnly,
 	urlParams,
 } from '../stores/useLibraryStore';
@@ -69,7 +70,7 @@ function writeStorage(key: string, value: string): void {
 }
 
 export function saveUiState(): void {
-	const vibraVal = typeof urlParams.vibra === 'string' && urlParams.vibra.trim() !== '' ? urlParams.vibra : null;
+	const vibraVal = readUrlVibraSeed() ?? null;
 	const payload: PersistedUiState = {
 		activeTab: activeTab.value,
 		searchQuery: librarySearchQuery.value,
@@ -123,20 +124,26 @@ export function restoreUiState(options?: { restoreTab?: boolean }): boolean {
 		if (typeof parsed.showFavoritesOnly === 'boolean') {
 			showFavoritesOnly.value = parsed.showFavoritesOnly;
 		}
-		if (typeof parsed.activeSort === 'string' && VALID_SORTS.has(parsed.activeSort)) {
-			activeSort.value = parsed.activeSort as SortValue;
-		}
-		if (typeof parsed.hasUserSelectedSort === 'boolean') {
-			hasUserSelectedSort.value = parsed.hasUserSelectedSort;
-		}
 		const isExpired = typeof parsed.savedAt === 'number' && Date.now() - parsed.savedAt > UI_STATE_TTL_MS;
-		if (
-			!isExpired &&
-			urlParams.vibra === undefined &&
-			typeof parsed.vibra === 'string' &&
-			parsed.vibra.trim() !== ''
-		) {
-			urlParams.vibra = parsed.vibra;
+		const explicitUrlVibra = readUrlVibraSeed();
+		if (explicitUrlVibra !== undefined) {
+			urlParams.vibra = explicitUrlVibra;
+			activeSort.value = 'shuffle';
+			hasUserSelectedSort.value = true;
+		} else if (!isExpired) {
+			if (typeof parsed.activeSort === 'string' && VALID_SORTS.has(parsed.activeSort)) {
+				activeSort.value = parsed.activeSort as SortValue;
+			}
+			if (typeof parsed.hasUserSelectedSort === 'boolean') {
+				hasUserSelectedSort.value = parsed.hasUserSelectedSort;
+			}
+			if (
+				activeSort.value === 'shuffle' &&
+				typeof parsed.vibra === 'string' &&
+				/^\d+$/.test(parsed.vibra.trim())
+			) {
+				urlParams.vibra = parsed.vibra.trim();
+			}
 		}
 		return true;
 	} catch {

@@ -152,4 +152,62 @@ describe('useUiPersistence', () => {
 		expect(syncBackendBootId('boot-2')).toBe(true);
 		expect(syncBackendBootId('boot-2')).toBe(false);
 	});
+
+	it('descarta activeSort vencido tras TTL y no restaura vibra huerfana si activeSort no es shuffle', () => {
+		const expiredShuffle = {
+			activeTab: 'library',
+			searchQuery: '',
+			showFavoritesOnly: false,
+			isFogonMode: false,
+			activeSort: 'shuffle',
+			hasUserSelectedSort: true,
+			vibra: '777777',
+			savedAt: Date.now() - UI_STATE_TTL_MS - 1000,
+		};
+		localStorage.setItem(UI_PERSISTENCE_KEY, JSON.stringify(expiredShuffle));
+		sessionStorage.setItem(UI_PERSISTENCE_KEY, JSON.stringify(expiredShuffle));
+
+		restoreUiState();
+		expect(activeSort.value).toBe('time');
+		expect(hasUserSelectedSort.value).toBe(false);
+		expect(urlParams.vibra).toBeUndefined();
+
+		const inconsistentArtist = {
+			activeTab: 'library',
+			searchQuery: '',
+			showFavoritesOnly: false,
+			isFogonMode: false,
+			activeSort: 'artist',
+			hasUserSelectedSort: true,
+			vibra: '999999',
+			savedAt: Date.now(),
+		};
+		localStorage.setItem(UI_PERSISTENCE_KEY, JSON.stringify(inconsistentArtist));
+		sessionStorage.setItem(UI_PERSISTENCE_KEY, JSON.stringify(inconsistentArtist));
+
+		restoreUiState();
+		expect(activeSort.value).toBe('artist');
+		expect(urlParams.vibra).toBeUndefined();
+	});
+
+	it('si ya hay ?vibra= explicita en URL, sincroniza activeSort a shuffle aunque storage guardara otro orden', () => {
+		const savedArtist = {
+			activeTab: 'library',
+			searchQuery: '',
+			showFavoritesOnly: false,
+			isFogonMode: false,
+			activeSort: 'artist',
+			hasUserSelectedSort: true,
+			vibra: null,
+			savedAt: Date.now(),
+		};
+		localStorage.setItem(UI_PERSISTENCE_KEY, JSON.stringify(savedArtist));
+		sessionStorage.setItem(UI_PERSISTENCE_KEY, JSON.stringify(savedArtist));
+		urlParams.vibra = '839201';
+
+		restoreUiState();
+		expect(activeSort.value).toBe('shuffle');
+		expect(hasUserSelectedSort.value).toBe(true);
+		expect(urlParams.vibra).toBe('839201');
+	});
 });
