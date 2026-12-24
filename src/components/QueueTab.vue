@@ -208,7 +208,7 @@
 	<div class="relative h-full w-full overflow-hidden">
 		<!-- Agregador de URLs fijo debajo del head bar con efecto glass -->
 		<div
-			class="queue-url-bar absolute top-[var(--headbar-h)] right-0 left-0 z-30 border-b-[0.5px] border-[var(--glass-border)] bg-[var(--glass-bg-strong)] px-3 py-2.5 [backdrop-filter:var(--glass-blur)] transition-all duration-200 ease-out [-webkit-backdrop-filter:var(--glass-blur)]"
+			class="queue-url-bar absolute top-[var(--content-top)] right-0 left-0 z-30 border-b-[0.5px] border-[var(--glass-border)] bg-[var(--glass-bg-strong)] px-3 py-2.5 [backdrop-filter:var(--glass-blur)] transition-all duration-200 ease-out [-webkit-backdrop-filter:var(--glass-blur)]"
 			:class="isUrlBarHidden ? 'pointer-events-none -translate-y-full opacity-0' : 'translate-y-0 opacity-100'"
 		>
 			<div
@@ -251,7 +251,7 @@
 		<section
 			v-bind="{ ...containerProps, 'data-tab-panel': 'queue' }"
 			class="tab-content @container h-full overflow-y-auto bg-[var(--bg-canvas)]"
-			:class="isFullRockola ? '!pt-[var(--headbar-h)]' : '!pt-[calc(var(--headbar-h)+63px)]'"
+			:class="isFullRockola ? '!pt-[var(--content-top)]' : '!pt-[calc(var(--content-top)+63px)]'"
 			@scroll.passive="onTabScroll"
 		>
 			<!-- Restauración de ronda vencida (cuando expiró el TTL) -->

@@ -146,7 +146,7 @@
 	<div class="relative h-full w-full overflow-hidden">
 		<!-- Barra de búsqueda fija pegada debajo del head bar con efecto glass -->
 		<div
-			class="library-search-bar absolute top-[var(--headbar-h)] right-0 left-0 z-30 flex items-center gap-2 border-b-[0.5px] border-[var(--glass-border)] bg-[var(--glass-bg-strong)] px-3 py-2.5 [backdrop-filter:var(--glass-blur)] transition-all duration-200 ease-out [-webkit-backdrop-filter:var(--glass-blur)]"
+			class="library-search-bar absolute top-[var(--content-top)] right-0 left-0 z-30 flex items-center gap-2 border-b-[0.5px] border-[var(--glass-border)] bg-[var(--glass-bg-strong)] px-3 py-2.5 [backdrop-filter:var(--glass-blur)] transition-all duration-200 ease-out [-webkit-backdrop-filter:var(--glass-blur)]"
 			:class="isFilterBarHidden ? 'pointer-events-none -translate-y-full opacity-0' : 'translate-y-0 opacity-100'"
 		>
 			<button
@@ -225,7 +225,7 @@
 		<section
 			v-bind="{ ...containerProps, 'data-tab-panel': 'library' }"
 			class="tab-content relative h-full overflow-y-auto bg-[var(--bg-canvas)]"
-			:class="isFullRockola ? '!pt-[var(--headbar-h)]' : '!pt-[calc(var(--headbar-h)+63px)]'"
+			:class="isFullRockola ? '!pt-[var(--content-top)]' : '!pt-[calc(var(--content-top)+63px)]'"
 			@scroll.passive="onTabScroll"
 			@touchstart.passive="onPullTouchStart"
 			@touchmove.passive="onPullTouchMove"

@@ -845,7 +845,7 @@ describe('QueueTab.vue', () => {
 		const urlBar = wrapper.find('.queue-url-bar');
 		expect(urlBar.exists()).toBe(true);
 		expect(urlBar.classes()).toContain('absolute');
-		expect(urlBar.classes()).toContain('top-[var(--headbar-h)]');
+		expect(urlBar.classes()).toContain('top-[var(--content-top)]');
 		expect(urlBar.classes()).toContain('z-30');
 		const section = wrapper.find('section[data-tab-panel="queue"]');
 		expect(section.find('.queue-url-bar').exists()).toBe(false);
@@ -886,7 +886,7 @@ describe('QueueTab.vue', () => {
 			expect(urlBar.classes()).toContain('-translate-y-full');
 			expect(urlBar.classes()).toContain('opacity-0');
 			const section = wrapper.find('section[data-tab-panel="queue"]');
-			expect(section.classes()).toContain('!pt-[var(--headbar-h)]');
+			expect(section.classes()).toContain('!pt-[var(--content-top)]');
 		} finally {
 			isShortScreen.value = prevShort;
 			isTabsBarHidden.value = prevHidden;

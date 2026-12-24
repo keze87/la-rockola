@@ -82,6 +82,8 @@
 	--rail-w: 96px;
 	--safe-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
 	--headbar-h: calc(58px + var(--safe-top));
+	--headbar-banners-h: 0px;
+	--content-top: calc(var(--headbar-h) + var(--headbar-banners-h));
 	--safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
 	--rockola-safe-top: var(--safe-top);
 	--rockola-safe-bottom: var(--safe-bottom);
@@ -166,8 +168,8 @@ dialog::backdrop {
 	min-height: 0;
 	overflow-y: auto;
 	overscroll-behavior-y: contain;
-	padding-top: var(--headbar-h) !important;
-	scroll-padding-top: calc(var(--headbar-h) + 8px);
+	padding-top: var(--content-top) !important;
+	scroll-padding-top: calc(var(--content-top) + 8px);
 	padding-bottom: calc(var(--floating-player-h) + var(--safe-bottom) + 28px + var(--rockola-ime-height)) !important;
 	scroll-padding-bottom: calc(var(--floating-player-h) + var(--safe-bottom) + 36px + var(--rockola-ime-height));
 	--scrollbar-thumb: rgba(255, 235, 208, 0.3);

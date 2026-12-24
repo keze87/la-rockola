@@ -488,6 +488,59 @@ describe('ControlsTab.vue', () => {
 		expect(activeTab.value).toBe('library');
 	});
 
+	it('clicking active Mezcladito button again generates a new vibra seed and reshuffles', async () => {
+		const { originalTracks, urlParams } = await import('@/composables/player/state');
+		activeSort.value = 'shuffle';
+		defaultSort.value = 'time';
+		urlParams.vibra = '111111';
+		originalTracks.value = [
+			{ path: '/music/a.mp3', title: 'A', artist: 'Art' } as any,
+			{ path: '/music/b.mp3', title: 'B', artist: 'Art' } as any,
+		];
+		const wrapper = mount(ControlsTab);
+
+		const shuffleBtn = wrapper
+			.findAllComponents({ name: 'PillButton' })
+			.find((b) => b.text().includes('Mezcladito'));
+		expect(shuffleBtn).toBeDefined();
+
+		await shuffleBtn!.trigger('click');
+		await flushPromises();
+
+		expect(urlParams.vibra).toMatch(/^\d+$/);
+		expect(urlParams.vibra).not.toBe('111111');
+		expect(defaultSort.value).toBe('time');
+		expect(activeTab.value).toBe('library');
+	});
+
+	it('allows pinning Mezcladito as defaultSort via its pin button without changing vibra', async () => {
+		const { urlParams } = await import('@/composables/player/state');
+		activeSort.value = 'shuffle';
+		defaultSort.value = 'time';
+		urlParams.vibra = '222222';
+		const wrapper = mount(ControlsTab);
+
+		const shuffleBtn = wrapper
+			.findAllComponents({ name: 'PillButton' })
+			.find((b) => b.text().includes('Mezcladito'));
+		expect(shuffleBtn).toBeDefined();
+
+		const pinTrigger = shuffleBtn!.find('[aria-label="Fijar como orden por defecto"]');
+		expect(pinTrigger.exists()).toBe(true);
+		await pinTrigger.trigger('click');
+		await flushPromises();
+
+		expect(fetchMock).toHaveBeenCalledWith(
+			'/command',
+			expect.objectContaining({
+				method: 'POST',
+				body: JSON.stringify({ cmd: 'set_default_sort', sort: 'shuffle' }),
+			})
+		);
+		expect(defaultSort.value).toBe('shuffle');
+		expect(urlParams.vibra).toBe('222222');
+	});
+
 	it('shows a visible indicator on the saved defaultSort button', () => {
 		activeSort.value = 'time';
 		defaultSort.value = 'shuffle';

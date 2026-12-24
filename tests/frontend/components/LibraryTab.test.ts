@@ -289,7 +289,7 @@ describe('LibraryTab.vue', () => {
 		const searchBar = wrapper.find('.library-search-bar');
 		expect(searchBar.exists()).toBe(true);
 		expect(searchBar.classes()).toContain('absolute');
-		expect(searchBar.classes()).toContain('top-[var(--headbar-h)]');
+		expect(searchBar.classes()).toContain('top-[var(--content-top)]');
 		expect(searchBar.classes()).toContain('z-30');
 
 		const input = wrapper.find('#library-search-input');
@@ -471,7 +471,7 @@ describe('LibraryTab.vue', () => {
 			expect(searchBar.classes()).toContain('pointer-events-none');
 
 			const section = wrapper.find('section[data-tab-panel="library"]');
-			expect(section.classes()).toContain('!pt-[var(--headbar-h)]');
+			expect(section.classes()).toContain('!pt-[var(--content-top)]');
 		} finally {
 			androidHost.isAndroidFullscreen.value = prevFull;
 			isNativeSpy.mockRestore();

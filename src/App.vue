@@ -427,16 +427,21 @@
 	let stopUiPersistence: (() => void) | null = null;
 	let stopAndroidEvents: (() => void) | null = null;
 	const headbarRef = ref<HTMLElement | null>(null);
+	const headbarBannersRef = ref<HTMLElement | null>(null);
 	const { isFullRockola } = useFullRockola();
 	let headbarResizeObserver: ResizeObserver | null = null;
 	const headbarSyncTimers: ReturnType<typeof setTimeout>[] = [];
 
 	function syncHeadbarHeight() {
-		if (typeof document === 'undefined' || !headbarRef.value) return;
-		const h = headbarRef.value.getBoundingClientRect().height;
-		if (h > 0) {
-			document.documentElement.style.setProperty('--headbar-h', `${Math.floor(h)}px`);
+		if (typeof document === 'undefined') return;
+		if (headbarRef.value) {
+			const h = headbarRef.value.getBoundingClientRect().height;
+			if (h > 0) {
+				document.documentElement.style.setProperty('--headbar-h', `${Math.floor(h)}px`);
+			}
 		}
+		const bannerH = headbarBannersRef.value ? headbarBannersRef.value.getBoundingClientRect().height : 0;
+		document.documentElement.style.setProperty('--headbar-banners-h', `${Math.max(0, Math.floor(bannerH))}px`);
 	}
 
 	function scheduleHeadbarSync() {
@@ -450,15 +455,16 @@
 	}
 
 	watch(
-		headbarRef,
-		(el, _prev, onCleanup) => {
+		[headbarRef, headbarBannersRef],
+		([el, bannersEl], _prev, onCleanup) => {
 			headbarResizeObserver?.disconnect();
 			headbarResizeObserver = null;
-			if (!el) return;
+			if (!el && !bannersEl) return;
 			syncHeadbarHeight();
 			if (typeof ResizeObserver !== 'undefined') {
 				headbarResizeObserver = new ResizeObserver(() => syncHeadbarHeight());
-				headbarResizeObserver.observe(el);
+				if (el) headbarResizeObserver.observe(el);
+				if (bannersEl) headbarResizeObserver.observe(bannersEl);
 			}
 			onCleanup(() => {
 				headbarResizeObserver?.disconnect();
@@ -742,7 +748,10 @@
 		</nav>
 
 		<!-- AVISO RÁPIDO ANDROID / HEADLESS -->
-		<div class="headbar-banners fixed top-[var(--headbar-h)] right-0 left-0 z-[38] flex w-full flex-col">
+		<div
+			ref="headbarBannersRef"
+			class="headbar-banners fixed top-[var(--headbar-h)] right-0 left-0 z-[38] flex w-full flex-col"
+		>
 			<div
 				v-if="isNativeAndroidHost() && isHostMode && androidBootStage === 'extracting_assets'"
 				role="status"
@@ -764,9 +773,15 @@
 				v-else-if="isNativeAndroidHost() && isHydratedFromSnapshot && localServerState !== 'ready'"
 				role="status"
 				aria-live="polite"
-				class="bg-carpincho-panel border-carpincho-border text-carpincho-muted flex w-full shrink-0 items-center justify-center gap-2 border-b px-4 py-1 text-xs font-semibold"
+				class="flex w-full shrink-0 items-center justify-center gap-2 border-b-[0.5px] border-[var(--glass-border)] bg-[var(--glass-bg-strong)] px-4 py-1.5 text-xs font-medium text-[var(--text-secondary)] [backdrop-filter:var(--glass-blur)] [-webkit-backdrop-filter:var(--glass-blur)]"
 			>
-				<i class="material-icons text-sm" aria-hidden="true">sync</i>
+				<i
+					class="material-icons animate-spin text-sm text-[var(--accent-primary)]"
+					style="animation-direction: reverse"
+					aria-hidden="true"
+				>
+					sync
+				</i>
 				<span>Actualizando lista...</span>
 			</div>
 			<div

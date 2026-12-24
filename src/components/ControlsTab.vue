@@ -83,15 +83,25 @@
 		volume,
 	} = usePlayer();
 
+	async function handleSetDefaultSort(type: 'time' | 'artist' | 'mood' | 'shuffle') {
+		try {
+			await saveDefaultSort(type);
+			showToast('¡Joyita! Guardado como orden por defecto', 'success');
+			haptic();
+		} catch (err) {
+			console.error(err);
+			showToast('Uy, no se pudo guardar la configuración', 'error');
+		}
+	}
+
 	async function handleSortClick(type: 'time' | 'artist' | 'mood' | 'shuffle') {
 		if (activeSort.value === type) {
-			try {
-				await saveDefaultSort(type);
-				showToast('¡Joyita! Guardado como orden por defecto', 'success');
+			if (type === 'shuffle') {
+				sortLibrary('shuffle', false);
+				showToast('¡Nueva vibra! Mezcladito renovado', 'success');
 				haptic();
-			} catch (err) {
-				console.error(err);
-				showToast('Uy, no se pudo guardar la configuración', 'error');
+			} else {
+				await handleSetDefaultSort(type);
 			}
 		} else {
 			sortLibrary(type);
@@ -582,7 +592,7 @@
 				<span>Acomodando la gilada</span>
 			</div>
 			<p class="mt-0.5 text-[12px] text-[var(--text-tertiary)]">
-				Tocá de nuevo el orden activo para fijarlo por defecto
+				Tocá el pin para fijarlo por defecto · Tocá Mezcladito otra vez para cambiar la vibra
 			</p>
 		</div>
 
@@ -599,15 +609,28 @@
 					@click="handleSortClick(opt.id)"
 				>
 					<span class="flex-1 text-left">{{ opt.label }}</span>
-					<i
-						v-if="defaultSort === opt.id"
-						class="material-icons ml-1 !text-[18px]"
-						:class="activeSort === opt.id ? 'text-[#120e0b]' : 'text-[var(--accent-primary)]'"
-						aria-label="Orden por defecto"
-						title="Guardado como orden por defecto"
+					<span
+						role="button"
+						tabindex="0"
+						class="material-icons ml-1 inline-flex h-7 w-7 items-center justify-center rounded-md !text-[18px] transition-opacity"
+						:class="[
+							defaultSort === opt.id ? 'opacity-100' : 'opacity-40 hover:opacity-100',
+							activeSort === opt.id
+								? 'text-[#120e0b]'
+								: defaultSort === opt.id
+									? 'text-[var(--accent-primary)]'
+									: 'text-[var(--text-secondary)]',
+						]"
+						:aria-label="defaultSort === opt.id ? 'Orden por defecto' : 'Fijar como orden por defecto'"
+						:title="
+							defaultSort === opt.id ? 'Guardado como orden por defecto' : 'Fijar como orden por defecto'
+						"
+						@click.stop="handleSetDefaultSort(opt.id)"
+						@keydown.enter.stop="handleSetDefaultSort(opt.id)"
+						@keydown.space.prevent.stop="handleSetDefaultSort(opt.id)"
 					>
 						push_pin
-					</i>
+					</span>
 				</PillButton>
 			</template>
 		</div>

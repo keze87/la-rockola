@@ -849,4 +849,35 @@ Dialogue: 0,0:00:20.00,0:00:24.00,Default,,0,0,0,,{\\kf100}Verso {\\kf100}tres
 			wrapper.unmount();
 		}
 	});
+
+	it('syncs --headbar-banners-h CSS variable from rendered headbar-banners so content shifts below banners', async () => {
+		const rectSpy = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+			this: HTMLElement
+		) {
+			const isBanner = this.classList?.contains('headbar-banners');
+			const height = isBanner ? 32 : 58;
+			return {
+				width: 400,
+				height,
+				top: 0,
+				left: 0,
+				bottom: height,
+				right: 400,
+				x: 0,
+				y: 0,
+				toJSON: () => ({}),
+			} as DOMRect;
+		});
+
+		const wrapper = mount(App);
+		try {
+			await wrapper.vm.$nextTick();
+			expect(document.documentElement.style.getPropertyValue('--headbar-banners-h')).toBe('32px');
+		} finally {
+			rectSpy.mockRestore();
+			document.documentElement.style.removeProperty('--headbar-h');
+			document.documentElement.style.removeProperty('--headbar-banners-h');
+			wrapper.unmount();
+		}
+	});
 });
