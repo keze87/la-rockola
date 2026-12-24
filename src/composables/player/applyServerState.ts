@@ -1,7 +1,7 @@
 import { isNativeAndroidHost } from '../useAndroidHost';
 import { syncBackendBootId } from '../useUiPersistence';
 import { applyLibrarySort } from './useLibrary';
-import { clearSnapshotHydrationFlag, saveBootSnapshot } from './useLocalSnapshot';
+import { clearSnapshotHydrationFlag, isHydratedFromSnapshot, saveBootSnapshot } from './useLocalSnapshot';
 import {
 	activeSort,
 	currentTrackPath,
@@ -34,6 +34,7 @@ import {
 	pendingSeekTime,
 	queueState,
 	radioModeEnabled,
+	readUrlVibraSeed,
 	scanStatus,
 	serverMuted,
 	serverUrl,
@@ -41,7 +42,6 @@ import {
 	topPlayedState,
 	trackMap,
 	urlMetadata,
-	urlParams,
 	volume,
 	weatherLocation,
 } from './state';
@@ -130,8 +130,9 @@ export function applyServerState(state: PlayerState): void {
 	if (state.default_sort !== undefined) {
 		defaultSort.value = state.default_sort;
 		if (
+			!isHydratedFromSnapshot.value &&
 			!hasUserSelectedSort.value &&
-			urlParams.vibra === undefined &&
+			readUrlVibraSeed() === undefined &&
 			activeSort.value !== state.default_sort &&
 			!state.library
 		) {
@@ -161,7 +162,7 @@ export function applyServerState(state: PlayerState): void {
 		const map: Record<string, Track> = {};
 		state.library.forEach((t) => (map[t.path] = t));
 		trackMap.value = map;
-		if (urlParams.vibra !== undefined) {
+		if (readUrlVibraSeed() !== undefined) {
 			applyLibrarySort('shuffle', true);
 		} else {
 			const targetSort = hasUserSelectedSort.value ? activeSort.value : defaultSort.value || 'time';

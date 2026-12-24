@@ -4,6 +4,7 @@
 	import { weatherLocation } from '../composables/player/state';
 	import { usePlaybackControls } from '../composables/usePlaybackControls';
 	import { useToasts } from '../composables/player/useToasts';
+	import { getNativeAndroidLocation, isNativeAndroidHost } from '../composables/useAndroidHost';
 	import { apiUrl } from '../composables/useApi';
 	import { registerOpenModal, unregisterOpenModal } from '../stores/useUiStore';
 	import PillButton from './ui/PillButton.vue';
@@ -128,7 +129,26 @@
 		updateMarkerPosition();
 	}
 
-	function detectLocation() {
+	async function detectLocation() {
+		if (isNativeAndroidHost()) {
+			isLocating.value = true;
+			try {
+				const coords = await getNativeAndroidLocation();
+				lat.value = parseFloat(coords.latitude.toFixed(4));
+				lng.value = parseFloat(coords.longitude.toFixed(4));
+				updateMarkerPosition();
+			} catch (err) {
+				console.error(err);
+				const msg =
+					err instanceof Error && err.message
+						? err.message
+						: 'No pudimos acceder a tu ubicación, revisá los permisos y el GPS.';
+				showToast(msg, 'error');
+			} finally {
+				isLocating.value = false;
+			}
+			return;
+		}
 		if (!navigator.geolocation) {
 			showToast('Tu navegador no soporta geolocalización, fiera.', 'error');
 			return;

@@ -8,23 +8,30 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.database.ContentObserver
+import android.location.Location
+import android.location.LocationManager
 import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
+import android.os.CancellationSignal
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.provider.Settings
 import android.view.WindowManager
 import androidx.activity.result.ActivityResult
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.core.location.LocationManagerCompat
 import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.ActivityCallback
 import com.getcapacitor.annotation.CapacitorPlugin
+import com.getcapacitor.annotation.Permission
+import com.getcapacitor.annotation.PermissionCallback
 import org.json.JSONObject
 import java.io.File
 import java.lang.ref.WeakReference
@@ -117,11 +124,43 @@ internal object ServerStartPolicy {
     fun canFallbackToForegroundStart(isUiVisible: Boolean): Boolean = isUiVisible
 }
 
+internal data class LocationSample(
+    val latitude: Double,
+    val longitude: Double,
+    val elapsedRealtimeMs: Long,
+    val accuracyMeters: Float,
+)
+
+internal object LocationResolutionPolicy {
+    const val MAX_CACHED_AGE_MS = 2 * 60_000L
+
+    fun selectFreshLocation(
+        samples: List<LocationSample>,
+        nowElapsedMs: Long,
+        maxAgeMs: Long = MAX_CACHED_AGE_MS,
+    ): LocationSample? {
+        return samples
+            .filter { nowElapsedMs - it.elapsedRealtimeMs in 0L..maxAgeMs }
+            .maxByOrNull { it.elapsedRealtimeMs }
+    }
+}
+
 /**
  * Plugin nativo de Capacitor para controlar el servidor embebido, enrutar eventos
  * multimedia hacia host/remoto y gestionar permisos y ventana PiP.
  */
-@CapacitorPlugin(name = "RockolaServer")
+@CapacitorPlugin(
+    name = "RockolaServer",
+    permissions = [
+        Permission(
+            strings = [
+                Manifest.permission.ACCESS_COARSE_LOCATION,
+                Manifest.permission.ACCESS_FINE_LOCATION,
+            ],
+            alias = "location",
+        ),
+    ],
+)
 class RockolaServerPlugin : Plugin() {
 
     companion object {
@@ -547,6 +586,146 @@ class RockolaServerPlugin : Plugin() {
                 call.resolve(JSObject().apply { put("opened", true) })
             } catch (_: Exception) {
                 call.resolve(JSObject().apply { put("opened", false) })
+            }
+        }
+    }
+
+    @PluginMethod
+    fun getCurrentLocation(call: PluginCall) {
+        if (!hasLocationPermission()) {
+            requestPermissionForAlias("location", call, "locationPermissionCallback")
+            return
+        }
+        resolveCurrentLocation(call)
+    }
+
+    @PermissionCallback
+    fun locationPermissionCallback(call: PluginCall) {
+        if (!hasLocationPermission()) {
+            call.reject("Permiso de ubicación denegado.", "PERMISSION_DENIED")
+            return
+        }
+        resolveCurrentLocation(call)
+    }
+
+    private fun hasLocationPermission(): Boolean {
+        val fine = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.ACCESS_FINE_LOCATION,
+        ) == PackageManager.PERMISSION_GRANTED
+        val coarse = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.ACCESS_COARSE_LOCATION,
+        ) == PackageManager.PERMISSION_GRANTED
+        return fine || coarse
+    }
+
+    @Suppress("MissingPermission")
+    private fun resolveCurrentLocation(call: PluginCall) {
+        val lm = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
+        if (lm == null) {
+            call.reject("Servicio de ubicación no disponible.", "UNAVAILABLE")
+            return
+        }
+        if (!LocationManagerCompat.isLocationEnabled(lm)) {
+            call.reject("Activá la ubicación (GPS) del teléfono e intentá de nuevo.", "LOCATION_DISABLED")
+            return
+        }
+
+        val providers = buildList {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                add(LocationManager.FUSED_PROVIDER)
+            }
+            add(LocationManager.NETWORK_PROVIDER)
+            add(LocationManager.GPS_PROVIDER)
+            add(LocationManager.PASSIVE_PROVIDER)
+        }.filter { runCatching { lm.isProviderEnabled(it) }.getOrDefault(false) }
+
+        val cachedLocations = providers.mapNotNull { provider ->
+            runCatching { lm.getLastKnownLocation(provider) }.getOrNull()
+        }
+        val freshSample = LocationResolutionPolicy.selectFreshLocation(
+            samples = cachedLocations.map {
+                LocationSample(
+                    latitude = it.latitude,
+                    longitude = it.longitude,
+                    elapsedRealtimeMs = it.elapsedRealtimeNanos / 1_000_000L,
+                    accuracyMeters = it.accuracy,
+                )
+            },
+            nowElapsedMs = SystemClock.elapsedRealtime(),
+        )
+        if (freshSample != null) {
+            call.resolve(
+                JSObject().apply {
+                    put("latitude", freshSample.latitude)
+                    put("longitude", freshSample.longitude)
+                },
+            )
+            return
+        }
+
+        val activeProvider = providers.firstOrNull { it != LocationManager.PASSIVE_PROVIDER }
+        if (activeProvider == null) {
+            val fallback = cachedLocations.maxByOrNull { it.elapsedRealtimeNanos }
+            if (fallback != null) {
+                call.resolve(
+                    JSObject().apply {
+                        put("latitude", fallback.latitude)
+                        put("longitude", fallback.longitude)
+                    },
+                )
+            } else {
+                call.reject("No hay proveedores de ubicación activos.", "LOCATION_DISABLED")
+            }
+            return
+        }
+
+        val cancellationSignal = CancellationSignal()
+        val completed = java.util.concurrent.atomic.AtomicBoolean(false)
+        val timeoutRunnable = Runnable {
+            if (completed.compareAndSet(false, true)) {
+                cancellationSignal.cancel()
+                val fallback = cachedLocations.maxByOrNull { it.elapsedRealtimeNanos }
+                if (fallback != null) {
+                    call.resolve(
+                        JSObject().apply {
+                            put("latitude", fallback.latitude)
+                            put("longitude", fallback.longitude)
+                        },
+                    )
+                } else {
+                    call.reject("Tiempo de espera agotado al obtener tu ubicación.", "TIMEOUT")
+                }
+            }
+        }
+        mainHandler.postDelayed(timeoutRunnable, 10_000L)
+
+        try {
+            LocationManagerCompat.getCurrentLocation(
+                lm,
+                activeProvider,
+                cancellationSignal,
+                ContextCompat.getMainExecutor(context),
+            ) { location: Location? ->
+                if (!completed.compareAndSet(false, true)) return@getCurrentLocation
+                mainHandler.removeCallbacks(timeoutRunnable)
+                val resolved = location ?: cachedLocations.maxByOrNull { it.elapsedRealtimeNanos }
+                if (resolved != null) {
+                    call.resolve(
+                        JSObject().apply {
+                            put("latitude", resolved.latitude)
+                            put("longitude", resolved.longitude)
+                        },
+                    )
+                } else {
+                    call.reject("No se pudo obtener la ubicación actual.", "UNAVAILABLE")
+                }
+            }
+        } catch (_: Exception) {
+            if (completed.compareAndSet(false, true)) {
+                mainHandler.removeCallbacks(timeoutRunnable)
+                call.reject("No se pudo consultar la ubicación del dispositivo.", "UNAVAILABLE")
             }
         }
     }

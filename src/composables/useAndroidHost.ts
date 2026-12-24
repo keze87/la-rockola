@@ -121,6 +121,7 @@ export interface RockolaServerPlugin {
 	enterPipMode(): Promise<{ entered: boolean; reason?: string | null }>;
 	getMediaVolume(): Promise<{ level: number; muted: boolean }>;
 	setMediaVolume(options: { level: number }): Promise<{ level: number; muted: boolean }>;
+	getCurrentLocation?(): Promise<{ latitude: number; longitude: number }>;
 	getUiRuntimeState?(): Promise<{
 		pipActive: boolean;
 		imeBottomCssPx: number;
@@ -316,6 +317,17 @@ export async function openAndroidNotificationListenerSettings(): Promise<boolean
 	} catch {
 		return false;
 	}
+}
+
+export async function getNativeAndroidLocation(): Promise<{ latitude: number; longitude: number }> {
+	if (!isNativeAndroidHost() || typeof RockolaServer.getCurrentLocation !== 'function') {
+		throw new Error('Geolocalización nativa no disponible.');
+	}
+	const res = await RockolaServer.getCurrentLocation();
+	if (typeof res?.latitude !== 'number' || typeof res?.longitude !== 'number') {
+		throw new Error('Coordenadas inválidas.');
+	}
+	return { latitude: res.latitude, longitude: res.longitude };
 }
 
 export function isNativeAndroidHost(): boolean {

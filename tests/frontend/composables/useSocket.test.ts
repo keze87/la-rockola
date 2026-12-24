@@ -538,4 +538,36 @@ describe('useSocket.ts', () => {
 		expect(isPaused.value).toBe(false);
 		expect(timePos.value).toBe(12.5);
 	});
+
+	it('no reordena el snapshot ni genera vibra nuevo al recibir default_sort sin library mientras isHydratedFromSnapshot es true', async () => {
+		const { isHydratedFromSnapshot, clearSnapshotHydrationFlag } =
+			await import('@/composables/player/useLocalSnapshot');
+		const { urlParams } = await import('@/composables/player/state');
+
+		isHydratedFromSnapshot.value = true;
+		hasUserSelectedSort.value = false;
+		activeSort.value = 'time';
+		delete urlParams.vibra;
+		const snapA = { path: '/music/snap_a.mp3', title: 'A', artist: 'Art' } as any;
+		const snapB = { path: '/music/snap_b.mp3', title: 'B', artist: 'Art' } as any;
+		originalTracks.value = [snapA, snapB];
+		currentTracks.value = [snapA, snapB];
+
+		const { connectWebSocket, disconnectWebSocket } = useSocket();
+		connectWebSocket();
+
+		capturedOptions.onMessage(null, {
+			data: JSON.stringify({
+				type: 'state_update',
+				default_sort: 'shuffle',
+			}),
+		});
+
+		expect(defaultSort.value).toBe('shuffle');
+		expect(urlParams.vibra).toBeUndefined();
+		expect(currentTracks.value.map((t) => t.path)).toEqual(['/music/snap_a.mp3', '/music/snap_b.mp3']);
+
+		clearSnapshotHydrationFlag();
+		disconnectWebSocket();
+	});
 });

@@ -3,6 +3,7 @@ package ar.carpincho.rockola
 import com.getcapacitor.JSObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -105,5 +106,34 @@ class RockolaServerPluginPolicyTest {
         // Nunca hacer fallback a startForegroundService() si la UI no está visible
         assertTrue(ServerStartPolicy.canFallbackToForegroundStart(isUiVisible = true))
         assertFalse(ServerStartPolicy.canFallbackToForegroundStart(isUiVisible = false))
+    }
+
+    @Test
+    fun `LocationResolutionPolicy elige ubicacion fresca mas reciente y descarta obsoletas`() {
+        val nowMs = 1_000_000L
+        val candidates = listOf(
+            LocationSample(latitude = -31.4, longitude = -64.1, elapsedRealtimeMs = nowMs - 600_000L, accuracyMeters = 10f),
+            LocationSample(latitude = -34.6, longitude = -58.3, elapsedRealtimeMs = nowMs - 15_000L, accuracyMeters = 25f),
+            LocationSample(latitude = -32.9, longitude = -60.6, elapsedRealtimeMs = nowMs - 45_000L, accuracyMeters = 12f),
+        )
+
+        val picked = LocationResolutionPolicy.selectFreshLocation(
+            samples = candidates,
+            nowElapsedMs = nowMs,
+            maxAgeMs = 120_000L,
+        )
+        assertEquals(-34.6, picked!!.latitude, 0.0001)
+        assertEquals(-58.3, picked.longitude, 0.0001)
+
+        val staleOnly = listOf(
+            LocationSample(latitude = -31.4, longitude = -64.1, elapsedRealtimeMs = nowMs - 300_000L, accuracyMeters = 10f),
+        )
+        assertNull(
+            LocationResolutionPolicy.selectFreshLocation(
+                samples = staleOnly,
+                nowElapsedMs = nowMs,
+                maxAgeMs = 120_000L,
+            ),
+        )
     }
 }

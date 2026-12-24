@@ -124,4 +124,28 @@ describe('WeatherLocationModal.vue', () => {
 		);
 		expect(wrapper.emitted('close')).toBeTruthy();
 	});
+
+	it('uses native Android geolocation bridge when running inside native Android host', async () => {
+		const androidHost = await import('@/composables/useAndroidHost');
+		vi.spyOn(androidHost, 'isNativeAndroidHost').mockReturnValue(true);
+		const nativeLocSpy = vi
+			.spyOn(androidHost, 'getNativeAndroidLocation')
+			.mockResolvedValue({ latitude: -34.6037, longitude: -58.3816 });
+
+		const wrapper = mount(WeatherLocationModal, {
+			props: { isOpen: true },
+		});
+
+		const detectBtn = wrapper.findAll('button').find((b) => b.text().includes('Detectar mi ubicación'));
+		expect(detectBtn).toBeDefined();
+		await detectBtn?.trigger('click');
+		await flushPromises();
+
+		expect(nativeLocSpy).toHaveBeenCalledTimes(1);
+		const latInput = wrapper.find<HTMLInputElement>('input[placeholder="Latitud"]');
+		const lngInput = wrapper.find<HTMLInputElement>('input[placeholder="Longitud"]');
+		expect(latInput.element.value).toBe('-34.6037');
+		expect(lngInput.element.value).toBe('-58.3816');
+		vi.restoreAllMocks();
+	});
 });

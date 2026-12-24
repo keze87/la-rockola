@@ -142,7 +142,21 @@ export function restoreUiState(options?: { restoreTab?: boolean }): boolean {
 				typeof parsed.vibra === 'string' &&
 				/^\d+$/.test(parsed.vibra.trim())
 			) {
-				urlParams.vibra = parsed.vibra.trim();
+				const restoredVibra = parsed.vibra.trim();
+				urlParams.vibra = restoredVibra;
+				if (typeof window !== 'undefined') {
+					try {
+						const params = new URLSearchParams(window.location.search);
+						if (params.get('vibra') !== restoredVibra) {
+							params.set('vibra', restoredVibra);
+							const qs = params.toString();
+							const nextUrl = `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash || ''}`;
+							window.history.replaceState(window.history.state, '', nextUrl);
+						}
+					} catch {
+						// Ignorar si history no está disponible
+					}
+				}
 			}
 		}
 		return true;
