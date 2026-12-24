@@ -4,10 +4,16 @@
 	import { weatherLocation } from '../composables/player/state';
 	import { usePlaybackControls } from '../composables/usePlaybackControls';
 	import { useToasts } from '../composables/player/useToasts';
-	import { getNativeAndroidLocation, isNativeAndroidHost } from '../composables/useAndroidHost';
+	import {
+		autoDetectWeatherLocation,
+		detectCurrentCoordinates,
+		formatWeatherCoords,
+		setAutoDetectWeatherLocation,
+	} from '../composables/useWeatherAutoDetect';
 	import { apiUrl } from '../composables/useApi';
 	import { registerOpenModal, unregisterOpenModal } from '../stores/useUiStore';
 	import PillButton from './ui/PillButton.vue';
+	import ToggleRow from './ui/ToggleRow.vue';
 
 	const props = defineProps<{
 		isOpen: boolean;
@@ -129,45 +135,30 @@
 		updateMarkerPosition();
 	}
 
-	async function detectLocation() {
-		if (isNativeAndroidHost()) {
-			isLocating.value = true;
-			try {
-				const coords = await getNativeAndroidLocation();
-				lat.value = parseFloat(coords.latitude.toFixed(4));
-				lng.value = parseFloat(coords.longitude.toFixed(4));
-				updateMarkerPosition();
-			} catch (err) {
-				console.error(err);
-				const msg =
-					err instanceof Error && err.message
-						? err.message
-						: 'No pudimos acceder a tu ubicación, revisá los permisos y el GPS.';
-				showToast(msg, 'error');
-			} finally {
-				isLocating.value = false;
-			}
+	async function handleAutoDetectToggle(enabled: boolean) {
+		if (!enabled) {
+			setAutoDetectWeatherLocation(false);
 			return;
 		}
-		if (!navigator.geolocation) {
-			showToast('Tu navegador no soporta geolocalización, fiera.', 'error');
-			return;
-		}
+		setAutoDetectWeatherLocation(true);
 		isLocating.value = true;
-		navigator.geolocation.getCurrentPosition(
-			(pos) => {
-				isLocating.value = false;
-				lat.value = parseFloat(pos.coords.latitude.toFixed(4));
-				lng.value = parseFloat(pos.coords.longitude.toFixed(4));
-				updateMarkerPosition();
-			},
-			(err) => {
-				isLocating.value = false;
-				console.error(err);
-				showToast('No pudimos acceder a tu ubicación, revisá los permisos.', 'error');
-			},
-			{ enableHighAccuracy: true, timeout: 10000 }
-		);
+		try {
+			const coords = await detectCurrentCoordinates();
+			lat.value = parseFloat(coords.latitude.toFixed(4));
+			lng.value = parseFloat(coords.longitude.toFixed(4));
+			updateMarkerPosition();
+			await setWeatherLocation(formatWeatherCoords(coords.latitude, coords.longitude));
+		} catch (err) {
+			setAutoDetectWeatherLocation(false);
+			console.error(err);
+			const msg =
+				err instanceof Error && err.message
+					? err.message
+					: 'No pudimos acceder a tu ubicación, revisá los permisos y el GPS.';
+			showToast(msg, 'error');
+		} finally {
+			isLocating.value = false;
+		}
 	}
 
 	async function testWeatherPreview() {
@@ -272,8 +263,8 @@
 					class="border-carpincho-border bg-carpincho-bg relative h-64 w-full overflow-hidden rounded-xl border shadow-inner"
 				></div>
 
-				<!-- Coordenadas y geolocalización -->
-				<div class="flex flex-wrap items-center justify-between gap-3">
+				<!-- Coordenadas y detección automática -->
+				<div class="flex flex-col gap-3">
 					<div class="flex items-center gap-2 text-sm">
 						<label class="text-carpincho-muted text-xs font-semibold">Coords:</label>
 						<input
@@ -298,15 +289,19 @@
 						/>
 					</div>
 
-					<button
-						type="button"
-						:disabled="isLocating"
-						class="text-carpincho-warning border-carpincho-border bg-carpincho-bg hover:border-carpincho-warning hover:bg-carpincho-panel flex cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition hover:text-white disabled:opacity-50"
-						@click="detectLocation"
-					>
-						<i class="material-icons text-sm" :class="{ 'animate-spin': isLocating }">my_location</i>
-						{{ isLocating ? 'Buscando...' : 'Detectar mi ubicación' }}
-					</button>
+					<div class="overflow-hidden rounded-xl border border-[var(--hairline)] bg-[var(--bg-grouped)]">
+						<ToggleRow
+							:model-value="autoDetectWeatherLocation"
+							icon="my_location"
+							title="Detectar ubicación automáticamente"
+							:description="
+								isLocating
+									? 'Buscando tu ubicación actual...'
+									: 'Actualiza la ciudad cada vez que empieza La Rockola'
+							"
+							@update:model-value="handleAutoDetectToggle"
+						/>
+					</div>
 				</div>
 
 				<!-- Ciudades sugeridas -->

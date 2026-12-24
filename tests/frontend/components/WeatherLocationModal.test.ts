@@ -36,7 +36,7 @@ describe('WeatherLocationModal.vue', () => {
 		});
 
 		expect(wrapper.text()).toContain('Ubicación del clima radial');
-		expect(wrapper.text()).toContain('Detectar mi ubicación');
+		expect(wrapper.text()).toContain('Detectar ubicación automáticamente');
 		expect(wrapper.text()).toContain('Probar reporte');
 		expect(wrapper.text()).toContain('Guardar ubicación');
 
@@ -125,27 +125,45 @@ describe('WeatherLocationModal.vue', () => {
 		expect(wrapper.emitted('close')).toBeTruthy();
 	});
 
-	it('uses native Android geolocation bridge when running inside native Android host', async () => {
+	it('toggles auto-detect location using native Android geolocation and reverts if rejected', async () => {
 		const androidHost = await import('@/composables/useAndroidHost');
+		const autoDetect = await import('@/composables/useWeatherAutoDetect');
+		autoDetect.setAutoDetectWeatherLocation(false);
 		vi.spyOn(androidHost, 'isNativeAndroidHost').mockReturnValue(true);
 		const nativeLocSpy = vi
 			.spyOn(androidHost, 'getNativeAndroidLocation')
-			.mockResolvedValue({ latitude: -34.6037, longitude: -58.3816 });
+			.mockResolvedValueOnce({ latitude: -34.6037, longitude: -58.3816 })
+			.mockRejectedValueOnce(new Error('Permiso denegado'));
 
 		const wrapper = mount(WeatherLocationModal, {
 			props: { isOpen: true },
 		});
 
-		const detectBtn = wrapper.findAll('button').find((b) => b.text().includes('Detectar mi ubicación'));
-		expect(detectBtn).toBeDefined();
-		await detectBtn?.trigger('click');
+		const toggle = wrapper.findComponent({ name: 'ToggleRow' });
+		expect(toggle.exists()).toBe(true);
+		await toggle.find('button').trigger('click');
 		await flushPromises();
 
 		expect(nativeLocSpy).toHaveBeenCalledTimes(1);
+		expect(autoDetect.autoDetectWeatherLocation.value).toBe(true);
 		const latInput = wrapper.find<HTMLInputElement>('input[placeholder="Latitud"]');
 		const lngInput = wrapper.find<HTMLInputElement>('input[placeholder="Longitud"]');
 		expect(latInput.element.value).toBe('-34.6037');
 		expect(lngInput.element.value).toBe('-58.3816');
+		expect(fetchMock).toHaveBeenCalledWith(
+			'/command',
+			expect.objectContaining({
+				method: 'POST',
+				body: JSON.stringify({ cmd: 'set_weather_location', location: '-34.6037,-58.3816' }),
+			})
+		);
+
+		// Apagar y volver a prender con error revierte el toggle a false
+		await toggle.find('button').trigger('click');
+		expect(autoDetect.autoDetectWeatherLocation.value).toBe(false);
+		await toggle.find('button').trigger('click');
+		await flushPromises();
+		expect(autoDetect.autoDetectWeatherLocation.value).toBe(false);
 		vi.restoreAllMocks();
 	});
 });

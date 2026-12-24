@@ -44,6 +44,8 @@
 	import { useSliderFactory } from './composables/useSliderFactory';
 	import { useContextMenu } from './composables/useContextMenu';
 	import { initUiPersistence, restoreUiState } from './composables/useUiPersistence';
+	import { syncWeatherLocationOnStartup } from './composables/useWeatherAutoDetect';
+	import { weatherLocation } from './composables/player/state';
 	import { closeTopModal, hasOpenModal, isLyricsEditorOpen } from './stores/useUiStore';
 
 	// Componentes aislados de la interfaz
@@ -56,7 +58,7 @@
 	import QueueTab from './components/QueueTab.vue';
 	import TopTab from './components/TopTab.vue';
 
-	const { pause, seekAbsolute } = usePlaybackControls();
+	const { pause, seekAbsolute, setWeatherLocation } = usePlaybackControls();
 	const { showToast } = useToasts();
 
 	const {
@@ -513,6 +515,7 @@
 					);
 				});
 				connectWebSocket();
+				void syncWeatherLocationOnStartup(setWeatherLocation, weatherLocation.value);
 				if (currentTrackPath.value && lyrics.value.length === 0) {
 					void loadLyrics(currentTrackPath.value, true);
 				}
@@ -523,6 +526,7 @@
 		} else {
 			loadLibrary(false);
 			connectWebSocket();
+			void syncWeatherLocationOnStartup(setWeatherLocation, weatherLocation.value);
 		}
 	});
 
