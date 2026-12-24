@@ -143,6 +143,14 @@ internal object LocationResolutionPolicy {
             .filter { nowElapsedMs - it.elapsedRealtimeMs in 0L..maxAgeMs }
             .maxByOrNull { it.elapsedRealtimeMs }
     }
+
+    fun supportedProviders(sdkInt: Int): List<String> = buildList {
+        if (sdkInt >= Build.VERSION_CODES.S) {
+            add(LocationManager.FUSED_PROVIDER)
+        }
+        add(LocationManager.NETWORK_PROVIDER)
+        add(LocationManager.PASSIVE_PROVIDER)
+    }
 }
 
 /**
@@ -153,10 +161,7 @@ internal object LocationResolutionPolicy {
     name = "RockolaServer",
     permissions = [
         Permission(
-            strings = [
-                Manifest.permission.ACCESS_COARSE_LOCATION,
-                Manifest.permission.ACCESS_FINE_LOCATION,
-            ],
+            strings = [Manifest.permission.ACCESS_COARSE_LOCATION],
             alias = "location",
         ),
     ],
@@ -609,15 +614,10 @@ class RockolaServerPlugin : Plugin() {
     }
 
     private fun hasLocationPermission(): Boolean {
-        val fine = ContextCompat.checkSelfPermission(
-            context,
-            Manifest.permission.ACCESS_FINE_LOCATION,
-        ) == PackageManager.PERMISSION_GRANTED
-        val coarse = ContextCompat.checkSelfPermission(
+        return ContextCompat.checkSelfPermission(
             context,
             Manifest.permission.ACCESS_COARSE_LOCATION,
         ) == PackageManager.PERMISSION_GRANTED
-        return fine || coarse
     }
 
     @Suppress("MissingPermission")
@@ -632,14 +632,8 @@ class RockolaServerPlugin : Plugin() {
             return
         }
 
-        val providers = buildList {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                add(LocationManager.FUSED_PROVIDER)
-            }
-            add(LocationManager.NETWORK_PROVIDER)
-            add(LocationManager.GPS_PROVIDER)
-            add(LocationManager.PASSIVE_PROVIDER)
-        }.filter { runCatching { lm.isProviderEnabled(it) }.getOrDefault(false) }
+        val providers = LocationResolutionPolicy.supportedProviders(Build.VERSION.SDK_INT)
+            .filter { runCatching { lm.isProviderEnabled(it) }.getOrDefault(false) }
 
         val cachedLocations = providers.mapNotNull { provider ->
             runCatching { lm.getLastKnownLocation(provider) }.getOrNull()

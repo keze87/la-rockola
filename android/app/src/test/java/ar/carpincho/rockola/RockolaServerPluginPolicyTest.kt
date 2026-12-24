@@ -136,4 +136,16 @@ class RockolaServerPluginPolicyTest {
             ),
         )
     }
+
+    @Test
+    fun `LocationResolutionPolicy usa solo proveedores compatibles con ubicacion aproximada`() {
+        val api31Providers = LocationResolutionPolicy.supportedProviders(sdkInt = 31)
+        assertFalse(api31Providers.contains(android.location.LocationManager.GPS_PROVIDER))
+        assertTrue(api31Providers.contains(android.location.LocationManager.NETWORK_PROVIDER))
+        assertTrue(api31Providers.contains(android.location.LocationManager.FUSED_PROVIDER))
+
+        val api29Providers = LocationResolutionPolicy.supportedProviders(sdkInt = 29)
+        assertFalse(api29Providers.contains(android.location.LocationManager.GPS_PROVIDER))
+        assertTrue(api29Providers.contains(android.location.LocationManager.NETWORK_PROVIDER))
+    }
 }
