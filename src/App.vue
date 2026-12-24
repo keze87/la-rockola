@@ -538,6 +538,12 @@
 
 	watch(localServerState, (nextState) => {
 		if (nextState === 'ready') {
+			if (isNativeAndroidHost() && isHostMode.value && isHydratedFromSnapshot.value) {
+				void loadLibrary(false);
+				if (connectionState.value !== 'connected') {
+					connectWebSocket();
+				}
+			}
 			if (pendingResumeAfterReady) {
 				pendingResumeAfterReady = false;
 				if (!isPlaying.value && currentTrackPath.value) {
@@ -770,7 +776,11 @@
 				</div>
 			</div>
 			<div
-				v-else-if="isNativeAndroidHost() && isHydratedFromSnapshot && localServerState !== 'ready'"
+				v-else-if="
+					isNativeAndroidHost() &&
+					isHydratedFromSnapshot &&
+					(localServerState === 'starting' || localServerState === 'recovering')
+				"
 				role="status"
 				aria-live="polite"
 				class="flex w-full shrink-0 items-center justify-center gap-2 border-b-[0.5px] border-[var(--glass-border)] bg-[var(--glass-bg-strong)] px-4 py-1.5 text-xs font-medium text-[var(--text-secondary)] [backdrop-filter:var(--glass-blur)] [-webkit-backdrop-filter:var(--glass-blur)]"
@@ -784,6 +794,15 @@
 				</i>
 				<span>Actualizando lista...</span>
 			</div>
+			<button
+				v-else-if="isNativeAndroidHost() && isHostMode && localServerState === 'unavailable'"
+				type="button"
+				class="touch-target bg-carpincho-panel border-carpincho-border text-carpincho-warning flex w-full shrink-0 cursor-pointer items-center justify-center gap-2 border-b px-4 py-1.5 text-xs font-semibold"
+				@click="void initAndroidServer()"
+			>
+				<i class="material-icons text-sm" aria-hidden="true">refresh</i>
+				<span>No se pudo conectar con la Rockola · Tocá para reintentar</span>
+			</button>
 			<div
 				v-if="isNativeAndroidHost() && showNotificationPermissionRationale"
 				role="region"

@@ -730,7 +730,7 @@ export function initAndroidServer(opts?: { pollIntervalMs?: number; timeoutMs?: 
 		});
 
 		const pollIntervalMs = opts?.pollIntervalMs ?? 250;
-		const timeoutMs = opts?.timeoutMs ?? 15000;
+		const timeoutMs = opts?.timeoutMs ?? 30000;
 
 		let info: AndroidServerInfo;
 		try {

@@ -880,4 +880,34 @@ Dialogue: 0,0:00:20.00,0:00:24.00,Default,,0,0,0,,{\\kf100}Verso {\\kf100}tres
 			wrapper.unmount();
 		}
 	});
+
+	it('shows Actualizando lista only while starting/recovering and exposes retry when unavailable', async () => {
+		const androidHost = await import('@/composables/useAndroidHost');
+		const store = await import('@/stores/useServerConnectionStore');
+		const snapshot = await import('@/composables/player/useLocalSnapshot');
+		const isNativeSpy = vi.spyOn(androidHost, 'isNativeAndroidHost').mockReturnValue(true);
+		const initSpy = vi.spyOn(androidHost, 'initAndroidServer').mockResolvedValue(false);
+
+		store.resetServerConnectionStore();
+		store.libraryFolderStatus.value = 'ok';
+		snapshot.isHydratedFromSnapshot.value = true;
+		store.localServerState.value = 'starting';
+
+		const wrapper = mount(App);
+		try {
+			await wrapper.vm.$nextTick();
+			expect(wrapper.text()).toContain('Actualizando lista...');
+
+			store.localServerState.value = 'unavailable';
+			await wrapper.vm.$nextTick();
+			expect(wrapper.text()).not.toContain('Actualizando lista...');
+			expect(wrapper.text()).toContain('Tocá para reintentar');
+		} finally {
+			snapshot.clearSnapshotHydrationFlag();
+			store.resetServerConnectionStore();
+			isNativeSpy.mockRestore();
+			initSpy.mockRestore();
+			wrapper.unmount();
+		}
+	});
 });
