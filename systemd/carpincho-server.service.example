@@ -1,0 +1,27 @@
+# Qué hace: Unidad systemd de usuario para levantar La Rockola del Carpincho en segundo plano.
+#           Espera a que haya sesión gráfica (WAYLAND_DISPLAY o DISPLAY) para que MPV pueda abrir audio/video.
+# Cómo se usa:
+#   1) Copiar a ~/.config/systemd/user/carpincho-server.service (sin .example) y ajustar WorkingDirectory.
+#   2) Ejecutar: systemctl --user daemon-reload && systemctl --user enable --now carpincho-server.service
+
+[Unit]
+Description=La Rockola del Carpincho
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/la-rockola
+# Espera hasta 30 s a que se publique WAYLAND_DISPLAY o DISPLAY en systemd --user
+ExecStartPre=/bin/bash -c '\
+  for i in $(seq 1 30); do \
+    if systemctl --user show-environment | grep -qE "^(WAYLAND_DISPLAY|DISPLAY)=.+"; then exit 0; fi; \
+    sleep 1; \
+  done; \
+  exit 1'
+ExecStart=/usr/bin/python3 server.py --no-browser --host ::
+Restart=on-failure
+RestartSec=5s
+
+[Install]
+WantedBy=graphical-session.target
