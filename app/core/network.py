@@ -58,7 +58,7 @@ def get_server_urls(host: str, port: int, custom_url: str | None = None) -> dict
 	if norm_custom:
 		local_url = norm_custom
 		network_url = norm_custom
-	elif host in ("0.0.0.0", ""):
+	elif host in ("0.0.0.0", "::", ""):
 		display_ip = local_ip if local_ip != "127.0.0.1" else "localhost"
 		local_url = f"http://{display_ip}:{port}"
 		network_url = f"http://{local_ip}:{port}" if local_ip != "127.0.0.1" else None

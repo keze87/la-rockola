@@ -139,7 +139,7 @@ async def lifespan(app: FastAPI):
 
 	async def _bg_open_browser(target_url: str, port: int, host: str) -> None:
 		try:
-			bind_ip = "127.0.0.1" if host in ("0.0.0.0", "") else host
+			bind_ip = "127.0.0.1" if host in ("0.0.0.0", "::", "") else host
 			for _ in range(30):
 				await asyncio.sleep(0.1)
 				with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:

@@ -9,6 +9,7 @@ import logging
 import multiprocessing
 import os
 import shutil
+import socket
 import subprocess
 import sys
 import webbrowser
@@ -596,15 +597,33 @@ def main() -> None:
 		log_level=final_log_level,
 	)
 
-	uvicorn.run(
-		app,
-		host=settings.host,
-		port=settings.port,
-		proxy_headers=True,
-		forwarded_allow_ips="*",
-		access_log=is_debug,
-		log_level=final_log_level.lower(),
-	)
+	if settings.host == "::":
+		sock = socket.socket(socket.AF_INET6, socket.SOCK_STREAM)
+		sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+		sock.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 0)
+		sock.bind(("::", settings.port))
+		sock.listen(2048)
+		sock.setblocking(False)
+		config = uvicorn.Config(
+			app,
+			host=settings.host,
+			port=settings.port,
+			proxy_headers=True,
+			forwarded_allow_ips="*",
+			access_log=is_debug,
+			log_level=final_log_level.lower(),
+		)
+		uvicorn.Server(config).run(sockets=[sock])
+	else:
+		uvicorn.run(
+			app,
+			host=settings.host,
+			port=settings.port,
+			proxy_headers=True,
+			forwarded_allow_ips="*",
+			access_log=is_debug,
+			log_level=final_log_level.lower(),
+		)
 
 
 __all__ = [
