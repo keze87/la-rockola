@@ -80,11 +80,17 @@ El servidor en Python coordina la biblioteca musical, la base de datos y el cont
 
 ### Android (Obtainium)
 
-[![Instalar con Obtainium](https://img.shields.io/badge/Obtainium-Instalar_APK-6D28D9?style=for-the-badge&logo=android&logoColor=white)](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522ar.carpincho.rockola%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252Fkeze87%252Fla-rockola%2522%252C%2522author%2522%253A%2522keze87%2522%252C%2522name%2522%253A%2522La%2520Rockola%2520del%2520Carpincho%2522%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522includePrereleases%255C%2522%253Atrue%257D%2522%257D)
+<p align="center">
+  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522ar.carpincho.rockola%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252Fkeze87%252Fla-rockola%2522%252C%2522author%2522%253A%2522keze87%2522%252C%2522name%2522%253A%2522La%2520Rockola%2520del%2520Carpincho%2522%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522includePrereleases%255C%2522%253Atrue%257D%2522%257D">
+    <img src="https://img.shields.io/badge/Obtainium-Instalar_APK-6D28D9?style=for-the-badge&logo=android&logoColor=white" alt="Instalar con Obtainium" />
+  </a>
+  <br /><br />
+  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522ar.carpincho.rockola%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252Fkeze87%252Fla-rockola%2522%252C%2522author%2522%253A%2522keze87%2522%252C%2522name%2522%253A%2522La%2520Rockola%2520del%2520Carpincho%2522%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522includePrereleases%255C%2522%253Atrue%257D%2522%257D">
+    <img src="docs/obtainium-qr.png" alt="QR para agregar La Rockola en Obtainium" width="220" />
+  </a>
+</p>
 
-<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522ar.carpincho.rockola%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252Fkeze87%252Fla-rockola%2522%252C%2522author%2522%253A%2522keze87%2522%252C%2522name%2522%253A%2522La%2520Rockola%2520del%2520Carpincho%2522%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522includePrereleases%255C%2522%253Atrue%257D%2522%257D"><img src="docs/obtainium-qr.png" alt="QR para agregar La Rockola en Obtainium" width="220" /></a>
-
-> Escaneá el QR o tocá el botón para agregar la app a **Obtainium**.
+> Escaneá el QR con tu cámara o tocá el botón para agregar la app a **Obtainium**.
 
 ### 1. Dependencias del Sistema (Ejecución desde Código Fuente)
 
