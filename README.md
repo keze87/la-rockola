@@ -183,4 +183,5 @@ Este proyecto se distribuye bajo licencia [MIT](LICENSE) e incluye los siguiente
 - **Material Icons** (`src/assets/fonts/material-icons/`): iconografía de Google — licencia **Apache-2.0**.
 - **fortunes-es** (`scripts/fortune-es/`): colección de frases en español del paquete Debian `fortunes-es` (Roly Canteros, Urko Lusa, Agustín Martín Domingo, Javier Fernández-Sanguino Peña) — ver [`scripts/fortune-es/copyright`](scripts/fortune-es/copyright).
 - **Gradle Wrapper** (`android/gradle/wrapper/gradle-wrapper.jar`): herramienta de build de Gradle Inc. — licencia **Apache-2.0**.
+- **QuickJS (`libqjs.so`)** (`android/app/src/main/jniLibs/`): motor JavaScript embebido de Fabrice Bellard y Charlie Gordon — licencia **MIT**.
 - **Componentes externos integrados en runtime**: **MPV**, **FFmpeg**, **yt-dlp** y **Chromaprint (`fpcalc`)**, utilizados mediante sus respectivas interfaces CLI/IPC.
