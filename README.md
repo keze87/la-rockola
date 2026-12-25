@@ -170,6 +170,10 @@ Cuando el servidor arranca, abre automáticamente el reproductor en tu navegador
 
 La Rockola del Carpincho cuenta con integración nativa para Android (**Capacitor + Chaquopy + ForegroundService**) con acceso directo a carpetas de música, además de modo cliente **PWA instalable** y soporte `--no-mpv` para servidores sin salida local. Consultá la guía completa en [docs/ANDROID.md](docs/ANDROID.md).
 
+## 🤖 Metodología de desarrollo
+
+El código de este proyecto fue generado con asistencia de inteligencia artificial, bajo dirección humana continua en arquitectura, diseño de producto y revisión técnica. No se trata de generación sin control.
+
 ## 📜 Atribuciones y Licencias de Terceros
 
 Este proyecto se distribuye bajo licencia [MIT](LICENSE) e incluye los siguientes recursos de terceros empaquetados en el repositorio:
